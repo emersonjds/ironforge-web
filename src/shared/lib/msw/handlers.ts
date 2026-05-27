@@ -58,10 +58,14 @@ let store: AthleteListItem[] = devAthletes();
 let inviteSeq = 0;
 const inviteUid = () => `inv_${++inviteSeq}`;
 
+/** E-mails já convidados — evita duplicatas no store de desenvolvimento. */
+const invitedEmails = new Set<string>();
+
 /** Reseta o store e contadores para o estado inicial (teardown de teste). */
 export function resetAthletes(): void {
   store = devAthletes();
   inviteSeq = 0;
+  invitedEmails.clear();
 }
 
 // Zod schema para o body de assign-plan (validação na borda do handler)
@@ -93,6 +97,19 @@ export const handlers = [
     const token = inviteUid();
     const athleteId = `ath_inv_${token}`;
     const email = parsed.data.email;
+
+    // Dedup: se o e-mail já foi convidado, não cria duplicata no store
+    if (email && invitedEmails.has(email)) {
+      const invitation = {
+        id: token,
+        email,
+        inviteUrl: `https://app.ironforge.fit/i/${token}`,
+        status: "pending" as const,
+        createdAt: new Date().toISOString(),
+      };
+      return HttpResponse.json(invitation, { status: 201 });
+    }
+    if (email) invitedEmails.add(email);
 
     // Deriva displayName: local-part do e-mail ou fallback
     const displayName = email ? email.split("@")[0] : "Convite pendente";
@@ -179,6 +196,45 @@ export const handlers = [
       resentAt: new Date().toISOString(),
       email: null,
     });
+  }),
+
+  // POST /coach/athletes/:id/suspend — suspende acesso do aluno (inadimplência)
+  http.post(`${API_BASE}/coach/athletes/:id/suspend`, ({ request, params }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+    const athleteId = String(params.id);
+    const idx = store.findIndex((a) => a.athleteId === athleteId);
+    if (idx === -1) return new HttpResponse(null, { status: 404 });
+    const updated: AthleteListItem = { ...store[idx], relationStatus: "suspended" };
+    store = store.map((a, i) => (i === idx ? updated : a));
+    return HttpResponse.json({ ok: true, athlete: updated });
+  }),
+
+  // POST /coach/athletes/:id/reactivate — reativa aluno suspenso
+  http.post(`${API_BASE}/coach/athletes/:id/reactivate`, ({ request, params }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+    const athleteId = String(params.id);
+    const idx = store.findIndex((a) => a.athleteId === athleteId);
+    if (idx === -1) return new HttpResponse(null, { status: 404 });
+    const updated: AthleteListItem = { ...store[idx], relationStatus: "active" };
+    store = store.map((a, i) => (i === idx ? updated : a));
+    return HttpResponse.json({ ok: true, athlete: updated });
+  }),
+
+  // POST /coach/athletes/:id/terminate — encerra acompanhamento (irreversível)
+  http.post(`${API_BASE}/coach/athletes/:id/terminate`, ({ request, params }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+    const athleteId = String(params.id);
+    const idx = store.findIndex((a) => a.athleteId === athleteId);
+    if (idx === -1) return new HttpResponse(null, { status: 404 });
+    const updated: AthleteListItem = { ...store[idx], relationStatus: "terminated" };
+    store = store.map((a, i) => (i === idx ? updated : a));
+    return HttpResponse.json({ ok: true, athlete: updated });
   }),
 
   ...planHandlers,
