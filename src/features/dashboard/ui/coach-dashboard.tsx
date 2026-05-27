@@ -1,8 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { getCoachAthletes } from "@/shared/lib/api/coach";
-import { filterAthletes, type AthleteListItem } from "@/entities/athlete";
+import { filterAthletes, useCoachAthletes, type AthleteListItem } from "@/entities/athlete";
 
 const GOAL_LABEL: Record<AthleteListItem["goal"], string> = {
   hypertrophy: "Hipertrofia",
@@ -22,10 +20,7 @@ function Kpi({ label, value, hint }: { label: string; value: string | number; hi
 }
 
 export function CoachDashboard() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["coach", "athletes"],
-    queryFn: () => getCoachAthletes({ token: "dev-coach" }),
-  });
+  const { data, isLoading, isError, refetch } = useCoachAthletes();
 
   const items = data?.items ?? [];
   const active = items.filter((a) => a.relationStatus === "active").length;
