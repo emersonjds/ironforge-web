@@ -1,6 +1,7 @@
 import { AthletePageSchema, type AthletePage } from "@/entities/athlete";
 import { CoachProfileSchema, type CoachProfile, type CoachProfileInput } from "@/entities/coach-profile";
-import { apiGet, apiPut } from "./client";
+import { InvitationSchema, type Invitation, type InvitationInput } from "@/entities/invitation";
+import { apiGet, apiPost, apiPut } from "./client";
 
 /** GET /coach/athletes — lista paginada por cursor, escopada ao tenant (coach). */
 export function getCoachAthletes(
@@ -20,4 +21,9 @@ export function getCoachProfile(): Promise<CoachProfile> {
 /** PUT /coach/profile — atualiza o perfil (mock ecoa o input). */
 export function updateCoachProfile(input: CoachProfileInput): Promise<CoachProfile> {
   return apiPut("/coach/profile", input, CoachProfileSchema, { token: PROFILE_TOKEN });
+}
+
+/** POST /coach/invitations — cria um convite (link ou e-mail). */
+export function createInvitation(input: InvitationInput): Promise<Invitation> {
+  return apiPost("/coach/invitations", input, InvitationSchema, { token: "dev-coach" });
 }

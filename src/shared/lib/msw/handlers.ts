@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { API_BASE } from "@/shared/lib/api/client";
 import type { AthleteListItem } from "@/entities/athlete";
+import { InvitationInputSchema } from "@/entities/invitation";
 import { planHandlers } from "./plan-handlers";
 import { videoHandlers } from "./video-handlers";
 import { coachProfileHandlers } from "./coach-profile-handlers";
@@ -45,14 +46,70 @@ export function devAthletes(): AthleteListItem[] {
   ];
 }
 
+// Store in-memory mutable — seeded once; reset via resetAthletes().
+// Permite que POST /coach/invitations faça append sem clobberar os testes
+// de contrato (que exigem items[0].displayName === "Ana Personal").
+let store: AthleteListItem[] = devAthletes();
+
+/** Reseta o store e o contador de convites para o estado inicial (teardown de teste). */
+export function resetAthletes(): void {
+  store = devAthletes();
+  inviteSeq = 0;
+}
+
+let inviteSeq = 0;
+const inviteUid = () => `inv_${++inviteSeq}`;
+
 export const handlers = [
   http.get(`${API_BASE}/coach/athletes`, ({ request }) => {
     // multi-tenant: sem token = não autorizado (ver docs/adr/0005-multi-tenant-rls.md)
     if (!request.headers.get("Authorization")) {
       return new HttpResponse(null, { status: 401 });
     }
-    return HttpResponse.json({ items: devAthletes(), nextCursor: null });
+    return HttpResponse.json({ items: store, nextCursor: null });
   }),
+
+  http.post(`${API_BASE}/coach/invitations`, async ({ request }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+
+    const body: unknown = await request.json();
+    const parsed = InvitationInputSchema.safeParse(body);
+    if (!parsed.success) {
+      return new HttpResponse(null, { status: 400 });
+    }
+
+    const token = inviteUid();
+    const athleteId = `ath_inv_${token}`;
+    const email = parsed.data.email;
+
+    // Deriva displayName: local-part do e-mail ou fallback
+    const displayName = email ? email.split("@")[0] : "Convite pendente";
+
+    // APPEND (não prepend) — mantém items[0] === "Ana Personal" para o contrato
+    store = [
+      ...store,
+      makeAthlete({
+        athleteId,
+        displayName,
+        relationStatus: "pending",
+        hasActivePlan: false,
+        lastSessionAt: null,
+      }),
+    ];
+
+    const invitation = {
+      id: token,
+      email: email ?? null,
+      inviteUrl: `https://app.ironforge.fit/i/${token}`,
+      status: "pending" as const,
+      createdAt: new Date().toISOString(),
+    };
+
+    return HttpResponse.json(invitation, { status: 201 });
+  }),
+
   ...planHandlers,
   ...videoHandlers,
   ...coachProfileHandlers,

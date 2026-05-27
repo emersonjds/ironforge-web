@@ -1,15 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { useCoachAthletes } from "@/entities/athlete";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
+import { InviteAthleteModal } from "./invite-athlete-modal";
 
 export function StudentsScreen() {
   const { data, isLoading, isError, refetch } = useCoachAthletes();
   const items = data?.items ?? [];
   const { search, setSearch, quickFilter, setQuickFilter, filtered, clear } =
     useStudentsFilter(items);
+
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
   return (
     <div className="space-y-5">
@@ -19,13 +23,17 @@ export function StudentsScreen() {
         </h1>
         <button
           type="button"
-          disabled
-          title="Disponível em breve"
-          className="cursor-not-allowed rounded-lg bg-brand-500/40 px-4 py-2.5 text-theme-sm font-medium text-white"
+          onClick={() => setIsInviteOpen(true)}
+          className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white transition-colors hover:bg-brand-600"
         >
           + Convidar aluno
         </button>
       </header>
+
+      <InviteAthleteModal
+        isOpen={isInviteOpen}
+        onClose={() => setIsInviteOpen(false)}
+      />
 
       {isError ? (
         <div
