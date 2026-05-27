@@ -76,3 +76,50 @@ export function resendInvite(athleteId: string): Promise<ResendInviteResponse> {
     { token: "dev-coach" },
   );
 }
+
+// ── Response schema compartilhado para suspend / reactivate / terminate ───────
+
+const AthleteStatusResponseSchema = z.object({
+  ok: z.boolean(),
+  athlete: AthleteListItemSchema,
+});
+export type AthleteStatusResponse = z.infer<typeof AthleteStatusResponseSchema>;
+
+/**
+ * POST /coach/athletes/:athleteId/suspend
+ * Suspende o acesso do aluno ao app (ex: inadimplência). Reversível.
+ */
+export function suspendAthlete(athleteId: string): Promise<AthleteStatusResponse> {
+  return apiPost(
+    `/coach/athletes/${athleteId}/suspend`,
+    {},
+    AthleteStatusResponseSchema,
+    { token: "dev-coach" },
+  );
+}
+
+/**
+ * POST /coach/athletes/:athleteId/reactivate
+ * Reativa o aluno suspenso, restaurando acesso total ao app.
+ */
+export function reactivateAthlete(athleteId: string): Promise<AthleteStatusResponse> {
+  return apiPost(
+    `/coach/athletes/${athleteId}/reactivate`,
+    {},
+    AthleteStatusResponseSchema,
+    { token: "dev-coach" },
+  );
+}
+
+/**
+ * POST /coach/athletes/:athleteId/terminate
+ * Encerra o acompanhamento permanentemente (soft-delete; aluno mantém histórico).
+ */
+export function terminateAthlete(athleteId: string): Promise<AthleteStatusResponse> {
+  return apiPost(
+    `/coach/athletes/${athleteId}/terminate`,
+    {},
+    AthleteStatusResponseSchema,
+    { token: "dev-coach" },
+  );
+}
