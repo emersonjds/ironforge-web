@@ -49,7 +49,7 @@ describe("InviteAthleteModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    expect(await screen.findByText(/convite criado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/convite enviado para novato@academia\.com/i)).toBeInTheDocument();
     // query invalidada → o aluno pendente entra na lista (atrás do modal)
     await waitFor(() => expect(screen.getByText("novato")).toBeInTheDocument());
   });
