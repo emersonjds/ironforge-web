@@ -2,6 +2,7 @@ import GridShape from "@/components/common/GridShape";
 import ThemeTogglerTwo from "@/components/common/ThemeTogglerTwo";
 
 import { ThemeProvider } from "@/context/ThemeContext";
+import { Logo } from "@/shared/ui/logo";
 import Link from "next/link";
 import React from "react";
 
@@ -21,9 +22,7 @@ export default function AuthLayout({
               <GridShape />
               <div className="flex flex-col items-center max-w-xs">
                 <Link href="/" aria-label="IronForge — início" className="mb-4 flex items-center gap-3">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-xl font-bold text-white">
-                    IF
-                  </span>
+                  <Logo size={56} />
                   <span className="text-2xl font-bold tracking-tight text-white">IronForge</span>
                 </Link>
                 <p className="text-center text-gray-400 dark:text-white/60">

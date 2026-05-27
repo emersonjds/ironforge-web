@@ -3,6 +3,7 @@ import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import NotificationDropdown from "@/components/header/NotificationDropdown";
 import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
+import { Logo } from "@/shared/ui/logo";
 import Link from "next/link";
 import React, { useState ,useEffect,useRef} from "react";
 
@@ -83,11 +84,9 @@ const AppHeader: React.FC = () => {
           </button>
 
           <Link href="/" aria-label="IronForge — início" className="flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-base font-bold text-white">
-              IF
-            </span>
+            <Logo size={36} />
             <span className="text-title-sm font-bold tracking-tight text-gray-900 dark:text-white">
-              Iron<span className="text-brand-500 dark:text-brand-400">Forge</span>
+              IronForge
             </span>
           </Link>
 

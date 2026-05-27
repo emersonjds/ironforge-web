@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState,useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
+import { Logo } from "@/shared/ui/logo";
 import {
   BoxCubeIcon,
   ChevronDownIcon,
@@ -241,12 +242,10 @@ const AppSidebar: React.FC = () => {
         }`}
       >
         <Link href="/" aria-label="IronForge — início" className="flex items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-base font-bold text-white">
-            IF
-          </span>
+          <Logo size={36} />
           {isExpanded || isHovered || isMobileOpen ? (
             <span className="text-title-sm font-bold tracking-tight text-gray-900 dark:text-white">
-              Iron<span className="text-brand-500 dark:text-brand-400">Forge</span>
+              IronForge
             </span>
           ) : null}
         </Link>
