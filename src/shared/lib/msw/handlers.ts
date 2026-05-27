@@ -4,6 +4,7 @@ import type { AthleteListItem } from "@/entities/athlete";
 import { planHandlers } from "./plan-handlers";
 import { videoHandlers } from "./video-handlers";
 import { coachProfileHandlers } from "./coach-profile-handlers";
+import { billingHandlers } from "./billing-handlers";
 
 // Handlers canônicos do contrato — reusados pelo dev (browser worker) e pelos
 // testes (node server). Ver docs/superpowers/specs/2026-05-26-students-table-slice1-design.md.
@@ -55,4 +56,5 @@ export const handlers = [
   ...planHandlers,
   ...videoHandlers,
   ...coachProfileHandlers,
+  ...billingHandlers,
 ];
