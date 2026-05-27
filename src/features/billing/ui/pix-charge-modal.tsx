@@ -14,6 +14,8 @@ interface PixChargeModalProps {
   isOpen: boolean;
   onClose: () => void;
   servicePlans: ServicePlan[];
+  /** Quando vem de uma linha da tabela, pré-preenche aluno e plano. */
+  initialCharge?: Charge | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -22,11 +24,12 @@ interface PixChargeModalProps {
 
 interface FormStepProps {
   servicePlans: ServicePlan[];
+  initialCharge?: Charge | null;
   onSuccess: (charge: Charge) => void;
   onCancel: () => void;
 }
 
-function FormStep({ servicePlans, onSuccess, onCancel }: FormStepProps) {
+function FormStep({ servicePlans, initialCharge, onSuccess, onCancel }: FormStepProps) {
   const planSelectId = useId();
   const studentInputId = useId();
   const listboxId = useId();
@@ -34,9 +37,19 @@ function FormStep({ servicePlans, onSuccess, onCancel }: FormStepProps) {
 
   const firstFocusRef = useRef<HTMLSelectElement>(null);
 
-  const [selectedPlanId, setSelectedPlanId] = useState("");
-  const [studentQuery, setStudentQuery] = useState("");
-  const [selectedAthlete, setSelectedAthlete] = useState<{ id: string; name: string } | null>(null);
+  // Pré-preenchimento a partir de uma cobrança existente (ação inline da tabela).
+  const initialPlanId =
+    initialCharge && servicePlans.some((p) => p.id === initialCharge.servicePlanId)
+      ? (initialCharge.servicePlanId as string)
+      : "";
+  const initialAthlete =
+    initialCharge && initialCharge.studentId
+      ? { id: initialCharge.studentId, name: initialCharge.studentName }
+      : null;
+
+  const [selectedPlanId, setSelectedPlanId] = useState(initialPlanId);
+  const [studentQuery, setStudentQuery] = useState(initialAthlete?.name ?? "");
+  const [selectedAthlete, setSelectedAthlete] = useState<{ id: string; name: string } | null>(initialAthlete);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const { mutate, isPending, isError, reset } = useCreateCharge();
@@ -400,10 +413,11 @@ function SuccessStep({ onClose }: SuccessStepProps) {
 
 interface ModalContentProps {
   servicePlans: ServicePlan[];
+  initialCharge?: Charge | null;
   onClose: () => void;
 }
 
-function ModalContent({ servicePlans, onClose }: ModalContentProps) {
+function ModalContent({ servicePlans, initialCharge, onClose }: ModalContentProps) {
   const [step, setStep] = useState<Step>("form");
   const [createdCharge, setCreatedCharge] = useState<Charge | null>(null);
 
@@ -420,6 +434,7 @@ function ModalContent({ servicePlans, onClose }: ModalContentProps) {
     return (
       <FormStep
         servicePlans={servicePlans}
+        initialCharge={initialCharge}
         onSuccess={handleChargeCreated}
         onCancel={onClose}
       />
@@ -437,15 +452,21 @@ function ModalContent({ servicePlans, onClose }: ModalContentProps) {
 // Root: PixChargeModal
 // ---------------------------------------------------------------------------
 
-export function PixChargeModal({ isOpen, onClose, servicePlans }: PixChargeModalProps) {
+export function PixChargeModal({ isOpen, onClose, servicePlans, initialCharge }: PixChargeModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg mx-4">
       {/*
-        The `key` ties the inner tree's identity to `isOpen`. When the modal
-        closes (isOpen → false) the Modal renders null, and when it reopens the
-        ModalContent remounts fresh — no useEffect-based state reset needed.
+        The `key` ties the inner tree's identity to open-state + charge context.
+        Closing (isOpen → false) renders null; reopening — or opening for a
+        different charge — remounts ModalContent fresh, resetting the form and
+        re-seeding the pre-fill. No useEffect-based reset needed.
       */}
-      <ModalContent key={String(isOpen)} servicePlans={servicePlans} onClose={onClose} />
+      <ModalContent
+        key={`${String(isOpen)}-${initialCharge?.id ?? "new"}`}
+        servicePlans={servicePlans}
+        initialCharge={initialCharge}
+        onClose={onClose}
+      />
     </Modal>
   );
 }

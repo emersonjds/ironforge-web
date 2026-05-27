@@ -33,8 +33,8 @@ export function devBilling(): BillingOverview {
     ],
     charges: [
       { id: "ch_1", studentName: "Ana Personal", servicePlanName: "Premium", amountCents: 22000, status: "paid", dueDate: "2026-05-05", ...PIX_DEFAULTS },
-      { id: "ch_2", studentName: "Bruno Aluno", servicePlanName: "Básico", amountCents: 12000, status: "paid", dueDate: "2026-05-05", ...PIX_DEFAULTS },
-      { id: "ch_3", studentName: "Carla Inácio", servicePlanName: "Básico", amountCents: 12000, status: "pending", dueDate: "2026-05-10", ...PIX_DEFAULTS },
+      { id: "ch_2", studentName: "Bruno Aluno", servicePlanName: "Básico", amountCents: 12000, status: "overdue", dueDate: "2026-05-01", ...PIX_DEFAULTS, studentId: "ath_2", servicePlanId: "sp_1" },
+      { id: "ch_3", studentName: "Carla Inácio", servicePlanName: "Básico", amountCents: 12000, status: "pending", dueDate: "2026-05-10", ...PIX_DEFAULTS, studentId: "ath_3", servicePlanId: "sp_1" },
     ],
   };
 }
