@@ -1,0 +1,94 @@
+"use client";
+
+import type { QuickFilter } from "@/entities/athlete";
+
+const CHIPS: { label: string; value: QuickFilter }[] = [
+  { label: "Todos", value: { kind: "all" } },
+  { label: "Sem plano", value: { kind: "no_plan" } },
+  { label: "Inativos 7d+", value: { kind: "inactive" } },
+];
+
+const GOALS = [
+  { label: "Hipertrofia", goal: "hypertrophy" },
+  { label: "Força", goal: "strength" },
+  { label: "Cutting", goal: "cutting" },
+  { label: "Recomp", goal: "recomp" },
+] as const;
+
+function chipActive(chip: QuickFilter, current: QuickFilter) {
+  return chip.kind === current.kind;
+}
+
+export function StudentsFilters({
+  search,
+  onSearch,
+  quickFilter,
+  onQuickFilter,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  quickFilter: QuickFilter;
+  onQuickFilter: (value: QuickFilter) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="w-full sm:max-w-xs">
+        <label htmlFor="student-search" className="sr-only">
+          Buscar aluno por nome
+        </label>
+        <input
+          id="student-search"
+          type="search"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder="Buscar por nome"
+          className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white/90"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros rápidos">
+        {CHIPS.map((chip) => {
+          const active = chipActive(chip.value, quickFilter);
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onQuickFilter(chip.value)}
+              className={
+                active
+                  ? "rounded-full bg-brand-500 px-3 py-1.5 text-theme-sm font-medium text-white"
+                  : "rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
+              }
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+
+        <label htmlFor="goal-filter" className="sr-only">
+          Filtrar por objetivo
+        </label>
+        <select
+          id="goal-filter"
+          value={quickFilter.kind === "goal" ? quickFilter.goal : ""}
+          onChange={(e) =>
+            onQuickFilter(
+              e.target.value
+                ? { kind: "goal", goal: e.target.value as (typeof GOALS)[number]["goal"] }
+                : { kind: "all" },
+            )
+          }
+          className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 focus:border-brand-500 focus:outline-hidden dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
+        >
+          <option value="">Objetivo</option>
+          {GOALS.map((g) => (
+            <option key={g.goal} value={g.goal}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
