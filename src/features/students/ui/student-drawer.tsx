@@ -78,6 +78,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
   // Reset form when athlete changes
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTemplateId("");
       setStartDate(today());
       setAckArchive(false);

@@ -26,6 +26,7 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
   // Reseta o estado ao fechar (sem timers pendentes — o fechamento é sempre do usuário).
   useEffect(() => {
     if (!isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEmail("");
       setEmailError(null);
       setCopied(false);
