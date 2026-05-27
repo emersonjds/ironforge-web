@@ -1,17 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import { useBillingOverview } from "../api/use-billing-overview";
 import { CHARGE_STATUS_LABEL, TIER_LABEL, formatBRL, type Charge } from "@/entities/billing";
+import { PixChargeModal } from "./pix-charge-modal";
 
 const STATUS_CLS: Record<Charge["status"], string> = {
   paid: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400",
   pending: "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
   overdue: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400",
   failed: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400",
+  expired: "bg-gray-100 text-gray-500 dark:bg-gray-500/15 dark:text-gray-400",
+  cancelled: "bg-gray-100 text-gray-500 dark:bg-gray-500/15 dark:text-gray-400",
 };
 
 export function BillingScreen() {
   const { data, isLoading, isError, refetch } = useBillingOverview();
+  const [chargeModalOpen, setChargeModalOpen] = useState(false);
 
   if (isError) {
     return (
@@ -80,9 +85,18 @@ export function BillingScreen() {
       </div>
 
       <section className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-        <h2 className="border-b border-gray-200 px-5 py-4 text-theme-sm font-semibold text-gray-800 dark:border-gray-800 dark:text-white/90">
-          Cobranças recentes
-        </h2>
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            Cobranças recentes
+          </h2>
+          <button
+            type="button"
+            onClick={() => setChargeModalOpen(true)}
+            className="rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600"
+          >
+            + Gerar cobrança PIX
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left">
             <thead>
@@ -116,6 +130,12 @@ export function BillingScreen() {
           </table>
         </div>
       </section>
+
+      <PixChargeModal
+        isOpen={chargeModalOpen}
+        onClose={() => setChargeModalOpen(false)}
+        servicePlans={servicePlans}
+      />
     </div>
   );
 }
