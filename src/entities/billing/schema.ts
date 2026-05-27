@@ -11,6 +11,8 @@ export const SubscriptionSchema = z.object({
   usedSeats: z.number().int().min(0),
   maxSeats: z.number().int().positive().nullable(), // null = ilimitado
 });
+export type Subscription = z.infer<typeof SubscriptionSchema>;
+export type ChargeStatus = z.infer<typeof ChargeStatusSchema>;
 
 export const ServicePlanSchema = z.object({
   id: z.string(),
