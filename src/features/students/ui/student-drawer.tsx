@@ -11,6 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { AthleteListItem } from "@/entities/athlete";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { useAssignPlan } from "../api/use-assign-plan";
+import { useSuspendAthlete } from "../api/use-suspend-athlete";
+import { useReactivateAthlete } from "../api/use-reactivate-athlete";
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -128,7 +130,11 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
     [onClose],
   );
 
+  const { mutate: suspend, isPending: isSuspending } = useSuspendAthlete();
+  const { mutate: reactivate, isPending: isReactivating } = useReactivateAthlete();
+
   const isPending = athlete?.relationStatus === "pending";
+  const isSuspended = athlete?.relationStatus === "suspended";
   const hasActivePlan = athlete?.hasActivePlan ?? false;
   const ctaLabel = hasActivePlan ? "Trocar plano" : "Atribuir plano";
 
@@ -256,6 +262,14 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   {athlete.relationStatus === "pending" && (
                     <span className="inline-flex items-center rounded-full bg-orange-50 px-2.5 py-0.5 text-theme-xs font-medium text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
                       Convite pendente
+                    </span>
+                  )}
+                  {athlete.relationStatus === "suspended" && (
+                    <span
+                      title="Acesso ao app bloqueado"
+                      className="inline-flex items-center rounded-full bg-warning-50 px-2.5 py-0.5 text-theme-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
+                    >
+                      Suspenso
                     </span>
                   )}
                 </div>
@@ -394,9 +408,57 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
               )}
             </section>
 
+            {/* Ações de acesso — suspend / reactivate */}
+            {(athlete.relationStatus === "active" || isSuspended) && (
+              <>
+                <hr className="border-gray-200 dark:border-gray-800" />
+                <section aria-labelledby="access-heading">
+                  <h3
+                    id="access-heading"
+                    className="text-theme-sm font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Acesso ao app
+                  </h3>
+
+                  {isSuspended ? (
+                    <div className="mt-3 space-y-3">
+                      <div className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 dark:border-warning-500/30 dark:bg-warning-500/10">
+                        <p className="text-theme-xs text-warning-700 dark:text-warning-400">
+                          Acesso suspenso. O aluno não consegue acessar treinos ou
+                          conteúdos enquanto estiver neste estado.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => reactivate(athlete.athleteId)}
+                        disabled={isReactivating}
+                        className="w-full rounded-lg border border-brand-500 px-4 py-2.5 text-theme-sm font-medium text-brand-500 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-400 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                      >
+                        {isReactivating ? "Reativando…" : "Reativar acesso"}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-3">
+                      <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+                        Suspenda o acesso quando houver inadimplência. O aluno mantém
+                        o histórico de treinos, mas não acessa novos conteúdos.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => suspend(athlete.athleteId)}
+                        disabled={isSuspending}
+                        className="mt-3 w-full rounded-lg border border-warning-300 px-4 py-2.5 text-theme-sm font-medium text-warning-700 transition-colors hover:bg-warning-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-warning-500/50 dark:text-warning-400 dark:hover:bg-warning-500/10"
+                      >
+                        {isSuspending ? "Suspendendo…" : "Suspender acesso"}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+
             {/* TODO: deload/week-config — deferred */}
             {/* TODO: load-history charts — deferred */}
-            {/* TODO: suspender/bloquear, encerrar/terminar — deferred */}
           </div>
         )}
       </div>
