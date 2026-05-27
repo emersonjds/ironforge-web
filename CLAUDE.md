@@ -30,4 +30,6 @@
 `npm run dev | build | start` · `npm run typecheck` · `npm run lint` · `npm run test`
 
 ## Git
-Branch curta a partir de `master` (`feat/…`, `fix/…`, `docs/…`); **Conventional Commits**; PRs pequenos com link pra spec + como-testar; **commitar/pushar só quando pedido**; rodar `typecheck`+`lint`+`test` antes.
+**Git flow:** `master` (estável) ← `develop` (integração) ← `feature/…` (`fix/…`, `docs/…`). Feature sai de `develop` e integra nela (merge `--no-ff`). **Conventional Commits**, micro-commits; rodar `typecheck`+`lint`+`test` antes; **commitar/pushar só quando pedido**.
+
+**Sem rastro de LLM (obrigatório):** nenhum commit ou PR pode conter atribuição de IA — **nunca** `Co-Authored-By: Claude …` nem `🤖 Generated with Claude Code`. Mensagens são puras (autoria humana). Imposto pelo hook `.githooks/commit-msg` — ative uma vez por clone: `git config core.hooksPath .githooks`.
