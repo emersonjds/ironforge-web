@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { API_BASE } from "@/shared/lib/api/client";
 import type { AthleteListItem } from "@/entities/athlete";
 import { planHandlers } from "./plan-handlers";
+import { videoHandlers } from "./video-handlers";
 
 // Handlers canônicos do contrato — reusados pelo dev (browser worker) e pelos
 // testes (node server). Ver docs/superpowers/specs/2026-05-26-students-table-slice1-design.md.
@@ -51,4 +52,5 @@ export const handlers = [
     return HttpResponse.json({ items: devAthletes(), nextCursor: null });
   }),
   ...planHandlers,
+  ...videoHandlers,
 ];
