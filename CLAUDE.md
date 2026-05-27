@@ -1,0 +1,33 @@
+# IronForge Web — guia para IAs (leia primeiro)
+
+`ironforge-web` é o **painel web do personal** da plataforma IronForge (B2B2C personal↔aluno). Base **TailAdmin** (Next.js 16 + React 19 + Tailwind v4). O app do aluno é o repo separado [`ironforge`](../ironforge) (Expo/RN). **Não é monorepo:** app e web compartilham o **domínio** (`docs/data-model.md`) e o **backend** (`docs/backend-architecture.md`), cada um replicando os schemas Zod.
+
+## Trabalhe assim — Spec-Driven Development
+**Nenhum código sem spec.** Loop: entender → especificar (`docs/specs/<feature>.md`, copie `_TEMPLATE.md`) → revisar com o agente certo → planejar → implementar → verificar (`typecheck`+`lint`+`test`+rodar) → PR. Detalhes em `docs/spec-driven-development.md`.
+
+## Fonte de verdade (`docs/`)
+- `platform-vision` (por quê) · `specs/*` (o quê, por feature) · `data-model` (Zod) · `design-system` (paleta Forest sobre TailAdmin) · `frontend-architecture` (FSD-lite) · `backend-architecture` + `adr/*` (backend compartilhado).
+
+## Arquitetura (FSD-lite)
+`app → widgets → features → entities → shared`. Imports **só para baixo**; public API por slice (`index.ts`). `entities/*/schema.ts` replica `docs/data-model.md`. Migração incremental a partir da base TailAdmin (`src/components` → `shared/ui` conforme tocar). **Estado:** veio do servidor → TanStack Query; nasce no app → Zustand. Forms → React Hook Form + Zod.
+
+## Regras de ouro
+- **Zod é a fonte** (`z.infer<>`); parse na borda (`shared/lib/api/client.ts`). Sem `any` (use `unknown`).
+- **Tokens sempre** — `brand-*` já é forest; zero hex/fontSize inline (ver `design-system`).
+- **Acessibilidade WCAG 2.2 AA** e **segurança** (sem segredo no bundle, CSP, sem XSS, auth no servidor) são requisitos de merge, não "depois".
+- **Optimistic UI** com rollback; estados loading/erro/empty sempre tratados.
+- **kebab-case** em arquivos, **PascalCase** em componentes, **`useFoo`** hooks.
+- **Teste de integração MSW** para qualquer feature que fala com a API.
+
+## Agentes (`.claude/agents/`) — coordenam-se pelos docs
+- web/RSC/segurança/a11y → `web-platform-specialist`
+- backend/API/dados/multi-tenant/sync → `backend-architect`
+- cloud/escala/custo/infra → `cloud-saas-architect`
+- mercado/pricing/prioridade (palavra final) → `fitness-market-product-owner`
+- domínio/coaching → `bodybuilding-coach` · UX → `mobile-ui-ux-designer` · contraparte mobile → `mobile-dev-expert`
+
+## Comandos
+`npm run dev | build | start` · `npm run typecheck` · `npm run lint` · `npm run test`
+
+## Git
+Branch curta a partir de `master` (`feat/…`, `fix/…`, `docs/…`); **Conventional Commits**; PRs pequenos com link pra spec + como-testar; **commitar/pushar só quando pedido**; rodar `typecheck`+`lint`+`test` antes.
