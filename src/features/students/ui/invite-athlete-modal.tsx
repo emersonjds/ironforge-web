@@ -89,8 +89,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
               className="rounded-xl border border-success-200 bg-success-50 p-4 text-center dark:border-success-500/30 dark:bg-success-500/10"
             >
               <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
-                Convite criado · o aluno aparece como pendente na lista
-                {invitation.email ? ` e foi enviado para ${invitation.email}` : ""}.
+                {invitation.email
+                  ? `Convite enviado para ${invitation.email}. O aluno aparece como pendente na lista.`
+                  : "Convite criado. O aluno aparece como pendente na lista ao aceitar."}
               </p>
             </div>
 
