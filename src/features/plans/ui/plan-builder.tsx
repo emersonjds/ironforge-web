@@ -440,6 +440,8 @@ export function PlanBuilder() {
 
   useEffect(() => {
     if (existing && !seeded) {
+      // Semeia o formulário uma vez quando o template carrega (query assíncrona).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setName(existing.name);
       setWeeks(existing.weeks);
       setLevel(existing.level);
