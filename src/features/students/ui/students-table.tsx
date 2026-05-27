@@ -9,6 +9,8 @@ import {
 } from "react";
 import type { AthleteListItem } from "@/entities/athlete";
 import { useResendInvite } from "../api/use-resend-invite";
+import { useSuspendAthlete } from "../api/use-suspend-athlete";
+import { useReactivateAthlete } from "../api/use-reactivate-athlete";
 
 const GOAL_LABEL: Record<AthleteListItem["goal"], string> = {
   hypertrophy: "Hipertrofia",
@@ -45,16 +47,22 @@ function PlanBadge({ active }: { active: boolean }) {
 interface ActionsMenuProps {
   athlete: AthleteListItem;
   onOpenDrawer: () => void;
+  onTerminate: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-function ActionsMenu({ athlete, onOpenDrawer, triggerRef }: ActionsMenuProps) {
+function ActionsMenu({ athlete, onOpenDrawer, onTerminate, triggerRef }: ActionsMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [didResend, setDidResend] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
   const isPending = athlete.relationStatus === "pending";
+  const isSuspended = athlete.relationStatus === "suspended";
+  const isActive = athlete.relationStatus === "active";
 
   const { mutate: resendInvite, isPending: isResending } = useResendInvite();
+  const { mutate: suspend, isPending: isSuspending } = useSuspendAthlete();
+  const { mutate: reactivate, isPending: isReactivating } = useReactivateAthlete();
 
   const close = useCallback(() => setIsOpen(false), []);
   const toggle = () => setIsOpen((v) => !v);
@@ -113,6 +121,21 @@ function ActionsMenu({ athlete, onOpenDrawer, triggerRef }: ActionsMenuProps) {
     close();
   }
 
+  function handleSuspender() {
+    suspend(athlete.athleteId);
+    close();
+  }
+
+  function handleReativar() {
+    reactivate(athlete.athleteId);
+    close();
+  }
+
+  function handleEncerrar() {
+    close();
+    onTerminate();
+  }
+
   const planLabel = athlete.hasActivePlan ? "Trocar plano" : "Atribuir plano";
   const planDisabled = isPending;
 
@@ -139,7 +162,7 @@ function ActionsMenu({ athlete, onOpenDrawer, triggerRef }: ActionsMenuProps) {
         <div
           role="menu"
           aria-label={`Ações para ${athlete.displayName}`}
-          className="absolute right-0 z-10 mt-1 w-52 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900"
+          className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900"
         >
           {/* Ver perfil */}
           <button
@@ -187,6 +210,53 @@ function ActionsMenu({ athlete, onOpenDrawer, triggerRef }: ActionsMenuProps) {
               {isResending ? "Reenviando…" : "Reenviar convite"}
             </button>
           )}
+
+          {/* Suspender acesso — active only */}
+          {isActive && (
+            <>
+              <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleSuspender}
+                disabled={isSuspending}
+                className="flex w-full items-center px-4 py-2 text-left text-theme-sm text-warning-700 transition-colors hover:bg-warning-50 focus-visible:bg-warning-50 focus-visible:outline-none disabled:opacity-50 dark:text-warning-400 dark:hover:bg-warning-500/10"
+              >
+                {isSuspending ? "Suspendendo…" : "Suspender acesso"}
+              </button>
+            </>
+          )}
+
+          {/* Reativar acesso — suspended only */}
+          {isSuspended && (
+            <>
+              <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleReativar}
+                disabled={isReactivating}
+                className="flex w-full items-center px-4 py-2 text-left text-theme-sm text-brand-600 transition-colors hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none disabled:opacity-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+              >
+                {isReactivating ? "Reativando…" : "Reativar acesso"}
+              </button>
+            </>
+          )}
+
+          {/* Encerrar acompanhamento — active ou suspended (não pending) */}
+          {!isPending && (
+            <>
+              <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleEncerrar}
+                className="flex w-full items-center px-4 py-2 text-left text-theme-sm text-error-600 transition-colors hover:bg-error-50 focus-visible:bg-error-50 focus-visible:outline-none dark:text-error-400 dark:hover:bg-error-500/10"
+              >
+                Encerrar acompanhamento
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -208,12 +278,14 @@ export interface StudentsTableProps {
   items: AthleteListItem[];
   isLoading?: boolean;
   onOpenDrawer: (athlete: AthleteListItem, triggerEl: HTMLElement) => void;
+  onTerminate: (athlete: AthleteListItem) => void;
 }
 
 export function StudentsTable({
   items,
   isLoading,
   onOpenDrawer,
+  onTerminate,
 }: StudentsTableProps) {
   // Per-row trigger refs map (keyed by athleteId)
   const triggerRefs = useRef<Map<string, HTMLButtonElement | null>>(new Map());
@@ -245,7 +317,6 @@ export function StudentsTable({
                 scope="col"
                 className="px-5 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400"
               >
-                {/* Visually hide "Ações" but keep it for screen readers */}
                 {c === "Ações" ? <span className="sr-only">Ações</span> : c}
               </th>
             ))}
@@ -264,17 +335,36 @@ export function StudentsTable({
               ))
             : items.map((a) => {
                 const triggerRef = getTriggerRef(a.athleteId);
+                const isSuspended = a.relationStatus === "suspended";
                 return (
-                  <tr key={a.athleteId} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
-                    {/* Name as button — opens drawer directly */}
+                  <tr
+                    key={a.athleteId}
+                    className="hover:bg-gray-50 dark:hover:bg-white/[0.02]"
+                  >
+                    {/* Nome + badge de suspenso */}
                     <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenDrawer(a)}
-                        className="text-theme-sm font-medium text-brand-500 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300"
-                      >
-                        {a.displayName}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDrawer(a)}
+                          className="text-theme-sm font-medium text-brand-500 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300"
+                        >
+                          {a.displayName}
+                        </button>
+                        {isSuspended && (
+                          <span
+                            title="Acesso ao app bloqueado"
+                            className="inline-flex items-center rounded-full bg-warning-50 px-2 py-0.5 text-theme-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
+                          >
+                            Suspenso
+                          </span>
+                        )}
+                        {a.relationStatus === "pending" && (
+                          <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-theme-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                            Pendente
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
                       {GOAL_LABEL[a.goal]}
@@ -292,6 +382,7 @@ export function StudentsTable({
                       <ActionsMenu
                         athlete={a}
                         onOpenDrawer={() => handleOpenDrawer(a)}
+                        onTerminate={() => onTerminate(a)}
                         triggerRef={triggerRef}
                       />
                     </td>
