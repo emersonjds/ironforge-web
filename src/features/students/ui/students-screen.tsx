@@ -1,6 +1,6 @@
 "use client";
 
-import { useCoachAthletes } from "../api/use-coach-athletes";
+import { useCoachAthletes } from "@/entities/athlete";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
