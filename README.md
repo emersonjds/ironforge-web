@@ -1,208 +1,151 @@
-# TailAdmin Next.js - Free Next.js Tailwind Admin Dashboard Template
+<div align="center">
 
-TailAdmin is a free and open-source admin dashboard template built on **Next.js and Tailwind CSS** providing developers with everything they need to create a feature-rich and data-driven: back-end, dashboard, or admin panel solution for any sort of web project.
+# 🏋️ IronForge Web
 
-![TailAdmin - Next.js Dashboard Preview](./banner.png)
+### Painel web do personal — a plataforma de coaching B2B2C que substitui MFit + Fitfolio
 
-With TailAdmin Next.js, you get access to all the necessary dashboard UI components, elements, and pages required to build a high-quality and complete dashboard or admin panel. Whether you're building a dashboard or admin panel for a complex web application or a simple website.
+O personal monta, copia e periodiza treinos, sobe vídeos, cobra recorrente e acompanha seus alunos — tudo de um lugar. O aluno consome o resultado no app mobile ([`ironforge`](../ironforge)).
 
-TailAdmin utilizes the powerful features of **Next.js 16** and common features of Next.js such as server-side rendering (SSR), static site generation (SSG), and seamless API route integration. Combined with the advancements of **React 19** and the robustness of **TypeScript**, TailAdmin is the perfect solution to help get your project up and running quickly.
+<br/>
 
-## Overview
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-TailAdmin provides essential UI components and layouts for building feature-rich, data-driven admin dashboards and control panels. It's built on:
+[![Zod](https://img.shields.io/badge/Zod-4-3E67B1?style=for-the-badge&logo=zod&logoColor=white)](https://zod.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![MSW](https://img.shields.io/badge/MSW-2-FF6A33?style=for-the-badge&logo=mockserviceworker&logoColor=white)](https://mswjs.io/)
+[![ESLint](https://img.shields.io/badge/ESLint-9-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)](https://eslint.org/)
 
-* Next.js 16.x
-* React 19
-* TypeScript
-* Tailwind CSS V4
+![Build](https://img.shields.io/badge/build-passing-2D6A4F?style=flat-square)
+![Typecheck](https://img.shields.io/badge/typecheck-passing-2D6A4F?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-5%20passing-2D6A4F?style=flat-square)
+![Theme](https://img.shields.io/badge/theme-Forest%20Minimalist-1B4332?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-555?style=flat-square)
 
-### Quick Links
+</div>
 
-* [✨ Visit Website](https://tailadmin.com)
-* [📄 Documentation](https://tailadmin.com/docs)
-* [⬇️ Download](https://tailadmin.com/download)
-* [🖌️ Figma Design File (Community Edition)](https://www.figma.com/community/file/1463141366275764364)
-* [⚡ Get PRO Version](https://tailadmin.com/pricing)
+---
 
-### Demos
+## ✨ O que é
 
-* [Free Version](https://nextjs-free-demo.tailadmin.com)
-* [Pro Version](https://nextjs-demo.tailadmin.com)
+**IronForge** é uma plataforma de coaching fitness **B2B2C** com duas superfícies separadas que compartilham domínio e backend:
 
-### Other Versions
+| Superfície | Repo | Usuário | Job-to-be-done |
+|---|---|---|---|
+| **Painel web** (este repo) | `ironforge-web` (Next.js + TailAdmin) | **Personal** (comprador, power-user) | Escalar para N alunos sem a hora administrativa crescer junto |
+| **App mobile** | [`ironforge`](../ironforge) (Expo/RN) | **Aluno** (consumidor diário) | Saber o que fazer hoje, fazer certo, registrar rápido, sentir progresso |
 
-- [Next.js Version](https://github.com/TailAdmin/free-nextjs-admin-dashboard)
-- [React.js Version](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard)
-- [Vue.js Version](https://github.com/TailAdmin/vue-tailwind-admin-dashboard)
-- [Angular Version](https://github.com/TailAdmin/free-angular-tailwind-dashboard)
-- [Laravel Version](https://github.com/TailAdmin/tailadmin-laravel)
+> O trabalho cognitivo pesado mora **aqui**, no painel do personal. O app do aluno só mostra o resultado — por isso a web é densa em dados (tabelas, builders, ações em massa) e o app é minimalista.
 
-## Installation
+## 🧱 Stack
 
-### Prerequisites
+| Camada | Escolha |
+|---|---|
+| Framework | **Next.js 16** (App Router, React Server Components) + **React 19** |
+| Linguagem | **TypeScript 6** (strict) |
+| Estilo | **Tailwind CSS v4** + base **TailAdmin** (remapeada para a marca) |
+| Domínio | **Zod 4** como fonte da verdade (`z.infer<>`) |
+| Estado | TanStack Query (servidor) · Zustand (cliente) — *regra: veio do servidor → Query; nasce no app → Zustand* |
+| Testes | **Vitest 4** + **MSW 2** (integração/contrato) + Testing Library |
+| Qualidade | ESLint 9 + TypeScript strict |
+| Fonte | **Inter** (marca, igual ao app) |
 
-To get started with TailAdmin, ensure you have the following prerequisites installed and set up:
+## 🚀 Começando
 
-* Node.js 18.x or later (recommended to use Node.js 20.x or later)
-
-### Cloning the Repository
-
-Clone the repository using the following command:
+**Pré-requisitos:** Node.js 20.9+ (recomendado 24 LTS).
 
 ```bash
-git clone https://github.com/TailAdmin/free-nextjs-admin-dashboard.git
+npm install        # instala dependências
+npm run dev        # sobe em http://localhost:3000
 ```
 
-> Windows Users: place the repository near the root of your drive if you face issues while cloning.
+### Scripts
 
-1. Install dependencies:
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento (Turbopack) |
+| `npm run build` | Build de produção |
+| `npm run start` | Sobe o build de produção |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Vitest (integração MSW) |
+| `npm run test:watch` | Vitest em watch |
 
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+## 🎨 Design — "Forest Minimalist"
 
-   > Use `--legacy-peer-deps` flag if you face peer-dependency error during installation.
+A paleta segue o **app mobile**, adaptada à base TailAdmin: a escala `brand-*` foi remapeada para o **verde-floresta** (`brand-500 = #1B4332`), o focus-ring virou verde e a fonte passou a ser **Inter**. Detalhes e o mapa completo de tokens em [`docs/design-system.md`](./docs/design-system.md).
 
-2. Start the development server:
+| Papel | Cor |
+|---|---|
+| Primary (ações/marca) | `#1B4332` |
+| Sucesso/ênfase | `#2D6A4F` |
+| Tint (chips/seleção) | `#D8F3DC` |
 
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
+## 🗂️ Estrutura
 
-## Components
+```
+ironforge-web/
+├── src/
+│   ├── app/                 # rotas (Next App Router) — base TailAdmin
+│   ├── components/          # componentes TailAdmin (→ migram p/ shared/ui)
+│   ├── layout/ context/ hooks/ icons/
+│   ├── entities/            # 🆕 domínio FSD-lite (schema Zod + lógica pura)
+│   │   └── athlete/
+│   ├── shared/              # 🆕 infra (lib/api: client tipado + parse Zod)
+│   │   └── lib/api/
+│   └── test/                # 🆕 Vitest + MSW (handlers, server, setup, specs)
+├── docs/                    # 📚 SDD: visão, specs, arquitetura, ADRs, design
+│   ├── specs/  adr/
+└── .claude/                 # 🤖 agents + skills do projeto
+    ├── agents/  skills/
+```
 
-TailAdmin is a pre-designed starting point for building a web-based dashboard using Next.js and Tailwind CSS. The template includes:
+> A arquitetura é **FSD-lite** (mesma mental model do app): `app → widgets → features → entities → shared`, imports só para baixo. Migração incremental a partir da base TailAdmin — ver [`docs/frontend-architecture.md`](./docs/frontend-architecture.md).
 
-* Sophisticated and accessible sidebar
-* Data visualization components
-* Profile management and custom 404 page
-* Tables and Charts(Line and Bar)
-* Authentication forms and input elements
-* Alerts, Dropdowns, Modals, Buttons and more
-* Can't forget Dark Mode 🕶️
+## 🧪 Testes — contrato de API com MSW
 
-All components are built with React and styled using Tailwind CSS for easy customization.
+O backend ainda é **arquitetura no papel** (ver abaixo), então os testes de integração validam o **contrato dos endpoints pelo lado do cliente**: handlers MSW mockam a API, o cliente busca, e o **Zod faz parse na borda** — pegando qualquer quebra de contrato (shape inválido, 401 de tenant, paginação por cursor, lista vazia). É o padrão que todas as specs referenciam.
 
-## Feature Comparison
+```bash
+npm run test
+# ✓ GET /coach/athletes (contrato)  — 5 passed
+```
 
-### Free Version
+## 🏛️ Arquitetura & backend (no papel)
 
-* 1 Unique Dashboard
-* 30+ dashboard components
-* 50+ UI elements
-* Basic Figma design files
-* Community support
+Um **único backend** (Node.js + TypeScript + PostgreSQL) servirá app e web. As escolhas foram pesquisadas e decididas por agentes especialistas e estão documentadas:
 
-### Pro Version
+- **API:** Fastify + Zod + OpenAPI · **ORM:** Drizzle · **Contrato:** OpenAPI → SDK tipado
+- **Cloud:** GCP (Cloud Run + Cloud SQL/AlloyDB + GCS + Cloud CDN + Transcoder API), região São Paulo
+- **Multi-tenant:** shared-schema + Postgres RLS (defesa em profundidade) · **Sync offline:** delta/cursor + idempotency + soft-delete
 
-* 7 Unique Dashboards: Analytics, Ecommerce, Marketing, CRM, SaaS, Stocks, Logistics (more coming soon)
-* 500+ dashboard components and UI elements
-* Complete Figma design file
-* Email support
+📖 Síntese em [`docs/backend-architecture.md`](./docs/backend-architecture.md) · decisões em [`docs/adr/`](./docs/adr).
 
-To learn more about pro version features and pricing, visit our [pricing page](https://tailadmin.com/pricing).
+## 📚 Documentação (Spec-Driven Development)
 
-## Changelog
+Trabalhamos por **SDD**: nenhuma linha de código sem spec. Comece por [`docs/README.md`](./docs/README.md) e [`docs/spec-driven-development.md`](./docs/spec-driven-development.md).
 
-### Version 2.3.0 - [April 28, 2026]
+| Doc | |
+|---|---|
+| [Visão](./docs/platform-vision.md) | por quê / posicionamento (recorte web) |
+| [Modelo de dados](./docs/data-model.md) | domínio Zod compartilhado |
+| [Design System](./docs/design-system.md) | paleta Forest sobre TailAdmin |
+| [Arquitetura Frontend](./docs/frontend-architecture.md) | FSD-lite, RSC, estado, a11y |
+| [Arquitetura Backend](./docs/backend-architecture.md) | síntese + ADRs |
+| [Specs](./docs/specs) | dashboard, alunos, builder, cópia em massa, vídeo, página pública, billing |
 
-- **New Feature**: Added **AI Dashboard** with token usage and revenue tracking.
-- **New Feature**: Added **Sales Dashboard** with retention and multi-channel analytics.
-- **New Feature**: Added **Finance Dashboard** with cashflow and balance management.
-- **New Feature**: Introduced **6 New Layout variations** for improved UI flexibility.
-- **Enhancement**: Integrated **Advanced Data Visualization** with 7+ new chart types.
+## 🤖 Agents do projeto (`.claude/agents`)
 
-### Version 2.2.3 - [March 15, 2026]
+Especialistas que coordenam o projeto **pelos docs** (handoffs escritos, reconciliados pelo PO):
 
-* update ESLint configuration and dependencies; upgrade Next.js to version 16.1.6
+- `web-platform-specialist` — arquitetura web, RSC, segurança, acessibilidade
+- `backend-architect` — API, dados, multi-tenant, sync (backend compartilhado)
+- `cloud-saas-architect` — cloud (AWS/GCP/Azure), escala, custo, segurança de infra
+- `fitness-market-product-owner` — mercado, pricing, prioridade (palavra final)
+- `bodybuilding-coach` · `mobile-ui-ux-designer` · `mobile-dev-expert` — domínio, UX e a contraparte mobile do contrato
 
-### Version 2.2.2 - [December 30, 2025]
+## 📄 Licença
 
-* Fixed date picker positioning and functionality in Statistics Chart.
-
-
-### Version 2.1.0 - [November 15, 2025]
-
-* Updated to Next.js 16.x
-* Fixed all reported minor bugs
-
-### Version 2.0.2 - [March 25, 2025]
-
-* Upgraded to Next.js 16.x for [CVE-2025-29927](https://nextjs.org/blog/cve-2025-29927) concerns
-* Included overrides vectormap for packages to prevent peer dependency errors during installation.
-* Migrated from react-flatpickr to flatpickr package for React 19 support
-
-### Version 2.0.1 - [February 27, 2025]
-
-#### Update Overview
-
-* Upgraded to Tailwind CSS v4 for better performance and efficiency.
-* Updated class usage to match the latest syntax and features.
-* Replaced deprecated class and optimized styles.
-
-#### Next Steps
-
-* Run npm install or yarn install to update dependencies.
-* Check for any style changes or compatibility issues.
-* Refer to the Tailwind CSS v4 [Migration Guide](https://tailwindcss.com/docs/upgrade-guide) on this release. if needed.
-* This update keeps the project up to date with the latest Tailwind improvements. 🚀
-
-### v2.0.0 (February 2025)
-
-A major update focused on Next.js 16 implementation and comprehensive redesign.
-
-#### Major Improvements
-
-* Complete redesign using Next.js 16 App Router and React Server Components
-* Enhanced user interface with Next.js-optimized components
-* Improved responsiveness and accessibility
-* New features including collapsible sidebar, chat screens, and calendar
-* Redesigned authentication using Next.js App Router and server actions
-* Updated data visualization using ApexCharts for React
-
-#### Breaking Changes
-
-* Migrated from Next.js 14 to Next.js 16
-* Chart components now use ApexCharts for React
-* Authentication flow updated to use Server Actions and middleware
-
-[Read more](https://tailadmin.com/docs/update-logs/nextjs) on this release.
-
-### v1.3.4 (July 01, 2024)
-
-* Fixed JSvectormap rendering issues
-
-### v1.3.3 (June 20, 2024)
-
-* Fixed build error related to Loader component
-
-### v1.3.2 (June 19, 2024)
-
-* Added ClickOutside component for dropdown menus
-* Refactored sidebar components
-* Updated Jsvectormap package
-
-### v1.3.1 (Feb 12, 2024)
-
-* Fixed layout naming consistency
-* Updated styles
-
-### v1.3.0 (Feb 05, 2024)
-
-* Upgraded to Next.js 14
-* Added Flatpickr integration
-* Improved form elements
-* Enhanced multiselect functionality
-* Added default layout component
-
-## License
-
-TailAdmin Next.js Free Version is released under the MIT License.
-
-## Support
-If you find this project helpful, please consider giving it a star on GitHub. Your support helps us continue developing and maintaining this template.
+MIT. Base inicial: [TailAdmin](https://tailadmin.com) (MIT).
