@@ -1,9 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
+import { BulkAssignModal } from "./bulk-assign-modal";
+
+interface BulkTarget {
+  templateId: string;
+  templateName: string;
+}
 
 export function PlansScreen() {
   const { data, isLoading, isError, refetch } = useQuery({
@@ -11,6 +18,8 @@ export function PlansScreen() {
     queryFn: getPlanTemplates,
   });
   const items = data?.items ?? [];
+
+  const [bulkTarget, setBulkTarget] = useState<BulkTarget | null>(null);
 
   return (
     <div className="space-y-6">
@@ -59,13 +68,26 @@ export function PlansScreen() {
                 <Link href={`/plans/builder?id=${t.id}`} className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-center text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-gray-800">
                   Editar
                 </Link>
-                <button type="button" className="flex-1 rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600">
+                <button
+                  type="button"
+                  onClick={() => setBulkTarget({ templateId: t.id, templateName: t.name })}
+                  className="flex-1 rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600"
+                >
                   Enviar p/ turma
                 </button>
               </div>
             </article>
           ))}
         </div>
+      )}
+
+      {/* Bulk-assign modal — rendered at root of this subtree, outside the card grid */}
+      {bulkTarget && (
+        <BulkAssignModal
+          templateId={bulkTarget.templateId}
+          templateName={bulkTarget.templateName}
+          onClose={() => setBulkTarget(null)}
+        />
       )}
     </div>
   );
