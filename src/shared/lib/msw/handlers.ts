@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { z } from "zod";
 import { API_BASE } from "@/shared/lib/api/client";
 import type { AthleteListItem } from "@/entities/athlete";
 import { InvitationInputSchema } from "@/entities/invitation";
@@ -19,6 +20,7 @@ export function makeAthlete(over: Partial<AthleteListItem> = {}): AthleteListIte
     experienceLevel: "intermediate",
     relationStatus: "active",
     hasActivePlan: true,
+    activePlanId: "t1",
     lastSessionAt: "2026-05-25T18:30:00.000Z",
     ...over,
   };
@@ -33,6 +35,7 @@ export function devAthletes(): AthleteListItem[] {
       displayName: "Bruno Aluno",
       goal: "strength",
       hasActivePlan: false,
+      activePlanId: null,
       lastSessionAt: null,
     }),
     makeAthlete({
@@ -41,6 +44,7 @@ export function devAthletes(): AthleteListItem[] {
       goal: "cutting",
       experienceLevel: "beginner",
       hasActivePlan: true,
+      activePlanId: "t2",
       lastSessionAt: "2026-05-01T10:00:00.000Z",
     }),
   ];
@@ -51,14 +55,20 @@ export function devAthletes(): AthleteListItem[] {
 // de contrato (que exigem items[0].displayName === "Ana Personal").
 let store: AthleteListItem[] = devAthletes();
 
-/** Reseta o store e o contador de convites para o estado inicial (teardown de teste). */
+let inviteSeq = 0;
+const inviteUid = () => `inv_${++inviteSeq}`;
+
+/** Reseta o store e contadores para o estado inicial (teardown de teste). */
 export function resetAthletes(): void {
   store = devAthletes();
   inviteSeq = 0;
 }
 
-let inviteSeq = 0;
-const inviteUid = () => `inv_${++inviteSeq}`;
+// Zod schema para o body de assign-plan (validação na borda do handler)
+const AssignPlanBodySchema = z.object({
+  templateId: z.string().min(1),
+  startDate: z.string().min(1),
+});
 
 export const handlers = [
   http.get(`${API_BASE}/coach/athletes`, ({ request }) => {
@@ -95,6 +105,7 @@ export const handlers = [
         displayName,
         relationStatus: "pending",
         hasActivePlan: false,
+        activePlanId: null,
         lastSessionAt: null,
       }),
     ];
@@ -108,6 +119,66 @@ export const handlers = [
     };
 
     return HttpResponse.json(invitation, { status: 201 });
+  }),
+
+  // POST /coach/athletes/:id/assign-plan
+  // 401 sem token; 404 se não encontrado ou se pending; 400 se body inválido
+  // Retorna { ok: true, athlete: AthleteListItem } atualizado
+  http.post(`${API_BASE}/coach/athletes/:id/assign-plan`, async ({ request, params }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+
+    const athleteId = String(params.id);
+    const idx = store.findIndex((a) => a.athleteId === athleteId);
+
+    if (idx === -1) {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    const athlete = store[idx];
+
+    // Atletas pendentes não podem receber plano (guardrail do PO)
+    if (athlete.relationStatus === "pending") {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    const body: unknown = await request.json();
+    const parsed = AssignPlanBodySchema.safeParse(body);
+    if (!parsed.success) {
+      return new HttpResponse(null, { status: 400 });
+    }
+
+    const updated: AthleteListItem = {
+      ...athlete,
+      hasActivePlan: true,
+      activePlanId: parsed.data.templateId,
+    };
+
+    store = store.map((a, i) => (i === idx ? updated : a));
+
+    return HttpResponse.json({ ok: true, athlete: updated });
+  }),
+
+  // POST /coach/athletes/:id/resend-invite
+  // 401 sem token; 404 se não encontrado
+  // Retorna { resentAt, email }
+  http.post(`${API_BASE}/coach/athletes/:id/resend-invite`, ({ request, params }) => {
+    if (!request.headers.get("Authorization")) {
+      return new HttpResponse(null, { status: 401 });
+    }
+
+    const athleteId = String(params.id);
+    const athlete = store.find((a) => a.athleteId === athleteId);
+
+    if (!athlete) {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    return HttpResponse.json({
+      resentAt: new Date().toISOString(),
+      email: null,
+    });
   }),
 
   ...planHandlers,
