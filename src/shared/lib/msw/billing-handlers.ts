@@ -2,6 +2,13 @@ import { http, HttpResponse } from "msw";
 import { API_BASE } from "@/shared/lib/api/client";
 import { ChargeSchema, type BillingOverview, type Charge } from "@/entities/billing";
 
+/** Mapa de ID → nome para o ambiente de desenvolvimento (espelha devAthletes()). */
+const DEV_ATHLETE_NAMES: Record<string, string> = {
+  ath_1: "Ana Personal",
+  ath_2: "Bruno Aluno",
+  ath_3: "Carla Inácio",
+};
+
 const unauthorized = (request: Request) => !request.headers.get("Authorization");
 
 // Placeholders para cobranças existentes que não têm campos PIX
@@ -79,7 +86,7 @@ export const billingHandlers = [
 
     const newCharge = ChargeSchema.parse({
       id: `chg_${now}`,
-      studentName: input.studentId,
+      studentName: DEV_ATHLETE_NAMES[input.studentId] ?? input.studentId,
       servicePlanName: servicePlan?.name ?? input.servicePlanId,
       amountCents: input.amount,
       status: "pending",

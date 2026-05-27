@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { formatBRL, type ServicePlan, type Charge } from "@/entities/billing";
+import { useCoachAthletes, type AthleteListItem } from "@/entities/athlete";
 import { useCreateCharge } from "../api/use-create-charge";
 import { usePollCharge } from "../api/use-poll-charge";
 import { useSimulatePayment } from "../api/use-simulate-payment";
@@ -28,31 +29,55 @@ interface FormStepProps {
 function FormStep({ servicePlans, onSuccess, onCancel }: FormStepProps) {
   const planSelectId = useId();
   const studentInputId = useId();
-  const studentHintId = useId();
+  const listboxId = useId();
   const errorId = useId();
 
   const firstFocusRef = useRef<HTMLSelectElement>(null);
 
   const [selectedPlanId, setSelectedPlanId] = useState("");
-  const [studentId, setStudentId] = useState("");
+  const [studentQuery, setStudentQuery] = useState("");
+  const [selectedAthlete, setSelectedAthlete] = useState<{ id: string; name: string } | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const { mutate, isPending, isError, reset } = useCreateCharge();
+  const { data: athletesPage, isLoading: athletesLoading } = useCoachAthletes();
+  const athletes = athletesPage?.items ?? [];
+
+  const filteredAthletes = studentQuery.trim()
+    ? athletes.filter((a) =>
+        a.displayName.toLowerCase().includes(studentQuery.toLowerCase()),
+      )
+    : athletes;
 
   const selectedPlan = servicePlans.find((p) => p.id === selectedPlanId) ?? null;
+  const showDropdown = isDropdownOpen && !athletesLoading;
+  const hasResults = filteredAthletes.length > 0;
 
   // Focus the first interactive element when the step mounts.
   useEffect(() => {
     firstFocusRef.current?.focus();
   }, []);
 
+  function handleAthleteSelect(athlete: AthleteListItem) {
+    setSelectedAthlete({ id: athlete.athleteId, name: athlete.displayName });
+    setStudentQuery(athlete.displayName);
+    setIsDropdownOpen(false);
+  }
+
+  function handleStudentQueryChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setStudentQuery(e.target.value);
+    setSelectedAthlete(null);
+    setIsDropdownOpen(true);
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selectedPlan) return;
+    if (!selectedPlan || !selectedAthlete) return;
 
     reset();
     mutate(
       {
-        studentId: studentId.trim(),
+        studentId: selectedAthlete.id,
         servicePlanId: selectedPlan.id,
         amount: selectedPlan.priceCents,
         description: selectedPlan.name,
@@ -61,7 +86,7 @@ function FormStep({ servicePlans, onSuccess, onCancel }: FormStepProps) {
     );
   }
 
-  const isSubmitDisabled = isPending || !selectedPlanId || !studentId.trim();
+  const isSubmitDisabled = isPending || !selectedPlanId || !selectedAthlete;
 
   return (
     <div className="p-6 sm:p-8">
@@ -109,26 +134,56 @@ function FormStep({ servicePlans, onSuccess, onCancel }: FormStepProps) {
           </select>
         </div>
 
-        <div>
+        {/* Combobox de busca por nome do aluno */}
+        <div className="relative">
           <label
             htmlFor={studentInputId}
             className="mb-1.5 block text-theme-sm font-medium text-gray-700 dark:text-gray-300"
           >
-            ID do Aluno
+            Aluno
           </label>
           <input
             id={studentInputId}
             type="text"
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            placeholder="stu_abc123"
-            required
-            aria-describedby={studentHintId}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-theme-sm text-gray-800 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-400"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showDropdown && hasResults}
+            aria-controls={listboxId}
+            value={studentQuery}
+            onChange={handleStudentQueryChange}
+            onFocus={() => setIsDropdownOpen(true)}
+            onBlur={() => setTimeout(() => setIsDropdownOpen(false), 150)}
+            placeholder={athletesLoading ? "Carregando alunos…" : "Buscar por nome…"}
+            disabled={athletesLoading}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-theme-sm text-gray-800 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:focus:border-brand-400"
           />
-          <p id={studentHintId} className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
-            Cole o ID do aluno da plataforma.
-          </p>
+
+          {showDropdown && hasResults && (
+            <ul
+              id={listboxId}
+              role="listbox"
+              aria-label="Alunos"
+              className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+            >
+              {filteredAthletes.map((a) => (
+                <li
+                  key={a.athleteId}
+                  role="option"
+                  aria-selected={selectedAthlete?.id === a.athleteId}
+                  onMouseDown={() => handleAthleteSelect(a)}
+                  className="cursor-pointer px-3.5 py-2 text-theme-sm text-gray-800 hover:bg-gray-50 aria-selected:bg-brand-50 aria-selected:text-brand-600 dark:text-white/90 dark:hover:bg-gray-800 dark:aria-selected:bg-brand-500/10 dark:aria-selected:text-brand-400"
+                >
+                  {a.displayName}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {showDropdown && studentQuery.trim() && !hasResults && (
+            <div className="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white px-3.5 py-3 text-theme-sm text-gray-400 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+              Nenhum aluno encontrado.
+            </div>
+          )}
         </div>
 
         {selectedPlan && (
