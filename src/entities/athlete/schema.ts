@@ -16,6 +16,7 @@ export const AthleteListItemSchema = z.object({
   experienceLevel: ExperienceSchema,
   relationStatus: RelationStatusSchema,
   hasActivePlan: z.boolean(),
+  activePlanId: z.string().nullable().default(null),
   lastSessionAt: z.string().datetime().nullable(),
 });
 export type AthleteListItem = z.infer<typeof AthleteListItemSchema>;

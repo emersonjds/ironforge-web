@@ -77,4 +77,25 @@ export const planHandlers = [
     store[idx] = updated;
     return HttpResponse.json(updated);
   }),
+
+  // POST /coach/plan-templates/:id/bulk-assign
+  // Simula atribuição em massa: ath_3 sempre falha (plano já ativo), demais succedem.
+  http.post(`${API_BASE}/coach/plan-templates/:id/bulk-assign`, async ({ request }) => {
+    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+    const body = (await request.json()) as {
+      athleteIds: string[];
+      startDate: string;
+      coachNotes?: string;
+    };
+    const succeeded: string[] = [];
+    const failed: Array<{ athleteId: string; reason: string }> = [];
+    for (const id of body.athleteIds) {
+      if (id === "ath_3") {
+        failed.push({ athleteId: id, reason: "Aluno já possui plano ativo" });
+      } else {
+        succeeded.push(id);
+      }
+    }
+    return HttpResponse.json({ succeeded, failed }, { status: 200 });
+  }),
 ];
