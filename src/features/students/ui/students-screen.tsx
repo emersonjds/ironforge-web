@@ -1,19 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useCoachAthletes } from "@/entities/athlete";
+import type { AthleteListItem } from "@/entities/athlete";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
 import { InviteAthleteModal } from "./invite-athlete-modal";
+import { StudentDrawer } from "./student-drawer";
+import { TerminateAthleteModal } from "./terminate-athlete-modal";
 
 export function StudentsScreen() {
   const { data, isLoading, isError, refetch } = useCoachAthletes();
-  const items = data?.items ?? [];
+  const rawItems = data?.items ?? [];
+
+  // Alunos com acompanhamento encerrado são removidos da listagem principal.
+  // O histórico deles permanece no backend (soft-delete).
+  const items = rawItems.filter((a) => a.relationStatus !== "terminated");
+
   const { search, setSearch, quickFilter, setQuickFilter, filtered, clear } =
     useStudentsFilter(items);
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+
+  // Drawer state
+  const [drawerAthlete, setDrawerAthlete] = useState<AthleteListItem | null>(null);
+  const drawerTriggerRef = useRef<HTMLElement | null>(null);
+
+  // Terminate modal state
+  const [terminateTarget, setTerminateTarget] = useState<AthleteListItem | null>(null);
+
+  function handleOpenDrawer(athlete: AthleteListItem, triggerEl: HTMLElement) {
+    drawerTriggerRef.current = triggerEl;
+    setDrawerAthlete(athlete);
+  }
+
+  function handleCloseDrawer() {
+    setDrawerAthlete(null);
+  }
 
   return (
     <div className="space-y-5">
@@ -33,6 +57,17 @@ export function StudentsScreen() {
       <InviteAthleteModal
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
+      />
+
+      <StudentDrawer
+        athlete={drawerAthlete}
+        triggerRef={drawerTriggerRef}
+        onClose={handleCloseDrawer}
+      />
+
+      <TerminateAthleteModal
+        athlete={terminateTarget}
+        onClose={() => setTerminateTarget(null)}
       />
 
       {isError ? (
@@ -65,7 +100,12 @@ export function StudentsScreen() {
               <p role="status" aria-live="polite" className="sr-only">
                 Carregando alunos…
               </p>
-              <StudentsTable items={[]} isLoading />
+              <StudentsTable
+                items={[]}
+                isLoading
+                onOpenDrawer={() => {}}
+                onTerminate={() => {}}
+              />
             </>
           ) : items.length === 0 ? (
             <div className="rounded-xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-white/[0.03]">
@@ -90,7 +130,11 @@ export function StudentsScreen() {
               </button>
             </div>
           ) : (
-            <StudentsTable items={filtered} />
+            <StudentsTable
+              items={filtered}
+              onOpenDrawer={handleOpenDrawer}
+              onTerminate={(a) => setTerminateTarget(a)}
+            />
           )}
         </>
       )}
