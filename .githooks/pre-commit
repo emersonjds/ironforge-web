@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Executa lint-staged nos arquivos em stage antes de cada commit, se configurado.
+# Garante que código fora do padrão de lint/formatação não entre no repositório.
+
+set -e
+
+# Sem npx: não bloqueia o commit.
+if ! command -v npx &> /dev/null; then
+  echo "warn pre-commit: npx não encontrado, pulando lint-staged" >&2
+  exit 0
+fi
+
+# Sem configuração de lint-staged no projeto: não bloqueia o commit.
+if ! grep -q '"lint-staged"' package.json 2>/dev/null \
+   && ! ls .lintstagedrc* lint-staged.config.* >/dev/null 2>&1; then
+  echo "info pre-commit: lint-staged não configurado, pulando" >&2
+  exit 0
+fi
+
+npx lint-staged

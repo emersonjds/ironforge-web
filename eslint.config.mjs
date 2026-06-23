@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "public/mockServiceWorker.js",
     // skills/agents vendorizados (Superpowers etc.) — não são código-fonte do app
     ".claude/**",
+    // toolchain SDD Blue Spec (hooks .mjs vendorizados) — não é código-fonte do app
+    ".bluespec/**",
   ]),
   {
     files: ["**/*.ts", "**/*.tsx"],

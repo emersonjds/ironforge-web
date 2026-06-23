@@ -234,7 +234,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
             <div className="flex items-center gap-4">
               <div
                 aria-hidden="true"
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-500 dark:bg-brand-500/20 dark:text-brand-300"
+                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-500 dark:bg-brand-500/20 dark:text-brand-accent"
               >
                 {initials(athlete.displayName)}
               </div>
@@ -244,15 +244,15 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                 </p>
                 {/* Status chips row */}
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/20 dark:text-brand-300">
+                  <span className="inline-flex items-center rounded-full bg-brand-100 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/20 dark:text-brand-accent">
                     {GOAL_LABEL[athlete.goal]}
                   </span>
                   <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                     {LEVEL_LABEL[athlete.experienceLevel]}
                   </span>
                   {athlete.hasActivePlan ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
-                      <span aria-hidden className="size-1.5 rounded-full bg-brand-500 dark:bg-brand-400" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">
+                      <span aria-hidden className="size-1.5 rounded-full bg-brand-500 dark:bg-brand-accent" />
                       Plano ativo
                     </span>
                   ) : (
@@ -433,7 +433,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                         type="button"
                         onClick={() => reactivate(athlete.athleteId)}
                         disabled={isReactivating}
-                        className="w-full rounded-lg border border-brand-500 px-4 py-2.5 text-theme-sm font-medium text-brand-500 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-400 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                        className="w-full rounded-lg border border-brand-500 px-4 py-2.5 text-theme-sm font-medium text-brand-500 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-accent dark:text-brand-accent dark:hover:bg-brand-500/10"
                       >
                         {isReactivating ? "Reativando…" : "Reativar acesso"}
                       </button>

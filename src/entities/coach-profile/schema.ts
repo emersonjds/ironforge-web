@@ -17,3 +17,10 @@ export type CoachProfile = z.infer<typeof CoachProfileSchema>;
 
 export const CoachProfileInputSchema = CoachProfileSchema.omit({ userId: true });
 export type CoachProfileInput = z.infer<typeof CoachProfileInputSchema>;
+
+/** Subconjunto público do CoachProfile — omite campos privados (userId, maxAthletes). */
+export const PublicCoachProfileSchema = CoachProfileSchema.omit({
+  userId: true,
+  maxAthletes: true,
+});
+export type PublicCoachProfile = z.infer<typeof PublicCoachProfileSchema>;

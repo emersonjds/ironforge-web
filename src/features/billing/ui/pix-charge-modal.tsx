@@ -202,7 +202,7 @@ function FormStep({ servicePlans, initialCharge, onSuccess, onCancel }: FormStep
         {selectedPlan && (
           <p className="text-theme-sm text-gray-600 dark:text-gray-300">
             Valor:{" "}
-            <span className="font-semibold text-brand-500 dark:text-brand-400">
+            <span className="font-semibold text-brand-500 dark:text-brand-accent">
               {formatBRL(selectedPlan.priceCents)}
             </span>
           </p>
@@ -344,7 +344,7 @@ function PixStep({ charge, onPaid, onClose }: PixStepProps) {
             type="button"
             disabled={simulatePayment.isPending}
             onClick={() => simulatePayment.mutate(charge.id)}
-            className="rounded-lg border border-brand-500 px-4 py-2.5 text-theme-sm font-medium text-brand-500 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-400 dark:text-brand-400 dark:hover:bg-brand-500/10"
+            className="rounded-lg border border-brand-500 px-4 py-2.5 text-theme-sm font-medium text-brand-500 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-brand-accent dark:text-brand-accent dark:hover:bg-brand-500/10"
           >
             {simulatePayment.isPending ? "Simulando…" : "Simular Pagamento"}
           </button>
