@@ -45,7 +45,7 @@ function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
       {/* initials avatar */}
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/20 dark:text-brand-300"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/20 dark:text-brand-accent"
       >
         {initials(athlete.displayName)}
       </span>
@@ -53,7 +53,7 @@ function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
         <span className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
           {athlete.displayName}
         </span>
-        <span className="mt-0.5 inline-block w-fit rounded-full bg-brand-50 px-2 py-px text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
+        <span className="mt-0.5 inline-block w-fit rounded-full bg-brand-50 px-2 py-px text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">
           {GOAL_LABEL[athlete.goal]}
         </span>
       </label>

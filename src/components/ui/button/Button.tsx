@@ -29,10 +29,16 @@ const Button: React.FC<ButtonProps> = ({
 
   // Variant Classes
   const variantClasses = {
+    // Light: brand fill + white text. Dark: inverted — light forest fill + dark text (AA 6.14:1).
+    // Disabled uses lighter fill (light) or faded fill (dark) + JS opacity-50 for clear "off" state.
     primary:
-      "bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600 disabled:bg-brand-300",
+      "bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600 disabled:bg-brand-300 " +
+      "dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover " +
+      "dark:disabled:bg-brand-accent/30 dark:disabled:text-brand-on-dark-text/60",
+    // Outline dark: visible ring (stroke-dark) + light text + subtle hover. Disabled = opacity-50 via JS.
     outline:
-      "bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300",
+      "bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 " +
+      "dark:bg-gray-800 dark:text-gray-300 dark:ring-stroke-dark dark:hover:bg-white/[0.04] dark:hover:text-white/90",
   };
 
   return (

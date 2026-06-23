@@ -5,6 +5,15 @@
 ## Trabalhe assim — Spec-Driven Development
 **Nenhum código sem spec.** Loop: entender → especificar (`docs/specs/<feature>.md`, copie `_TEMPLATE.md`) → revisar com o agente certo → planejar → implementar → verificar (`typecheck`+`lint`+`test`+rodar) → PR. Detalhes em `docs/spec-driven-development.md`.
 
+### Gatilho `sp` (Superpowers)
+Quando a mensagem do usuário começar com **`sp`** (ex.: `sp melhore o dark mode`, `sp bug no login`, `sp nova feature de X`), trate como **ordem de orquestração Superpowers + SDD** para a feature/bug/tarefa que segue. Fluxo obrigatório, sem pular etapas:
+1. **brainstorming** (skill) → alinhar intenção e escopo, presentar design, obter aprovação.
+2. **spec** → `docs/specs/<feature>.md` (a partir de `_TEMPLATE.md`), revisada pelo agente de domínio certo.
+3. **writing-plans** (skill) → plano de implementação.
+4. **Implementação orquestrada** → delegar aos subagentes certos (`pixel`/`web` para UI, `dev` para lógica, `guard`/`redteam` para segurança, etc.).
+5. **Verificar** → `typecheck`+`lint`+`test`+rodar; revisão `bug`.
+`sp` sozinho (sem texto) = retomar/continuar a orquestração SDD ativa.
+
 ## Fonte de verdade (`docs/`)
 - `platform-vision` (por quê) · `specs/*` (o quê, por feature) · `data-model` (Zod) · `design-system` (paleta Forest sobre TailAdmin) · `frontend-architecture` (FSD-lite) · `backend-architecture` + `adr/*` (backend compartilhado).
 
