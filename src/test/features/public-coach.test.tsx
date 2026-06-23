@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
+import { API_BASE } from "@/shared/lib/api/client";
+import { getPublicCoachProfile } from "@/shared/lib/api/coach";
+import { PublicCoachScreen } from "@/features/public-coach";
+
+const PATH = (slug: string) => `${API_BASE}/public/coaches/${slug}`;
+
+describe("PublicCoachScreen (integração MSW)", () => {
+  it("slug válido: renderiza nome, especialidade e CTA com href correto", async () => {
+    renderWithProviders(<PublicCoachScreen slug="emerson-coach" />);
+
+    // Loading skeleton deve aparecer primeiro
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    // Dados do coach carregados
+    expect(await screen.findByRole("heading", { name: "Emerson Coach" })).toBeInTheDocument();
+    expect(screen.getByText("Hipertrofia")).toBeInTheDocument();
+
+    // CTA aponta para /signup?coach=emerson-coach
+    const cta = screen.getByRole("link", { name: /treinar com emerson/i });
+    expect(cta).toBeInTheDocument();
+    expect(cta).toHaveAttribute("href", "/signup?coach=emerson-coach");
+  });
+
+  it("slug inválido: renderiza estado not-found branded", async () => {
+    renderWithProviders(<PublicCoachScreen slug="nao-existe" />);
+
+    expect(await screen.findByRole("heading", { name: /personal não encontrado/i })).toBeInTheDocument();
+    expect(screen.getByText(/o link pode estar errado/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /voltar para a ironforge/i })).toHaveAttribute("href", "/");
+  });
+
+  it("slug válido bia-fit: renderiza nome correto", async () => {
+    renderWithProviders(<PublicCoachScreen slug="bia-fit" />);
+
+    expect(await screen.findByRole("heading", { name: "Bia Fit" })).toBeInTheDocument();
+    expect(screen.getByText("Emagrecimento")).toBeInTheDocument();
+
+    const cta = screen.getByRole("link", { name: /treinar com bia/i });
+    expect(cta).toHaveAttribute("href", "/signup?coach=bia-fit");
+  });
+
+  it("erro de API (500): renderiza estado not-found", async () => {
+    server.use(
+      http.get(PATH("emerson-coach"), () => new HttpResponse(null, { status: 500 })),
+    );
+
+    renderWithProviders(<PublicCoachScreen slug="emerson-coach" />);
+
+    expect(await screen.findByRole("heading", { name: /personal não encontrado/i })).toBeInTheDocument();
+  });
+
+  it("contrato público NÃO vaza campos privados (userId, maxAthletes)", async () => {
+    const profile = await getPublicCoachProfile("emerson-coach");
+    expect(profile).not.toHaveProperty("userId");
+    expect(profile).not.toHaveProperty("maxAthletes");
+    expect(profile.slug).toBe("emerson-coach");
+  });
+
+  it("edge: specialties vazias e bio null não quebram a vitrine", async () => {
+    server.use(
+      http.get(PATH("emerson-coach"), () =>
+        HttpResponse.json({
+          displayName: "Sem Extras",
+          avatarUrl: null,
+          slug: "emerson-coach",
+          bio: null,
+          cref: null,
+          specialties: [],
+        }),
+      ),
+    );
+
+    renderWithProviders(<PublicCoachScreen slug="emerson-coach" />);
+
+    // Nome e CTA presentes mesmo sem chips/bio/cref
+    expect(await screen.findByRole("heading", { name: "Sem Extras" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /treinar com sem/i })).toHaveAttribute(
+      "href",
+      "/signup?coach=emerson-coach",
+    );
+  });
+});
