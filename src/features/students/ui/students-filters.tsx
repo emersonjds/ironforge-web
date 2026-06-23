@@ -42,7 +42,7 @@ export function StudentsFilters({
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Buscar por nome"
-          className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-900 dark:text-white/90"
+          className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-placeholder-dark"
         />
       </div>
 
@@ -57,8 +57,8 @@ export function StudentsFilters({
               onClick={() => onQuickFilter(chip.value)}
               className={
                 active
-                  ? "rounded-full bg-brand-500 px-3 py-1.5 text-theme-sm font-medium text-white"
-                  : "rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
+                  ? "rounded-full bg-brand-500 px-3 py-1.5 text-theme-sm font-medium text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text"
+                  : "rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-stroke-dark dark:bg-gray-900 dark:text-gray-300"
               }
             >
               {chip.label}
@@ -79,7 +79,7 @@ export function StudentsFilters({
                 : { kind: "all" },
             )
           }
-          className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 focus:border-brand-500 focus:outline-hidden dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
+          className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-theme-sm font-medium text-gray-600 focus:border-brand-500 focus:outline-hidden dark:border-stroke-dark dark:bg-gray-900 dark:text-gray-300"
         >
           <option value="">Objetivo</option>
           {GOALS.map((g) => (

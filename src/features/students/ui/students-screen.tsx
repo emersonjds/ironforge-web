@@ -9,6 +9,7 @@ import { StudentsTable } from "./students-table";
 import { InviteAthleteModal } from "./invite-athlete-modal";
 import { StudentDrawer } from "./student-drawer";
 import { TerminateAthleteModal } from "./terminate-athlete-modal";
+import { Card } from "@/shared/ui/card";
 
 export function StudentsScreen() {
   const { data, isLoading, isError, refetch } = useCoachAthletes();
@@ -48,7 +49,7 @@ export function StudentsScreen() {
         <button
           type="button"
           onClick={() => setIsInviteOpen(true)}
-          className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white transition-colors hover:bg-brand-600"
+          className="btn-primary px-4 py-2.5 text-theme-sm"
         >
           + Convidar aluno
         </button>
@@ -71,9 +72,10 @@ export function StudentsScreen() {
       />
 
       {isError ? (
-        <div
+        <Card
+          variant="alert"
           role="alert"
-          className="rounded-xl border border-error-200 bg-error-50 p-6 text-center dark:border-error-500/30 dark:bg-error-500/10"
+          className="p-6 text-center"
         >
           <p className="text-theme-sm text-error-600 dark:text-error-400">
             Não foi possível carregar seus alunos.
@@ -81,11 +83,11 @@ export function StudentsScreen() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600"
+            className="btn-primary mt-3 px-4 py-2 text-theme-sm"
           >
             Tentar de novo
           </button>
-        </div>
+        </Card>
       ) : (
         <>
           <StudentsFilters
@@ -108,27 +110,27 @@ export function StudentsScreen() {
               />
             </>
           ) : items.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-white/[0.03]">
+            <Card className="p-10 text-center">
               <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
                 Nenhum aluno ainda
               </p>
               <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
                 Convide seu primeiro aluno para começar a montar treinos.
               </p>
-            </div>
+            </Card>
           ) : filtered.length === 0 ? (
-            <div role="status" aria-live="polite" className="rounded-xl border border-gray-200 bg-white p-10 text-center dark:border-gray-800 dark:bg-white/[0.03]">
+            <Card role="status" aria-live="polite" className="p-10 text-center">
               <p className="text-theme-sm text-gray-600 dark:text-gray-300">
                 Nenhum aluno corresponde aos filtros.
               </p>
               <button
                 type="button"
                 onClick={clear}
-                className="mt-3 rounded-lg border border-gray-200 px-4 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-gray-800"
+                className="btn-outline mt-3 px-4 py-2 text-theme-sm"
               >
                 Limpar filtros
               </button>
-            </div>
+            </Card>
           ) : (
             <StudentsTable
               items={filtered}

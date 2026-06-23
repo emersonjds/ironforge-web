@@ -99,11 +99,11 @@ export default function NotificationDropdown() {
         aria-label="Notificações"
       >
         <span
-          className={`absolute right-0 top-0.5 z-10 h-2 w-2 rounded-full bg-brand-500 ${
+          className={`absolute right-0 top-0.5 z-10 h-2 w-2 rounded-full bg-brand-500 dark:bg-brand-accent ${
             !notifying ? "hidden" : "flex"
           }`}
         >
-          <span className="absolute inline-flex w-full h-full bg-brand-500 rounded-full opacity-75 animate-ping"></span>
+          <span className="absolute inline-flex w-full h-full bg-brand-500 dark:bg-brand-accent rounded-full opacity-75 animate-ping"></span>
         </span>
         <svg
           className="fill-current"
@@ -157,7 +157,7 @@ export default function NotificationDropdown() {
                 onItemClick={closeDropdown}
                 className="flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
               >
-                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-theme-xs font-semibold text-white">
+                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-theme-xs font-semibold text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text">
                   {n.initials}
                   <span
                     className={`absolute bottom-0 right-0 z-10 h-2.5 w-2.5 rounded-full border-[1.5px] border-white dark:border-gray-900 ${TONE_DOT[n.tone]}`}
