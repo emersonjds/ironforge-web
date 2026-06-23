@@ -11,6 +11,7 @@ import type { AthleteListItem } from "@/entities/athlete";
 import { useResendInvite } from "../api/use-resend-invite";
 import { useSuspendAthlete } from "../api/use-suspend-athlete";
 import { useReactivateAthlete } from "../api/use-reactivate-athlete";
+import { Card } from "@/shared/ui/card";
 
 const GOAL_LABEL: Record<AthleteListItem["goal"], string> = {
   hypertrophy: "Hipertrofia",
@@ -31,8 +32,8 @@ function formatDate(iso: string | null): string {
 
 function PlanBadge({ active }: { active: boolean }) {
   return active ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-400">
-      <span aria-hidden className="size-1.5 rounded-full bg-brand-500 dark:bg-brand-400" />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">
+      <span aria-hidden className="size-1.5 rounded-full bg-brand-500 dark:bg-brand-accent" />
       Plano ativo
     </span>
   ) : (
@@ -162,7 +163,7 @@ function ActionsMenu({ athlete, onOpenDrawer, onTerminate, triggerRef }: Actions
         <div
           role="menu"
           aria-label={`Ações para ${athlete.displayName}`}
-          className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-800 dark:bg-gray-900"
+          className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
         >
           {/* Ver perfil */}
           <button
@@ -236,7 +237,7 @@ function ActionsMenu({ athlete, onOpenDrawer, onTerminate, triggerRef }: Actions
                 role="menuitem"
                 onClick={handleReativar}
                 disabled={isReactivating}
-                className="flex w-full items-center px-4 py-2 text-left text-theme-sm text-brand-600 transition-colors hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none disabled:opacity-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                className="flex w-full items-center px-4 py-2 text-left text-theme-sm text-brand-600 transition-colors hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none disabled:opacity-50 dark:text-brand-accent dark:hover:bg-brand-500/10"
               >
                 {isReactivating ? "Reativando…" : "Reativar acesso"}
               </button>
@@ -307,10 +308,10 @@ export function StudentsTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+    <Card className="overflow-x-auto rounded-xl">
       <table className="min-w-full text-left" aria-busy={isLoading ? true : undefined}>
         <thead>
-          <tr className="border-b border-gray-200 dark:border-gray-800">
+          <tr className="border-b border-gray-200 dark:border-stroke-dark">
             {COLS.map((c) => (
               <th
                 key={c}
@@ -322,7 +323,7 @@ export function StudentsTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+        <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
           {isLoading
             ? Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk-${i}`}>
@@ -347,7 +348,7 @@ export function StudentsTable({
                         <button
                           type="button"
                           onClick={() => handleOpenDrawer(a)}
-                          className="text-theme-sm font-medium text-brand-500 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300"
+                          className="text-theme-sm font-medium text-brand-500 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-accent"
                         >
                           {a.displayName}
                         </button>
@@ -391,6 +392,6 @@ export function StudentsTable({
               })}
         </tbody>
       </table>
-    </div>
+    </Card>
   );
 }

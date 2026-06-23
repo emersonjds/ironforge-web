@@ -1,0 +1,9 @@
+[WebServer] (node:60589) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+[WebServer] (Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/dark-theme-refinement.spec.ts:25:7 › Treinos — evidência visual dark/light › light mode (869ms)
+  ✓  2 [chromium] › e2e/dark-theme-refinement.spec.ts:34:7 › Treinos — evidência visual dark/light › dark mode (410ms)
+
+  2 passed (14.7s)

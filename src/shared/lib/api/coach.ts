@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { AthleteListItemSchema, AthletePageSchema, type AthletePage } from "@/entities/athlete";
-import { CoachProfileSchema, type CoachProfile, type CoachProfileInput } from "@/entities/coach-profile";
+import {
+  CoachProfileSchema,
+  PublicCoachProfileSchema,
+  type CoachProfile,
+  type CoachProfileInput,
+  type PublicCoachProfile,
+} from "@/entities/coach-profile";
 import { InvitationSchema, type Invitation, type InvitationInput } from "@/entities/invitation";
 import { apiGet, apiPost, apiPut } from "./client";
 
@@ -22,6 +28,11 @@ export function getCoachProfile(): Promise<CoachProfile> {
 /** PUT /coach/profile — atualiza o perfil (mock ecoa o input). */
 export function updateCoachProfile(input: CoachProfileInput): Promise<CoachProfile> {
   return apiPut("/coach/profile", input, CoachProfileSchema, { token: PROFILE_TOKEN });
+}
+
+/** GET /public/coaches/:slug — vitrine pública (sem auth). 404 se slug inexistente. */
+export function getPublicCoachProfile(slug: string): Promise<PublicCoachProfile> {
+  return apiGet(`/public/coaches/${encodeURIComponent(slug)}`, PublicCoachProfileSchema);
 }
 
 /** POST /coach/invitations — cria um convite (link ou e-mail). */

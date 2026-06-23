@@ -32,9 +32,41 @@ Outras mudanças em `globals.css`:
 **Semânticos mantidos do TailAdmin** (`success`/`error`/`warning`/`blue-light`/`orange`): são cores de status convencionais e ficam como estão — no app o sucesso também é verde, então não há conflito de marca. Se quiser purismo total, `success` pode ser alinhado a `#2D6A4F`.
 
 ## Dark mode
-TailAdmin suporta `.dark` (classe). Como o primary forest é **escuro** (`#1B4332`):
-- **Botões preenchidos** (`bg-brand-500` + texto branco) funcionam em dark mode normalmente.
-- **Acento como texto/ícone sobre fundo escuro** usa o extremo claro da escala: `brand-300` (`#86AF99`) / `brand-400` (`#2D6A4F`) — equivalente ao `inverse-primary` do app. Os utilitários do TailAdmin (`dark:text-brand-400`) já apontam para esse lado.
+
+TailAdmin suporta `.dark` (classe). O primary forest é **escuríssimo** (`#1B4332`), então sem tokens extras ele fica muddy sobre `gray-900`. A solução é um conjunto de **tokens semânticos dark** definidos em `globals.css` e aplicados via utilitários Tailwind.
+
+### Tokens dark (em `@theme` do `globals.css`)
+
+| Token CSS | Hex | Utilitário Tailwind | Contraste | Uso |
+|---|---|---|---|---|
+| `--color-brand-accent` | `#74c69d` | `text-brand-accent` / `border-brand-accent` | 7.76:1 vs gray-900 ✓ | Texto de chip, link, ícone de acento, sidebar ativa |
+| `--color-brand-accent-hover` | `#95d5b2` | `text-brand-accent-hover` | — | Hover de link/texto de acento |
+| `--color-brand-on-dark` | `#52b788` | `bg-brand-on-dark` | — | Fill do botão PRIMARY em dark |
+| `--color-brand-on-dark-hover` | `#74c69d` | `bg-brand-on-dark-hover` | — | Hover do fill em dark |
+| `--color-brand-on-dark-text` | `#0e2b1f` | `text-brand-on-dark-text` | 6.14:1 ✓ | Texto sobre o fill claro (PRIMARY dark) |
+| `--color-stroke-dark` | `#5c6a5d` | `border-stroke-dark` | 3.23:1 vs gray-900 ✓ | Borda de card / input / separadores em dark |
+| `--color-placeholder-dark` | `#98a2b3` | `placeholder:text-placeholder-dark` | 6.14:1 ✓ | Placeholder de inputs em dark |
+| `--shadow-focus-ring-dark` | glow accent 3px | `shadow-focus-ring-dark` | — | Anel de foco em dark |
+| `--shadow-modal-dark` | 0 8px 32px black/70% | `shadow-modal-dark` | — | Sombra de modal em dark |
+
+### Ladder de superfície (dark)
+
+A separação vem da **borda**, não da diferença de fundo (gray-800 vs gray-900 é quase invisível):
+
+| Camada | Token / classe | Hex | Borda |
+|---|---|---|---|
+| Fundo de tela | `dark:bg-gray-900` | `#11150f` | — |
+| Card / input / well | `dark:bg-gray-800` | `#1e241f` | `dark:border-stroke-dark` (`#5c6a5d`, 3.23:1 ✓) |
+| Hover de clicável | `dark:hover:bg-white/[0.04]` | — | — |
+
+### Regras de uso em dark
+
+- **PRIMARY invertido:** botão primário usa fill claro (`bg-brand-on-dark` `#52b788`) + texto forest escuro (`text-brand-on-dark-text` `#0e2b1f`). Nunca `text-white` sobre verde médio (reprova AA).
+- **Acento:** chips, links, ícones de destaque → `dark:text-brand-accent`.
+- **Sidebar ativa:** usa `menu-item-active` (utility em `globals.css`) → `dark:bg-brand-500/[0.12] dark:text-brand-accent`.
+- **Borda:** substituir `dark:border-gray-800` por `dark:border-stroke-dark` em cards e inputs.
+- **Disabled:** opacity-50 via JS sobre o estado enabled — visualmente distinto em ambos os temas.
+- **Semânticas (error/warning):** `dark:text-error-400` (não `error-500` — reprova AA sobre gray-800); warning-orange-400 passa (6.55:1).
 
 ## Tipografia (escala TailAdmin, fonte Inter)
 TailAdmin define `--text-title-*` e `--text-theme-*`. Mantidos; a fonte agora é Inter (igual ao app). Equivalência aproximada com a escala do app:

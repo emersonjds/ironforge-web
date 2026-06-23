@@ -36,3 +36,10 @@ next-env.d.ts
 .claude/settings.local.json
 .mcp.json
 .serena/
+
+# Playwright e2e (mantém e2e/evidencias/*.png; ignora relatórios/artefatos pesados)
+/test-results/
+/e2e/evidencias/_report/
+/playwright-report/
+/blob-report/
+/.last-run.json

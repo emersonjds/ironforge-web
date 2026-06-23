@@ -15,9 +15,11 @@ import {
   type ChargeStatusFilter,
 } from "@/entities/billing";
 import { PixChargeModal } from "./pix-charge-modal";
+import { Card } from "@/shared/ui/card";
 
 const STATUS_CLS: Record<Charge["status"], string> = {
-  paid: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400",
+  // dark:text-brand-accent (#74c69d, 7.76:1) replaces dark:text-brand-400 (#2d6a4f, 3.09:1 — fails AA)
+  paid: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent",
   pending: "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
   overdue: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400",
   failed: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400",
@@ -53,19 +55,13 @@ function StatusBadge({ status }: { status: Charge["status"] }) {
 
 function KpiTile({ label, value, hint, alert }: { label: string; value: string; hint?: string; alert?: boolean }) {
   return (
-    <div
-      className={`rounded-xl border p-4 ${
-        alert
-          ? "border-error-200 bg-error-50 dark:border-error-500/30 dark:bg-error-500/10"
-          : "border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
-      }`}
-    >
+    <Card variant={alert ? "alert" : "default"} className="p-4">
       <p className="text-theme-xs text-gray-500 dark:text-gray-400">{label}</p>
       <p className={`mt-1 text-title-sm font-bold ${alert ? "text-error-600 dark:text-error-400" : "text-gray-800 dark:text-white/90"}`}>
         {value}
       </p>
       {hint ? <p className="mt-0.5 text-theme-xs text-gray-400">{hint}</p> : null}
-    </div>
+    </Card>
   );
 }
 
@@ -103,12 +99,12 @@ export function BillingScreen() {
 
   if (isError) {
     return (
-      <div role="alert" className="rounded-xl border border-error-200 bg-error-50 p-6 text-center dark:border-error-500/30 dark:bg-error-500/10">
+      <Card variant="alert" role="alert" className="p-6 text-center">
         <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar a cobrança.</p>
-        <button type="button" onClick={() => refetch()} className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600">
+        <button type="button" onClick={() => refetch()} className="btn-primary mt-3 px-4 py-2 text-theme-sm">
           Tentar de novo
         </button>
-      </div>
+      </Card>
     );
   }
   if (isLoading || !data) {
@@ -145,13 +141,13 @@ export function BillingScreen() {
         </div>
 
         {/* Cobranças recentes */}
-        <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-stroke-dark">
             <h3 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Cobranças recentes</h3>
             <button
               type="button"
               onClick={openNewCharge}
-              className="rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600"
+              className="btn-primary px-3 py-2 text-theme-sm"
             >
               + Gerar cobrança PIX
             </button>
@@ -168,8 +164,8 @@ export function BillingScreen() {
                   onClick={() => setFilter(f.value)}
                   className={`rounded-full px-3 py-1 text-theme-xs font-medium transition-colors ${
                     active
-                      ? "bg-brand-500 text-white"
-                      : "border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                      ? "bg-brand-500 text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
+                      : "border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-stroke-dark dark:text-gray-300 dark:hover:bg-gray-700"
                   }`}
                 >
                   {f.label}
@@ -181,13 +177,13 @@ export function BillingScreen() {
           <div className="overflow-x-auto px-1 pb-1">
             <table className="min-w-full text-left" aria-label="Cobranças recentes">
               <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-800">
+                <tr className="border-b border-gray-200 dark:border-stroke-dark">
                   {["Aluno", "Plano", "Vencimento", "Valor", "Status", "Ação"].map((c) => (
                     <th key={c} scope="col" className="px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400">{c}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                 {visibleCharges.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-theme-sm text-gray-400">
@@ -210,7 +206,7 @@ export function BillingScreen() {
                             type="button"
                             onClick={() => openChargeFor(c)}
                             aria-label={`Cobrar via PIX — ${c.studentName}`}
-                            className="rounded-lg border border-brand-500 px-3 py-1.5 text-theme-xs font-medium text-brand-500 hover:bg-brand-50 dark:border-brand-400 dark:text-brand-400 dark:hover:bg-brand-500/10"
+                            className="rounded-lg border border-brand-500 px-3 py-1.5 text-theme-xs font-medium text-brand-500 hover:bg-brand-50 dark:border-brand-accent dark:text-brand-accent dark:hover:bg-brand-accent/10"
                           >
                             Cobrar via PIX
                           </button>
@@ -222,32 +218,32 @@ export function BillingScreen() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
 
         {/* Planos de serviço — configuração, seção secundária */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <Card className="p-6">
           <div className="flex items-center justify-between">
             <h3 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Planos de serviço</h3>
-            <button type="button" className="text-theme-sm font-medium text-brand-500 hover:underline">+ Novo plano</button>
+            <button type="button" className="text-theme-sm font-medium text-brand-500 hover:underline dark:text-brand-accent">+ Novo plano</button>
           </div>
           {servicePlans.length === 0 ? (
             <p className="mt-4 text-theme-sm text-gray-400">Nenhum plano de serviço ainda. Crie um para começar a cobrar.</p>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {servicePlans.map((p) => (
-                <div key={p.id} className="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                <div key={p.id} className="rounded-xl border border-gray-200 p-4 dark:border-stroke-dark">
                   <p className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{p.name}</p>
-                  <p className="mt-1 text-theme-sm text-brand-500">{formatBRL(p.priceCents)}{p.interval === "month" ? "/mês" : "/sessão"}</p>
+                  <p className="mt-1 text-theme-sm text-brand-500 dark:text-brand-accent">{formatBRL(p.priceCents)}{p.interval === "month" ? "/mês" : "/sessão"}</p>
                   <p className="mt-2 text-theme-xs text-gray-500">{p.activeStudents} aluno(s)</p>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* ----- Housekeeping: a conta do personal na IronForge (compacto) ----- */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]" aria-labelledby="conta-ironforge">
+      <Card as="section" className="p-5" aria-labelledby="conta-ironforge">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-[12rem] flex-1">
             <h2 id="conta-ironforge" className="text-theme-xs text-gray-500 dark:text-gray-400">Minha conta na IronForge</h2>
@@ -259,9 +255,9 @@ export function BillingScreen() {
                 <span>{sub.usedSeats} de {sub.maxSeats ?? "∞"} alunos</span>
                 <span>{usage.isUnlimited ? "ilimitado" : `${usage.pct}%`}</span>
               </div>
-              <div className="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-800">
+              <div className="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-700">
                 <div
-                  className={`h-1.5 rounded-full ${usage.ctaVariant === "solid" ? "bg-error-500" : usage.ctaVariant === "outline" ? "bg-warning-500" : "bg-brand-500"}`}
+                  className={`h-1.5 rounded-full ${usage.ctaVariant === "solid" ? "bg-error-500" : usage.ctaVariant === "outline" ? "bg-warning-500" : "bg-brand-500 dark:bg-brand-on-dark"}`}
                   style={{ width: `${Math.min(usage.pct, 100)}%` }}
                 />
               </div>
@@ -269,7 +265,7 @@ export function BillingScreen() {
           </div>
           <UpgradeCta variant={usage.ctaVariant} remaining={usage.isUnlimited ? null : usage.remaining} />
         </div>
-      </section>
+      </Card>
 
       <PixChargeModal
         isOpen={chargeModalOpen}
@@ -285,7 +281,7 @@ export function BillingScreen() {
 function UpgradeCta({ variant, remaining }: { variant: "link" | "outline" | "solid"; remaining: number | null }) {
   if (variant === "link") {
     return (
-      <button type="button" className="text-theme-sm font-medium text-brand-500 hover:underline dark:text-brand-400">
+      <button type="button" className="text-theme-sm font-medium text-brand-500 hover:underline dark:text-brand-accent">
         Conhecer planos
       </button>
     );
@@ -298,7 +294,7 @@ function UpgradeCta({ variant, remaining }: { variant: "link" | "outline" | "sol
     );
   }
   return (
-    <button type="button" className="rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600">
+    <button type="button" className="btn-primary px-4 py-2 text-theme-sm">
       Limite atingido — fazer upgrade
     </button>
   );
