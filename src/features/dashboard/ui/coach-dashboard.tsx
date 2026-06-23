@@ -1,6 +1,7 @@
 "use client";
 
 import { filterAthletes, useCoachAthletes, type AthleteListItem } from "@/entities/athlete";
+import { Card } from "@/shared/ui/card";
 
 const GOAL_LABEL: Record<AthleteListItem["goal"], string> = {
   hypertrophy: "Hipertrofia",
@@ -11,11 +12,11 @@ const GOAL_LABEL: Record<AthleteListItem["goal"], string> = {
 
 function Kpi({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+    <Card className="p-5">
       <p className="text-theme-sm text-gray-500 dark:text-gray-400">{label}</p>
       <p className="mt-2 text-title-sm font-bold text-gray-800 dark:text-white/90">{value}</p>
       {hint ? <p className="mt-1 text-theme-xs text-gray-400">{hint}</p> : null}
-    </div>
+    </Card>
   );
 }
 
@@ -36,12 +37,16 @@ export function CoachDashboard() {
 
   if (isError) {
     return (
-      <div role="alert" className="rounded-xl border border-error-200 bg-error-50 p-6 text-center dark:border-error-500/30 dark:bg-error-500/10">
+      <Card variant="alert" role="alert" className="p-6 text-center">
         <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar o painel.</p>
-        <button type="button" onClick={() => refetch()} className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600">
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="btn-primary mt-3 px-4 py-2 text-theme-sm"
+        >
           Tentar de novo
         </button>
-      </div>
+      </Card>
     );
   }
 
@@ -62,7 +67,7 @@ export function CoachDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-1 dark:border-gray-800 dark:bg-white/[0.03]">
+        <Card as="section" className="p-5 lg:col-span-1">
           <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Alunos por objetivo</h2>
           <ul className="mt-4 space-y-3">
             {Object.entries(byGoal).length === 0 ? (
@@ -75,20 +80,20 @@ export function CoachDashboard() {
                     <span>{n}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800">
-                    <div className="h-2 rounded-full bg-brand-500" style={{ width: `${(n / maxGoal) * 100}%` }} />
+                    <div className="h-2 rounded-full bg-brand-500 dark:bg-brand-on-dark" style={{ width: `${(n / maxGoal) * 100}%` }} />
                   </div>
                 </li>
               ))
             )}
           </ul>
-        </section>
+        </Card>
 
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 lg:col-span-2 dark:border-gray-800 dark:bg-white/[0.03]">
+        <Card as="section" className="p-5 lg:col-span-2">
           <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Precisam de atenção</h2>
           {isLoading ? (
             <p className="mt-4 text-theme-sm text-gray-400">Carregando…</p>
           ) : (
-            <ul className="mt-4 divide-y divide-gray-100 dark:divide-gray-800">
+            <ul className="mt-4 divide-y divide-gray-100 dark:divide-gray-700">
               {items.filter((a) => !a.hasActivePlan || a.lastSessionAt === null).slice(0, 5).map((a) => (
                 <li key={a.athleteId} className="flex items-center justify-between py-3">
                   <span className="text-theme-sm font-medium text-gray-800 dark:text-white/90">{a.displayName}</span>
@@ -98,11 +103,11 @@ export function CoachDashboard() {
                 </li>
               ))}
               {items.filter((a) => !a.hasActivePlan || a.lastSessionAt === null).length === 0 ? (
-                <li className="py-3 text-theme-sm text-gray-400">Tudo em dia 🎉</li>
+                <li className="py-3 text-theme-sm text-gray-400">Tudo em dia</li>
               ) : null}
             </ul>
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );
