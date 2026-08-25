@@ -1,0 +1,53 @@
+"use client";
+
+import type { Video } from "@/entities/video";
+import { Card } from "@/shared/ui/card";
+import { PerformerChip } from "./performer-chip";
+
+interface CatalogGridProps {
+  items: Video[];
+  isLoading?: boolean;
+  onUse: (video: Video) => void;
+  onPreview: (video: Video) => void;
+}
+
+export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridProps) {
+  if (isLoading) {
+    return (
+      <div role="status" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <span className="sr-only">Carregando catálogo…</span>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((video) => (
+        <Card key={video.id} as="article" className="overflow-hidden">
+          <button type="button" onClick={() => onPreview(video)} className="block w-full">
+            <div className="flex aspect-video items-center justify-center bg-gray-100 dark:bg-gray-700">
+              {video.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={video.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span aria-hidden className="text-3xl text-gray-300">▶</span>
+              )}
+            </div>
+          </button>
+          <div className="p-4">
+            <h3 className="text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <PerformerChip value={video.performerGender} />
+              <button type="button" onClick={() => onUse(video)} className="btn-outline px-3 py-1.5 text-theme-xs">
+                Usar
+              </button>
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
