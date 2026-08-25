@@ -118,7 +118,7 @@ export function BillingScreen() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Cobrança</h1>
+        <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Financeiro</h1>
         <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
           Quanto você tem a receber dos seus alunos e quem está em atraso.
         </p>
