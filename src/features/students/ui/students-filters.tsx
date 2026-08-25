@@ -4,8 +4,8 @@ import type { QuickFilter } from "@/entities/athlete";
 
 const CHIPS: { label: string; value: QuickFilter }[] = [
   { label: "Todos", value: { kind: "all" } },
-  { label: "Sem plano", value: { kind: "no_plan" } },
-  { label: "Inativos 7d+", value: { kind: "inactive" } },
+  { label: "Pendentes", value: { kind: "status", status: "pending" } },
+  { label: "Suspensos", value: { kind: "status", status: "suspended" } },
 ];
 
 const GOALS = [
@@ -15,8 +15,10 @@ const GOALS = [
   { label: "Recomp", goal: "recomp" },
 ] as const;
 
-function chipActive(chip: QuickFilter, current: QuickFilter) {
-  return chip.kind === current.kind;
+function chipActive(chip: QuickFilter, current: QuickFilter): boolean {
+  if (chip.kind !== current.kind) return false;
+  if (chip.kind === "status" && current.kind === "status") return chip.status === current.status;
+  return true;
 }
 
 export function StudentsFilters({
