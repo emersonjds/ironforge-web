@@ -1,26 +1,61 @@
 import { z } from "zod";
 
-// View do editor da página pública: combina campos de CoachProfile (data-model)
-// com displayName/avatarUrl (que no canônico vivem em User). specialties é
-// simplificado para string[] no mock (canônico usa MuscleSchema).
+// 14 grupos musculares que um personal pode marcar como especialidade
+// (contrato do backend, ver ironforge-api/docs/openapi.json).
+export const SpecialtySchema = z.enum([
+  "chest",
+  "back_lats",
+  "back_upper",
+  "back_lower",
+  "quads",
+  "hamstrings",
+  "glutes",
+  "calves",
+  "shoulders_front",
+  "shoulders_side",
+  "shoulders_rear",
+  "biceps",
+  "triceps",
+  "forearms",
+  "core",
+]);
+export type Specialty = z.infer<typeof SpecialtySchema>;
+
+// GET /coaches/me — perfil completo do personal autenticado.
 export const CoachProfileSchema = z.object({
-  userId: z.string(),
+  id: z.string(),
+  email: z.string().email(),
   displayName: z.string().min(1),
-  avatarUrl: z.string().url().nullable().default(null),
+  avatarUrl: z.string().url().nullable(),
   slug: z.string().min(1),
   bio: z.string().max(500).nullable(),
   cref: z.string().nullable(),
-  specialties: z.array(z.string()).default([]),
+  specialties: z.array(SpecialtySchema),
   maxAthletes: z.number().int().positive().nullable(),
+  activeAthleteCount: z.number().int().nonnegative(),
+  createdAt: z.string(),
 });
 export type CoachProfile = z.infer<typeof CoachProfileSchema>;
 
-export const CoachProfileInputSchema = CoachProfileSchema.omit({ userId: true });
+// PATCH /coaches/me body — subconjunto editável, todos opcionais.
+// avatarUrl/email/id/activeAthleteCount/createdAt não são aceitos pela API.
+export const CoachProfileInputSchema = CoachProfileSchema.pick({
+  displayName: true,
+  bio: true,
+  cref: true,
+  specialties: true,
+  maxAthletes: true,
+  slug: true,
+}).partial();
 export type CoachProfileInput = z.infer<typeof CoachProfileInputSchema>;
 
-/** Subconjunto público do CoachProfile — omite campos privados (userId, maxAthletes). */
-export const PublicCoachProfileSchema = CoachProfileSchema.omit({
-  userId: true,
-  maxAthletes: true,
+// GET /coaches/by-slug/{slug} — vitrine pública, sem auth. Subconjunto
+// genuinamente público: sem id/email/maxAthletes/activeAthleteCount/slug.
+export const PublicCoachProfileSchema = CoachProfileSchema.pick({
+  displayName: true,
+  avatarUrl: true,
+  bio: true,
+  cref: true,
+  specialties: true,
 });
 export type PublicCoachProfile = z.infer<typeof PublicCoachProfileSchema>;

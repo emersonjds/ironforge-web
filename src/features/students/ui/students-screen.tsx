@@ -1,37 +1,34 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useCoachAthletes } from "@/entities/athlete";
-import type { AthleteListItem } from "@/entities/athlete";
+import { useAthletes } from "@/entities/athlete";
+import type { Athlete } from "@/entities/athlete";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
 import { InviteAthleteModal } from "./invite-athlete-modal";
 import { StudentDrawer } from "./student-drawer";
-import { TerminateAthleteModal } from "./terminate-athlete-modal";
+import { RemoveAthleteModal } from "./remove-athlete-modal";
 import { Card } from "@/shared/ui/card";
 
 export function StudentsScreen() {
-  const { data, isLoading, isError, refetch } = useCoachAthletes();
-  const rawItems = data?.items ?? [];
+  const { data, isLoading, isError, refetch } = useAthletes();
+  const rawItems = data ?? [];
 
   // Alunos com acompanhamento encerrado são removidos da listagem principal.
-  // O histórico deles permanece no backend (soft-delete).
-  const items = rawItems.filter((a) => a.relationStatus !== "terminated");
+  const items = rawItems.filter((a) => a.status !== "terminated");
 
   const { search, setSearch, quickFilter, setQuickFilter, filtered, clear } =
     useStudentsFilter(items);
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-  // Drawer state
-  const [drawerAthlete, setDrawerAthlete] = useState<AthleteListItem | null>(null);
+  const [drawerAthlete, setDrawerAthlete] = useState<Athlete | null>(null);
   const drawerTriggerRef = useRef<HTMLElement | null>(null);
 
-  // Terminate modal state
-  const [terminateTarget, setTerminateTarget] = useState<AthleteListItem | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Athlete | null>(null);
 
-  function handleOpenDrawer(athlete: AthleteListItem, triggerEl: HTMLElement) {
+  function handleOpenDrawer(athlete: Athlete, triggerEl: HTMLElement) {
     drawerTriggerRef.current = triggerEl;
     setDrawerAthlete(athlete);
   }
@@ -66,9 +63,9 @@ export function StudentsScreen() {
         onClose={handleCloseDrawer}
       />
 
-      <TerminateAthleteModal
-        athlete={terminateTarget}
-        onClose={() => setTerminateTarget(null)}
+      <RemoveAthleteModal
+        athlete={removeTarget}
+        onClose={() => setRemoveTarget(null)}
       />
 
       {isError ? (
@@ -106,7 +103,7 @@ export function StudentsScreen() {
                 items={[]}
                 isLoading
                 onOpenDrawer={() => {}}
-                onTerminate={() => {}}
+                onRemove={() => {}}
               />
             </>
           ) : items.length === 0 ? (
@@ -135,7 +132,7 @@ export function StudentsScreen() {
             <StudentsTable
               items={filtered}
               onOpenDrawer={handleOpenDrawer}
-              onTerminate={(a) => setTerminateTarget(a)}
+              onRemove={(a) => setRemoveTarget(a)}
             />
           )}
         </>

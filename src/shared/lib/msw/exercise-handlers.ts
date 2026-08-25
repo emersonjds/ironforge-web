@@ -17,10 +17,13 @@ export function devExercises(): Exercise[] {
 export const exerciseHandlers = [
   http.get(`${API_BASE}/exercises`, ({ request }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
-    const search = new URL(request.url).searchParams.get("search")?.toLowerCase();
-    const items = search
+    const url = new URL(request.url);
+    const search = url.searchParams.get("search")?.toLowerCase();
+    const limit = Number(url.searchParams.get("limit") ?? "50");
+    const offset = Number(url.searchParams.get("offset") ?? "0");
+    const matches = search
       ? devExercises().filter((e) => e.name.toLowerCase().includes(search))
       : devExercises();
-    return HttpResponse.json({ items, total: items.length });
+    return HttpResponse.json({ items: matches.slice(offset, offset + limit), total: matches.length, limit, offset });
   }),
 ];
