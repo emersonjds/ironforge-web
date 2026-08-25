@@ -5,6 +5,7 @@ import type { AthleteListItem } from "@/entities/athlete";
 import { InvitationInputSchema } from "@/entities/invitation";
 import { planHandlers } from "./plan-handlers";
 import { videoHandlers } from "./video-handlers";
+import { exerciseHandlers } from "./exercise-handlers";
 import { coachProfileHandlers } from "./coach-profile-handlers";
 import { billingHandlers } from "./billing-handlers";
 import { publicCoachHandlers } from "./public-coach-handlers";
@@ -240,6 +241,7 @@ export const handlers = [
 
   ...planHandlers,
   ...videoHandlers,
+  ...exerciseHandlers,
   ...coachProfileHandlers,
   ...billingHandlers,
   ...publicCoachHandlers,
