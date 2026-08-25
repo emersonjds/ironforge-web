@@ -4,10 +4,10 @@ import { http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
-import { getPublicCoachProfile } from "@/shared/lib/api/coach";
+import { getPublicCoachProfile } from "@/shared/lib/api/public-coach";
 import { PublicCoachScreen } from "@/features/public-coach";
 
-const PATH = (slug: string) => `${API_BASE}/public/coaches/${slug}`;
+const PATH = (slug: string) => `${API_BASE}/coaches/by-slug/${slug}`;
 
 describe("PublicCoachScreen (integração MSW)", () => {
   it("slug válido: renderiza nome, especialidade e CTA com href correto", async () => {
@@ -18,7 +18,7 @@ describe("PublicCoachScreen (integração MSW)", () => {
 
     // Dados do coach carregados
     expect(await screen.findByRole("heading", { name: "Emerson Coach" })).toBeInTheDocument();
-    expect(screen.getByText("Hipertrofia")).toBeInTheDocument();
+    expect(screen.getByText("Peito")).toBeInTheDocument();
 
     // CTA aponta para /signup?coach=emerson-coach
     const cta = screen.getByRole("link", { name: /treinar com emerson/i });
@@ -38,7 +38,7 @@ describe("PublicCoachScreen (integração MSW)", () => {
     renderWithProviders(<PublicCoachScreen slug="bia-fit" />);
 
     expect(await screen.findByRole("heading", { name: "Bia Fit" })).toBeInTheDocument();
-    expect(screen.getByText("Emagrecimento")).toBeInTheDocument();
+    expect(screen.getByText("Glúteos")).toBeInTheDocument();
 
     const cta = screen.getByRole("link", { name: /treinar com bia/i });
     expect(cta).toHaveAttribute("href", "/signup?coach=bia-fit");
@@ -54,11 +54,13 @@ describe("PublicCoachScreen (integração MSW)", () => {
     expect(await screen.findByRole("heading", { name: /personal não encontrado/i })).toBeInTheDocument();
   });
 
-  it("contrato público NÃO vaza campos privados (userId, maxAthletes)", async () => {
+  it("contrato público NÃO vaza campos privados (id, email, maxAthletes, activeAthleteCount)", async () => {
     const profile = await getPublicCoachProfile("emerson-coach");
-    expect(profile).not.toHaveProperty("userId");
+    expect(profile).not.toHaveProperty("id");
+    expect(profile).not.toHaveProperty("email");
     expect(profile).not.toHaveProperty("maxAthletes");
-    expect(profile.slug).toBe("emerson-coach");
+    expect(profile).not.toHaveProperty("activeAthleteCount");
+    expect(profile.displayName).toBe("Emerson Coach");
   });
 
   it("edge: specialties vazias e bio null não quebram a vitrine", async () => {
@@ -67,7 +69,6 @@ describe("PublicCoachScreen (integração MSW)", () => {
         HttpResponse.json({
           displayName: "Sem Extras",
           avatarUrl: null,
-          slug: "emerson-coach",
           bio: null,
           cref: null,
           specialties: [],
