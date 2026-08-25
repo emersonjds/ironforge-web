@@ -1,0 +1,45 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env
+.env*.local
+
+# typescript / vitest
+*.tsbuildinfo
+next-env.d.ts
+
+# claude code (local-only settings)
+.claude/settings.local.json
+.mcp.json
+.serena/
+
+# Playwright e2e (mantém e2e/evidencias/*.png; ignora relatórios/artefatos pesados)
+/test-results/
+/e2e/evidencias/_report/
+/playwright-report/
+/blob-report/
+/.last-run.json

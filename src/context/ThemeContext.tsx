@@ -23,6 +23,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     const savedTheme = localStorage.getItem("theme") as Theme | null;
     const initialTheme = savedTheme || "light"; // Default to light theme
 
+    // Init client-side a partir do localStorage; o effect é necessário para
+    // evitar mismatch de hidratação SSR (servidor sempre renderiza "light").
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(initialTheme);
     setIsInitialized(true);
   }, []);

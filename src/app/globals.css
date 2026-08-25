@@ -4,7 +4,7 @@
 
 @theme {
   --font-*: initial;
-  --font-outfit: Outfit, sans-serif;
+  --font-inter: Inter, sans-serif;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;
@@ -38,18 +38,30 @@
   --color-white: #ffffff;
   --color-black: #101828;
 
-  --color-brand-25: #f2f7ff;
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
+  /* IronForge "Forest Minimalist" — marca verde-floresta (ver docs/design-system.md).
+     Espelha a escala `forest` do app mobile; brand-500 = PRIMARY (#1B4332). */
+  --color-brand-25: #f3f9f5;
+  --color-brand-50: #ebf5ef;
+  --color-brand-100: #d8f3dc;
+  --color-brand-200: #b7e4c7;
+  --color-brand-300: #86af99;
+  --color-brand-400: #2d6a4f;
+  --color-brand-500: #1b4332;
+  --color-brand-600: #143728;
+  --color-brand-700: #0e2b1f;
+  --color-brand-800: #08231a;
+  --color-brand-900: #012d1d;
+  --color-brand-950: #01160e;
+
+  /* Dark-mode semantic tokens — Forest legível sobre escuro (ver docs/design-system.md).
+     Hex validados AA; não altere sem recalcular contraste. */
+  --color-brand-accent:        #74c69d; /* texto/ícone/link/chip de acento em dark — 7.76:1 vs gray-900 ✓ */
+  --color-brand-accent-hover:  #95d5b2; /* hover do acento (texto/link) */
+  --color-brand-on-dark:       #52b788; /* fill do botão PRIMARY em dark */
+  --color-brand-on-dark-hover: #74c69d; /* hover do fill em dark */
+  --color-brand-on-dark-text:  #0e2b1f; /* texto sobre fill claro — 6.14:1 ✓ */
+  --color-stroke-dark:         #5c6a5d; /* borda visível em dark — 3.23:1 vs gray-900 ✓ */
+  --color-placeholder-dark:    #98a2b3; /* placeholder de input em dark — 6.14:1 ✓ */
 
   --color-blue-light-25: #f5fbff;
   --color-blue-light-50: #f0f9ff;
@@ -72,11 +84,11 @@
   --color-gray-400: #98a2b3;
   --color-gray-500: #667085;
   --color-gray-600: #475467;
-  --color-gray-700: #344054;
-  --color-gray-800: #1d2939;
-  --color-gray-900: #101828;
-  --color-gray-950: #0c111d;
-  --color-gray-dark: #1a2231;
+  --color-gray-700: #2b322d;
+  --color-gray-800: #1e241f;
+  --color-gray-900: #11150f;
+  --color-gray-950: #0b0f0c;
+  --color-gray-dark: #151a15;
 
   --color-orange-25: #fffaf5;
   --color-orange-50: #fff6ed;
@@ -147,13 +159,15 @@
   --shadow-theme-xl:
     0px 20px 24px -4px rgba(16, 24, 40, 0.08),
     0px 8px 8px -4px rgba(16, 24, 40, 0.03);
-  --shadow-datepicker: -5px 0 0 #262d3c, 5px 0 0 #262d3c;
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(70, 95, 255, 0.12);
+  --shadow-datepicker: -5px 0 0 #1e241f, 5px 0 0 #1e241f;
+  --shadow-focus-ring: 0px 0px 0px 4px rgba(27, 67, 50, 0.12);
   --shadow-slider-navigation:
     0px 1px 2px 0px rgba(16, 24, 40, 0.1), 0px 1px 3px 0px rgba(16, 24, 40, 0.1);
   --shadow-tooltip:
     0px 4px 6px -2px rgba(16, 24, 40, 0.05),
     -8px 0px 20px 8px rgba(16, 24, 40, 0.05);
+  --shadow-focus-ring-dark: 0 0 0 3px rgba(116, 198, 157, 0.50); /* glow accent em dark */
+  --shadow-modal-dark: 0 8px 32px rgba(0, 0, 0, 0.70);           /* sombra de modal em dark */
 
   --drop-shadow-4xl:
     0 35px 35px rgba(0, 0, 0, 0.25), 0 45px 65px rgba(0, 0, 0, 0.15);
@@ -188,7 +202,7 @@
     cursor: pointer;
   }
   body {
-    @apply relative font-normal font-outfit z-1 bg-gray-50;
+    @apply relative font-normal font-inter z-1 bg-gray-50;
   }
 }
 
@@ -197,7 +211,7 @@
 }
 
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-accent;
 }
 
 @utility menu-item-inactive {
@@ -209,7 +223,7 @@
 }
 
 @utility menu-item-icon-active {
-  @apply text-brand-500 dark:text-brand-400;
+  @apply text-brand-500 dark:text-brand-accent;
 }
 
 @utility menu-item-icon-inactive {
@@ -221,7 +235,7 @@
 }
 
 @utility menu-item-arrow-active {
-  @apply rotate-180 text-brand-500 dark:text-brand-400;
+  @apply rotate-180 text-brand-500 dark:text-brand-accent;
 }
 
 @utility menu-item-arrow-inactive {
@@ -233,7 +247,7 @@
 }
 
 @utility menu-dropdown-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-accent;
 }
 
 @utility menu-dropdown-item-inactive {
@@ -241,7 +255,7 @@
 }
 
 @utility menu-dropdown-badge {
-  @apply block rounded-full px-2.5 py-0.5 text-xs font-medium uppercase text-brand-500 dark:text-brand-400;
+  @apply block rounded-full px-2.5 py-0.5 text-xs font-medium uppercase text-brand-500 dark:text-brand-accent;
 }
 
 @utility menu-dropdown-badge-active {
@@ -250,6 +264,25 @@
 
 @utility menu-dropdown-badge-inactive {
   @apply bg-brand-50 group-hover:bg-brand-100 dark:bg-brand-500/15 dark:group-hover:bg-brand-500/20;
+}
+
+/* Component utilities — trabalham em <button> e <Link>; padding/tamanho ficam na tela */
+@utility btn-primary {
+  @apply rounded-lg bg-brand-500 font-medium text-white transition-colors
+    hover:bg-brand-600 disabled:bg-brand-300 disabled:cursor-not-allowed
+    focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30
+    dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover
+    dark:disabled:bg-brand-accent/30 dark:disabled:text-brand-on-dark-text/60
+    dark:focus-visible:ring-brand-accent/50;
+}
+
+@utility btn-outline {
+  @apply rounded-lg border border-gray-200 bg-white font-medium text-brand-500 transition-colors
+    hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50
+    focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30
+    dark:border-stroke-dark dark:bg-gray-800 dark:text-gray-300
+    dark:hover:bg-white/[0.04] dark:hover:text-white/90
+    dark:focus-visible:ring-brand-accent/50;
 }
 
 @utility no-scrollbar {
@@ -276,7 +309,7 @@
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #344054;
+  background-color: #2b322d;
 }
 
 
@@ -467,13 +500,13 @@ span.flatpickr-weekday,
 .flatpickr-day.selected.nextMonthDay,
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
-  background: #465fff;
+  background: #1b4332;
   @apply !border-brand-500 !bg-brand-500 hover:!border-brand-50 hover:!bg-brand-500;
 }
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
-  box-shadow: -10px 0 0 #465fff;
+  box-shadow: -10px 0 0 #1b4332;
 }
 
 .flatpickr-months .flatpickr-prev-month svg,
