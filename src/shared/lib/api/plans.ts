@@ -1,52 +1,62 @@
-import { z } from "zod";
 import {
+  AssignmentSchema,
+  BulkAssignResponseSchema,
   PlanTemplateListSchema,
   PlanTemplateSchema,
+  type AssignInput,
+  type Assignment,
+  type BulkAssignInput,
+  type BulkAssignResponse,
   type PlanTemplate,
+  type PlanTemplateFilters,
   type PlanTemplateInput,
   type PlanTemplateList,
+  type PlanTemplatePatchInput,
 } from "@/entities/plan";
-import { apiGet, apiPost, apiPut } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
-// Schema de resposta do bulk-assign (definido aqui; reexportado pela feature)
-export const BulkAssignResponseSchema = z.object({
-  succeeded: z.array(z.string()),
-  failed: z.array(z.object({ athleteId: z.string(), reason: z.string() })),
-});
-export type BulkAssignResponse = z.infer<typeof BulkAssignResponseSchema>;
+function toQueryString(filters?: PlanTemplateFilters): string {
+  if (!filters) return "";
+  const params = new URLSearchParams();
+  if (filters.targetLevel) params.set("targetLevel", filters.targetLevel);
+  if (filters.targetGoal) params.set("targetGoal", filters.targetGoal);
+  if (filters.search) params.set("search", filters.search);
+  if (filters.limit !== undefined) params.set("limit", String(filters.limit));
+  if (filters.offset !== undefined) params.set("offset", String(filters.offset));
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
 
-const TOKEN = "dev-coach"; // TODO(auth): vem da sessão do coach
-
-export function getPlanTemplates(): Promise<PlanTemplateList> {
-  return apiGet("/coach/plan-templates", PlanTemplateListSchema, { token: TOKEN });
+export function getPlanTemplates(filters?: PlanTemplateFilters): Promise<PlanTemplateList> {
+  return apiGet(`/plan-templates${toQueryString(filters)}`, PlanTemplateListSchema);
 }
 
 export function getPlanTemplate(id: string): Promise<PlanTemplate> {
-  return apiGet(`/coach/plan-templates/${id}`, PlanTemplateSchema, { token: TOKEN });
+  return apiGet(`/plan-templates/${id}`, PlanTemplateSchema);
 }
 
 export function createPlanTemplate(input: PlanTemplateInput): Promise<PlanTemplate> {
-  return apiPost("/coach/plan-templates", input, PlanTemplateSchema, { token: TOKEN });
+  return apiPost("/plan-templates", input, PlanTemplateSchema);
 }
 
-export function updatePlanTemplate(id: string, input: PlanTemplateInput): Promise<PlanTemplate> {
-  return apiPut(`/coach/plan-templates/${id}`, input, PlanTemplateSchema, { token: TOKEN });
+export function updatePlanTemplate(
+  id: string,
+  input: PlanTemplatePatchInput,
+): Promise<PlanTemplate> {
+  return apiPatch(`/plan-templates/${id}`, input, PlanTemplateSchema);
 }
 
-export type BulkAssignInput = {
-  athleteIds: string[];
-  startDate: string;
-  coachNotes?: string;
-};
+export function deletePlanTemplate(id: string): Promise<void> {
+  return apiDelete(`/plan-templates/${id}`);
+}
 
-export function bulkAssignPlan(
+export function assignPlanTemplate(templateId: string, input: AssignInput): Promise<Assignment> {
+  return apiPost(`/plan-templates/${templateId}/assign`, input, AssignmentSchema);
+}
+
+export function bulkAssignPlanTemplate(
   templateId: string,
   input: BulkAssignInput,
 ): Promise<BulkAssignResponse> {
-  return apiPost(
-    `/coach/plan-templates/${templateId}/bulk-assign`,
-    input,
-    BulkAssignResponseSchema,
-    { token: TOKEN },
-  );
+  return apiPost(`/plan-templates/${templateId}/bulk-assign`, input, BulkAssignResponseSchema);
 }

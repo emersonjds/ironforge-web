@@ -1,29 +1,44 @@
 import { z } from "zod";
 
-// Réplica parcial de docs/data-model.md (enums e o DTO de listagem que o
-// painel do personal consome). Zod é a fonte; tipos via z.infer<>.
+// Réplica de ../ironforge-api/docs/openapi.json (schema Athlete e endpoints
+// /athletes*). Zod é a fonte; tipos via z.infer<>.
 
 export const GoalSchema = z.enum(["hypertrophy", "strength", "cutting", "recomp"]);
 export const ExperienceSchema = z.enum(["beginner", "intermediate", "advanced"]);
-export const RelationStatusSchema = z.enum(["pending", "active", "suspended", "terminated"]);
+export const AthleteStatusSchema = z.enum(["pending", "active", "suspended", "terminated"]);
+export const UnitSystemSchema = z.enum(["kg", "lb"]);
 
-/** Item da tabela de alunos (GET /coach/athletes). */
-export const AthleteListItemSchema = z.object({
-  athleteId: z.string(),
+export type Goal = z.infer<typeof GoalSchema>;
+export type Experience = z.infer<typeof ExperienceSchema>;
+export type AthleteStatus = z.infer<typeof AthleteStatusSchema>;
+export type UnitSystem = z.infer<typeof UnitSystemSchema>;
+
+/** GET /athletes, GET /athletes/{id}, PATCH /athletes/{id} response. */
+export const AthleteSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
   displayName: z.string(),
-  avatarUrl: z.string().url().nullable().default(null),
+  avatarUrl: z.string().url().nullable(),
+  status: AthleteStatusSchema,
   goal: GoalSchema,
   experienceLevel: ExperienceSchema,
-  relationStatus: RelationStatusSchema,
-  hasActivePlan: z.boolean(),
-  activePlanId: z.string().nullable().default(null),
-  lastSessionAt: z.string().datetime().nullable(),
+  unitSystem: UnitSystemSchema,
+  bodyweightKg: z.number().nullable(),
+  restrictions: z.array(z.string()),
+  startedAt: z.string().datetime(),
+  terminatedAt: z.string().datetime().nullable(),
 });
-export type AthleteListItem = z.infer<typeof AthleteListItemSchema>;
+export type Athlete = z.infer<typeof AthleteSchema>;
 
-/** Envelope paginado por cursor (ver docs/adr/0006-offline-sync-contract.md). */
-export const AthletePageSchema = z.object({
-  items: z.array(AthleteListItemSchema),
-  nextCursor: z.string().nullable(),
+/** GET /athletes — resposta é um array puro, sem envelope de paginação. */
+export const AthleteListSchema = z.array(AthleteSchema);
+
+/** PATCH /athletes/{id} body — todos os campos opcionais; status não é editável aqui. */
+export const AthleteUpdateInputSchema = z.object({
+  goal: GoalSchema.optional(),
+  experienceLevel: ExperienceSchema.optional(),
+  unitSystem: UnitSystemSchema.optional(),
+  bodyweightKg: z.number().nullable().optional(),
+  restrictions: z.array(z.string()).optional(),
 });
-export type AthletePage = z.infer<typeof AthletePageSchema>;
+export type AthleteUpdateInput = z.infer<typeof AthleteUpdateInputSchema>;
