@@ -10,7 +10,6 @@ import {
   GridIcon,
   HorizontaLDots,
   ListIcon,
-  PageIcon,
   TableIcon,
   UserCircleIcon,
 } from "../icons/index";
@@ -28,8 +27,7 @@ const navItems: NavItem[] = [
   { icon: <UserCircleIcon />, name: "Alunos", path: "/students" },
   { icon: <ListIcon />, name: "Treinos", path: "/plans" },
   { icon: <BoxCubeIcon />, name: "Vídeos", path: "/videos" },
-  { icon: <TableIcon />, name: "Cobrança", path: "/billing" },
-  { icon: <PageIcon />, name: "Página pública", path: "/me" },
+  { icon: <TableIcon />, name: "Financeiro", path: "/financeiro" },
 ];
 
 
