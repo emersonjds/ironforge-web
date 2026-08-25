@@ -1,15 +1,23 @@
 import type { z } from "zod";
+import { getAccessToken } from "@/shared/lib/auth/session";
 
 /**
- * Cliente HTTP mínimo do painel do personal. O contrato real será gerado do
- * OpenAPI do backend (ver docs/adr/0003-api-contract-openapi.md); enquanto o
- * backend é só no papel, este cliente é exercido contra handlers MSW nos
- * testes de integração (docs/frontend-architecture.md §Testes).
+ * Cliente HTTP do painel do personal, contra o backend real (contrato em
+ * ironforge-api/docs/openapi.json). Em teste é exercido contra handlers MSW
+ * (docs/frontend-architecture.md §Testes).
  *
  * Invariante: TODO dado que entra é validado com o schema Zod na borda.
  */
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333";
+
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/** Registrado pelo AuthProvider: derruba a sessão e manda para o login em qualquer 401. */
+export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
+  unauthorizedHandler = fn;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -28,7 +36,8 @@ export class ApiError extends Error {
 type RequestOpts = { token?: string; signal?: AbortSignal };
 
 function authHeaders(token?: string): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const resolved = token ?? getAccessToken();
+  return resolved ? { Authorization: `Bearer ${resolved}` } : {};
 }
 
 async function toApiError(method: string, path: string, res: Response): Promise<ApiError> {
@@ -47,6 +56,8 @@ async function toApiError(method: string, path: string, res: Response): Promise<
   } catch {
     // corpo não é JSON — mantém a mensagem genérica
   }
+
+  if (res.status === 401) unauthorizedHandler?.();
 
   return new ApiError(res.status, message, code, details);
 }
@@ -116,6 +127,23 @@ export function apiPatch<T>(
   opts: RequestOpts & { idempotencyKey?: string } = {},
 ): Promise<T> {
   return writeJson("PATCH", path, body, schema, opts);
+}
+
+/** POST sem corpo de resposta (204), ex.: /auth/logout. */
+export async function apiPostVoid(
+  path: string,
+  body: unknown,
+  opts: RequestOpts = {},
+): Promise<void> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders(opts.token) },
+    body: JSON.stringify(body),
+    signal: opts.signal,
+  });
+  if (!res.ok) {
+    throw await toApiError("POST", path, res);
+  }
 }
 
 export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<void> {

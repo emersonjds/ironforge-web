@@ -2,38 +2,34 @@ import { describe, expect, it } from "vitest";
 import { filterAthletes } from "@/entities/athlete";
 import { makeAthlete } from "@/test/msw/handlers";
 
-const NOW = Date.parse("2026-05-26T12:00:00.000Z");
-const days = (n: number) => n * 24 * 60 * 60 * 1000;
-
-const ana = makeAthlete({ athleteId: "a", displayName: "Ana Personal", goal: "hypertrophy", hasActivePlan: true, lastSessionAt: new Date(NOW - days(1)).toISOString() });
-const bruno = makeAthlete({ athleteId: "b", displayName: "Bruno Aluno", goal: "strength", hasActivePlan: false, lastSessionAt: null });
-const carla = makeAthlete({ athleteId: "c", displayName: "Carla Inácio", goal: "cutting", hasActivePlan: true, lastSessionAt: new Date(NOW - days(10)).toISOString() });
+const ana = makeAthlete({ id: "a", displayName: "Ana Personal", goal: "hypertrophy", status: "active" });
+const bruno = makeAthlete({ id: "b", displayName: "Bruno Aluno", goal: "strength", status: "pending" });
+const carla = makeAthlete({ id: "c", displayName: "Carla Inácio", goal: "cutting", status: "suspended" });
 const items = [ana, bruno, carla];
 
 describe("filterAthletes", () => {
   it("busca por nome ignorando acento e caixa", () => {
-    const r = filterAthletes(items, { search: "INACIO", quickFilter: { kind: "all" }, now: NOW });
-    expect(r.map((a) => a.athleteId)).toEqual(["c"]);
+    const r = filterAthletes(items, { search: "INACIO", quickFilter: { kind: "all" } });
+    expect(r.map((a) => a.id)).toEqual(["c"]);
   });
 
-  it("quickFilter no_plan retorna só quem não tem plano ativo", () => {
-    const r = filterAthletes(items, { search: "", quickFilter: { kind: "no_plan" }, now: NOW });
-    expect(r.map((a) => a.athleteId)).toEqual(["b"]);
-  });
-
-  it("quickFilter inactive: sem sessão OU mais de 7 dias", () => {
-    const r = filterAthletes(items, { search: "", quickFilter: { kind: "inactive" }, now: NOW });
-    expect(r.map((a) => a.athleteId).sort()).toEqual(["b", "c"]);
+  it("quickFilter status filtra por status", () => {
+    const r = filterAthletes(items, { search: "", quickFilter: { kind: "status", status: "pending" } });
+    expect(r.map((a) => a.id)).toEqual(["b"]);
   });
 
   it("quickFilter goal filtra por objetivo", () => {
-    const r = filterAthletes(items, { search: "", quickFilter: { kind: "goal", goal: "strength" }, now: NOW });
-    expect(r.map((a) => a.athleteId)).toEqual(["b"]);
+    const r = filterAthletes(items, { search: "", quickFilter: { kind: "goal", goal: "strength" } });
+    expect(r.map((a) => a.id)).toEqual(["b"]);
   });
 
-  it("combina busca e filtro", () => {
-    const r = filterAthletes(items, { search: "a", quickFilter: { kind: "inactive" }, now: NOW });
-    // "a" casa Ana/Carla/Bruno(?) → Bruno tem "u","o"... "a" em "Bruno Aluno" (Aluno) sim; inactive = b,c
-    expect(r.map((a) => a.athleteId).sort()).toEqual(["b", "c"]);
+  it("combina busca e filtro de status", () => {
+    const r = filterAthletes(items, { search: "a", quickFilter: { kind: "status", status: "suspended" } });
+    expect(r.map((a) => a.id)).toEqual(["c"]);
+  });
+
+  it("kind 'all' retorna todos", () => {
+    const r = filterAthletes(items, { search: "", quickFilter: { kind: "all" } });
+    expect(r).toHaveLength(3);
   });
 });

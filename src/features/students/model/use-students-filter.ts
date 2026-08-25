@@ -3,11 +3,11 @@
 import { useMemo, useState } from "react";
 import {
   filterAthletes,
-  type AthleteListItem,
+  type Athlete,
   type QuickFilter,
 } from "@/entities/athlete";
 
-export function useStudentsFilter(items: AthleteListItem[]) {
+export function useStudentsFilter(items: Athlete[]) {
   const [search, setSearch] = useState("");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>({ kind: "all" });
 

@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import { ApiError } from "@/shared/lib/api/client";
 import { useInviteAthlete } from "../api/use-invite-athlete";
+import { useInvites } from "../api/use-invites";
+import { useDeleteInvite } from "../api/use-delete-invite";
 
 interface InviteAthleteModalProps {
   isOpen: boolean;
@@ -10,6 +13,10 @@ interface InviteAthleteModalProps {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function formatExpiry(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
 
 export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps) {
   const emailId = useId();
@@ -22,6 +29,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
 
   const mutation = useInviteAthlete();
   const invitation = mutation.data;
+
+  const { data: invites, isLoading: isLoadingInvites } = useInvites(isOpen);
+  const deleteInvite = useDeleteInvite();
 
   // Reseta o estado ao fechar (sem timers pendentes — o fechamento é sempre do usuário).
   useEffect(() => {
@@ -63,7 +73,7 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
       emailRef.current?.focus();
       return;
     }
-    mutation.mutate({ email: email.trim() === "" ? null : email.trim() });
+    mutation.mutate(email.trim() === "" ? undefined : email.trim());
   }
 
   function inviteAnother() {
@@ -74,6 +84,7 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
   }
 
   const isPending = mutation.isPending;
+  const isConflict = mutation.error instanceof ApiError && mutation.error.status === 409;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md mx-4">
@@ -91,8 +102,8 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
             >
               <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
                 {invitation.email
-                  ? `Convite enviado para ${invitation.email}. O aluno aparece como pendente na lista.`
-                  : "Convite criado. O aluno aparece como pendente na lista ao aceitar."}
+                  ? `Convite criado para ${invitation.email}.`
+                  : "Convite criado. Compartilhe o link abaixo com o aluno."}
               </p>
             </div>
 
@@ -102,15 +113,15 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
               </p>
               <div className="flex items-center gap-2">
                 <input
-                  type="url"
+                  type="text"
                   readOnly
-                  value={invitation.inviteUrl}
+                  value={invitation.deepLink}
                   aria-label="Link de convite para copiar"
                   className="min-w-0 flex-1 select-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-theme-sm text-gray-600 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
                 />
                 <button
                   type="button"
-                  onClick={() => handleCopyLink(invitation.inviteUrl)}
+                  onClick={() => handleCopyLink(invitation.deepLink)}
                   aria-label={copied ? "Link copiado" : "Copiar link de convite"}
                   className="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-theme-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
                 >
@@ -187,7 +198,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                 role="alert"
                 className="mb-4 rounded-lg border border-error-200 bg-error-50 px-3 py-2.5 text-theme-sm text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
               >
-                Não foi possível criar o convite. Tente novamente.
+                {isConflict
+                  ? "Já existe um convite pendente para este e-mail."
+                  : "Não foi possível criar o convite. Tente novamente."}
               </div>
             )}
 
@@ -209,6 +222,43 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
               </button>
             </div>
           </form>
+        )}
+
+        {!invitation && (
+          <div className="mt-8 border-t border-gray-100 pt-5 dark:border-gray-800">
+            <h3 className="mb-3 text-theme-xs font-semibold text-gray-700 dark:text-gray-300">
+              Convites pendentes
+            </h3>
+            {isLoadingInvites ? (
+              <p className="text-theme-xs text-gray-400">Carregando…</p>
+            ) : invites && invites.length > 0 ? (
+              <ul className="space-y-2">
+                {invites.map((inv) => (
+                  <li
+                    key={inv.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-2 dark:border-gray-800"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-theme-xs font-medium text-gray-700 dark:text-gray-300">
+                        {inv.email ?? "Convite por link"}
+                      </p>
+                      <p className="text-theme-xs text-gray-400">Expira em {formatExpiry(inv.expiresAt)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteInvite.mutate(inv.id)}
+                      disabled={deleteInvite.isPending}
+                      className="shrink-0 text-theme-xs font-medium text-error-600 hover:underline disabled:opacity-50 dark:text-error-400"
+                    >
+                      Revogar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-theme-xs text-gray-400">Nenhum convite pendente.</p>
+            )}
+          </div>
         )}
       </div>
     </Modal>
