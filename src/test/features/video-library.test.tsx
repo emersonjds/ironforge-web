@@ -4,6 +4,8 @@ import { renderWithProviders } from "../test-utils";
 import { VideoLibrary, useUploadQueueStore } from "@/features/videos";
 import { UploadTray } from "@/widgets/upload-tray";
 import { resetVideos, setStorageAvailable } from "@/shared/lib/msw/video-handlers";
+import { saveSession } from "@/shared/lib/auth/session";
+import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 
 function renderLibrary() {
   return renderWithProviders(
@@ -24,7 +26,9 @@ async function selectExerciseOption(name: string) {
 beforeEach(() => {
   resetVideos();
   useUploadQueueStore.getState().reset();
+  // Limpa a fila persistida sem derrubar a sessão que o setup global acabou de salvar.
   window.localStorage.clear();
+  saveSession(TEST_SESSION);
 });
 
 afterEach(() => {

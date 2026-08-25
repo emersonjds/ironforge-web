@@ -6,7 +6,7 @@ import { renderWithProviders } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { StudentsScreen } from "@/features/students";
 
-const PATH = `${API_BASE}/coach/athletes`;
+const PATH = `${API_BASE}/athletes`;
 
 describe("StudentsScreen (integração MSW)", () => {
   it("mostra loading e depois a lista de alunos", async () => {
@@ -18,7 +18,7 @@ describe("StudentsScreen (integração MSW)", () => {
   });
 
   it("mostra estado vazio quando o coach não tem alunos", async () => {
-    server.use(http.get(PATH, () => HttpResponse.json({ items: [], nextCursor: null })));
+    server.use(http.get(PATH, () => HttpResponse.json([])));
     renderWithProviders(<StudentsScreen />);
     expect(await screen.findByText(/nenhum aluno ainda/i)).toBeInTheDocument();
   });
@@ -40,11 +40,11 @@ describe("StudentsScreen (integração MSW)", () => {
     expect(screen.queryByText("Ana Personal")).not.toBeInTheDocument();
   });
 
-  it("filtra por chip 'Sem plano'", async () => {
+  it("filtra por chip 'Pendentes'", async () => {
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
-    fireEvent.click(screen.getByRole("button", { name: "Sem plano" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pendentes" }));
 
     expect(screen.getByText("Bruno Aluno")).toBeInTheDocument();
     expect(screen.queryByText("Ana Personal")).not.toBeInTheDocument();
