@@ -12,5 +12,7 @@ export type Exercise = z.infer<typeof ExerciseSchema>;
 export const ExerciseListResponseSchema = z.object({
   items: z.array(ExerciseSchema),
   total: z.number().int().min(0),
+  limit: z.number().int().positive(),
+  offset: z.number().int().min(0),
 });
 export type ExerciseListResponse = z.infer<typeof ExerciseListResponseSchema>;

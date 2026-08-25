@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card } from "@/shared/ui/card";
 import { Logo } from "@/shared/ui/logo";
+import { SPECIALTY_LABELS } from "@/entities/coach-profile";
 import { usePublicCoach } from "../api/use-public-coach";
 
 interface Props {
@@ -113,7 +114,7 @@ export function PublicCoachScreen({ slug }: Props) {
                       key={s}
                       className="rounded-full bg-brand-50 px-2.5 py-0.5 text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent"
                     >
-                      {s}
+                      {SPECIALTY_LABELS[s]}
                     </span>
                   ))}
                 </div>
