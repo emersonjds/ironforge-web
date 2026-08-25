@@ -245,7 +245,7 @@ export function BillingScreen() {
       {/* ----- Housekeeping: a conta do personal na IronForge (compacto) ----- */}
       <Card as="section" className="p-5" aria-labelledby="conta-ironforge">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-[12rem] flex-1">
+          <div className="min-w-[48] flex-1">
             <h2 id="conta-ironforge" className="text-theme-xs text-gray-500 dark:text-gray-400">Minha conta na IronForge</h2>
             <p className="mt-0.5 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
               Plano {TIER_LABEL[sub.tier]}
