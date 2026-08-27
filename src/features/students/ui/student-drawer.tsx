@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
+import { CurrentPlanCard } from "@/features/plans";
 import { useUpdateAthlete } from "../api/use-update-athlete";
 
 const GOAL_LABEL: Record<Goal, string> = {
@@ -213,6 +214,10 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                 </div>
               </div>
             </div>
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
 
             <hr className="border-gray-200 dark:border-gray-800" />
 

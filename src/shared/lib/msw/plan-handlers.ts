@@ -5,6 +5,7 @@ import {
   PlanTemplatePatchSchema,
   AssignInputSchema,
   BulkAssignInputSchema,
+  AssignmentUpdateInputSchema,
   type PlanTemplate,
   type PlanDayInput,
   type Assignment,
@@ -151,6 +152,37 @@ const uid = (p: string) => `${p}_${++seq}`;
 export function resetPlanTemplates(): void {
   store = seedTemplates();
   seq = 100;
+}
+
+/** Uma atribuição ativa pré-existente para ath_1, espelhando o template t1 — cobre o caminho "plano atual" sem que cada teste precise atribuir do zero. */
+function seedAssignments(): Assignment[] {
+  const template = store.find((t) => t.id === "t1") ?? seedTemplates()[0];
+  return [
+    {
+      id: "asg_seed_1",
+      athleteId: "ath_1",
+      coachId: template.coachId,
+      templateId: template.id,
+      name: template.name,
+      weeks: template.weeks,
+      startDate: "2026-06-01",
+      status: "active",
+      days: template.days,
+      weekConfigs: [],
+      weekVisibility: "current_and_next",
+      coachNotes: null,
+      version: 1,
+      createdAt: "2026-06-01T00:00:00.000Z",
+      updatedAt: "2026-06-01T00:00:00.000Z",
+    },
+  ];
+}
+
+let assignmentsStore: Assignment[] = seedAssignments();
+
+/** Reseta as atribuições ao estado inicial (teardown de teste). */
+export function resetAssignments(): void {
+  assignmentsStore = seedAssignments();
 }
 
 const unauthorized = (request: Request) => !request.headers.get("Authorization");
@@ -319,6 +351,7 @@ export const planHandlers = [
       createdAt: now,
       updatedAt: now,
     };
+    assignmentsStore = [assignment, ...assignmentsStore];
     return HttpResponse.json(assignment, { status: 201 });
   }),
 
@@ -362,6 +395,74 @@ export const planHandlers = [
       createdAt: now,
       updatedAt: now,
     }));
+    assignmentsStore = [...items, ...assignmentsStore];
     return HttpResponse.json({ items }, { status: 201 });
+  }),
+
+  http.get(`${API_BASE}/assignments`, ({ request }) => {
+    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+    const url = new URL(request.url);
+    const athleteId = url.searchParams.get("athleteId");
+    const status = url.searchParams.get("status");
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+
+    let filtered = assignmentsStore;
+    if (athleteId) filtered = filtered.filter((a) => a.athleteId === athleteId);
+    if (status) filtered = filtered.filter((a) => a.status === status);
+    filtered = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    return HttpResponse.json({
+      items: filtered.slice(offset, offset + limit),
+      total: filtered.length,
+      limit,
+      offset,
+    });
+  }),
+
+  http.get(`${API_BASE}/assignments/:id`, ({ request, params }) => {
+    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+    const assignment = assignmentsStore.find((a) => a.id === params.id);
+    if (!assignment) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+    }
+    return HttpResponse.json(assignment);
+  }),
+
+  http.patch(`${API_BASE}/assignments/:id`, async ({ request, params }) => {
+    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+    const idx = assignmentsStore.findIndex((a) => a.id === params.id);
+    if (idx === -1) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+    }
+    const parsed = AssignmentUpdateInputSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return HttpResponse.json(
+        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
+        { status: 422 },
+      );
+    }
+    const current = assignmentsStore[idx];
+    const updated: Assignment = {
+      ...current,
+      status: parsed.data.status ?? current.status,
+      coachNotes: parsed.data.coachNotes !== undefined ? parsed.data.coachNotes : current.coachNotes,
+      weekVisibility: parsed.data.weekVisibility ?? current.weekVisibility,
+      weekConfigs: parsed.data.weekConfigs ?? current.weekConfigs,
+      version: current.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    assignmentsStore = assignmentsStore.map((a, i) => (i === idx ? updated : a));
+    return HttpResponse.json(updated);
+  }),
+
+  http.delete(`${API_BASE}/assignments/:id`, ({ request, params }) => {
+    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+    const idx = assignmentsStore.findIndex((a) => a.id === params.id);
+    if (idx === -1) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+    }
+    assignmentsStore = assignmentsStore.filter((_, i) => i !== idx);
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

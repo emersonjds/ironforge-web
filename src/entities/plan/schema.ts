@@ -156,6 +156,32 @@ export const BulkAssignResponseSchema = z.object({
 });
 export type BulkAssignResponse = z.infer<typeof BulkAssignResponseSchema>;
 
+/** Envelope paginado (GET /assignments). */
+export const AssignmentListSchema = z.object({
+  items: z.array(AssignmentSchema),
+  total: z.number().int(),
+  limit: z.number().int(),
+  offset: z.number().int(),
+});
+export type AssignmentList = z.infer<typeof AssignmentListSchema>;
+
+export const AssignmentFiltersSchema = z.object({
+  athleteId: z.string().optional(),
+  status: AssignmentStatusSchema.optional(),
+  limit: z.number().int().optional(),
+  offset: z.number().int().optional(),
+});
+export type AssignmentFilters = z.infer<typeof AssignmentFiltersSchema>;
+
+/** Corpo de PATCH /assignments/{id} — o snapshot de dias (`days`) não é editável aqui. */
+export const AssignmentUpdateInputSchema = z.object({
+  status: AssignmentStatusSchema.optional(),
+  coachNotes: z.string().max(2000).nullable().optional(),
+  weekVisibility: WeekVisibilitySchema.optional(),
+  weekConfigs: z.array(WeekConfigSchema).optional(),
+});
+export type AssignmentUpdateInput = z.infer<typeof AssignmentUpdateInputSchema>;
+
 export const GOAL_LABEL: Record<z.infer<typeof PlanGoalSchema>, string> = {
   hypertrophy: "Hipertrofia",
   strength: "Força",

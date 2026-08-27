@@ -2,5 +2,8 @@ export { PlansScreen } from "./ui/plans-screen";
 export { PlanBuilder } from "./ui/plan-builder";
 export { BulkAssignModal } from "./ui/bulk-assign-modal";
 export { AssignModal } from "./ui/assign-modal";
+export { CurrentPlanCard } from "./ui/current-plan-card";
 export { useBulkAssign } from "./api/use-bulk-assign";
 export { useAssign } from "./api/use-assign";
+export { useAssignments } from "./api/use-assignments";
+export { useDeleteAssignment } from "./api/use-delete-assignment";
