@@ -17,6 +17,9 @@ export {
   AssignInputSchema,
   BulkAssignInputSchema,
   BulkAssignResponseSchema,
+  AssignmentListSchema,
+  AssignmentFiltersSchema,
+  AssignmentUpdateInputSchema,
   GOAL_LABEL,
   LEVEL_LABEL,
 } from "./schema";
@@ -35,4 +38,7 @@ export type {
   AssignInput,
   BulkAssignInput,
   BulkAssignResponse,
+  AssignmentList,
+  AssignmentFilters,
+  AssignmentUpdateInput,
 } from "./schema";

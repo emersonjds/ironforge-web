@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Controller,
   FormProvider,
@@ -14,10 +14,10 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { createPlanTemplate, getPlanTemplate, updatePlanTemplate } from "@/shared/lib/api/plans";
-import { getExercises } from "@/shared/lib/api/exercises";
-import type { Exercise } from "@/entities/exercise";
+import { getExercise } from "@/shared/lib/api/exercises";
 import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/entities/plan";
 import type { PlanTemplateInput } from "@/entities/plan";
+import { ExercisePicker } from "./exercise-picker";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const WEEKDAY_LABEL: Record<number, string> = {
@@ -79,6 +79,23 @@ function letterFor(index: number): string {
 
 function makeDay(index: number): FormValues["days"][number] {
   return { slotLabel: letterFor(index), name: `Dia ${letterFor(index)}`, targetDaysOfWeek: [], exercises: [] };
+}
+
+function useExerciseNames(ids: string[]): Map<string, string> {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  const results = useQueries({
+    queries: unique.map((id) => ({
+      queryKey: ["exercise", id],
+      queryFn: () => getExercise(id),
+      staleTime: Infinity,
+    })),
+  });
+  const map = new Map<string, string>();
+  unique.forEach((id, i) => {
+    const name = results[i]?.data?.name;
+    if (name) map.set(id, name);
+  });
+  return map;
 }
 
 function makeExercise(exerciseId: string): ExerciseFormValue {
@@ -191,21 +208,12 @@ function DayKebabMenu({ onDuplicate, onRemove }: { onDuplicate: () => void; onRe
 interface ExerciseRowProps {
   dayIndex: number;
   exIndex: number;
-  exerciseOptions: Exercise[];
-  catalogLoading: boolean;
   supersetOptions: Array<{ id: string; label: string }>;
   onRemove: () => void;
 }
 
-function ExerciseRow({
-  dayIndex,
-  exIndex,
-  exerciseOptions,
-  catalogLoading,
-  supersetOptions,
-  onRemove,
-}: ExerciseRowProps) {
-  const { register, formState } = useFormContext<FormValues>();
+function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseRowProps) {
+  const { register, control, formState } = useFormContext<FormValues>();
   const rowErrors = formState.errors.days?.[dayIndex]?.exercises?.[exIndex];
   const base = `days.${dayIndex}.exercises.${exIndex}` as const;
 
@@ -216,20 +224,18 @@ function ExerciseRow({
           <label className={labelBase} htmlFor={`${base}.exerciseId`}>
             Exercício
           </label>
-          <select
-            id={`${base}.exerciseId`}
-            {...register(`${base}.exerciseId`)}
-            aria-invalid={!!rowErrors?.exerciseId}
-            disabled={catalogLoading}
-            className={`${inputBase} w-full`}
-          >
-            <option value="">{catalogLoading ? "Carregando…" : "Selecione"}</option>
-            {exerciseOptions.map((ex) => (
-              <option key={ex.id} value={ex.id}>
-                {ex.name}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name={`${base}.exerciseId`}
+            render={({ field }) => (
+              <ExercisePicker
+                triggerId={`${base}.exerciseId`}
+                value={field.value}
+                onChange={field.onChange}
+                invalid={!!rowErrors?.exerciseId}
+              />
+            )}
+          />
           {rowErrors?.exerciseId && <p role="alert" className={errorText}>{rowErrors.exerciseId.message}</p>}
         </div>
 
@@ -364,21 +370,22 @@ function ExerciseRow({
 
 interface DayCardProps {
   dayIndex: number;
-  exerciseOptions: Exercise[];
-  catalogLoading: boolean;
   onDuplicate: () => void;
   onRemove: () => void;
 }
 
-function DayCard({ dayIndex, exerciseOptions, catalogLoading, onDuplicate, onRemove }: DayCardProps) {
+function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
   const { control, register, formState } = useFormContext<FormValues>();
   const exercisesArray = useFieldArray({ control, name: `days.${dayIndex}.exercises` });
   const watchedExercises = useWatch({ control, name: `days.${dayIndex}.exercises` }) ?? [];
   const watchedTargetDays = useWatch({ control, name: `days.${dayIndex}.targetDaysOfWeek` }) ?? [];
   const dayErrors = formState.errors.days?.[dayIndex];
+  const exerciseNames = useExerciseNames(
+    watchedExercises.filter((ex) => ex.savedId).map((ex) => ex.exerciseId),
+  );
 
   function addExercise() {
-    exercisesArray.append(makeExercise(exerciseOptions[0]?.id ?? ""));
+    exercisesArray.append(makeExercise(""));
   }
 
   function supersetOptionsFor(exIndex: number) {
@@ -386,7 +393,7 @@ function DayCard({ dayIndex, exerciseOptions, catalogLoading, onDuplicate, onRem
       .map((ex, i) => ({ ex, i }))
       .filter(({ ex, i }) => i !== exIndex && ex.savedId)
       .map(({ ex, i }) => {
-        const name = exerciseOptions.find((c) => c.id === ex.exerciseId)?.name ?? `Exercício ${i + 1}`;
+        const name = exerciseNames.get(ex.exerciseId) ?? `Exercício ${i + 1}`;
         return { id: ex.savedId as string, label: name };
       });
   }
@@ -466,8 +473,6 @@ function DayCard({ dayIndex, exerciseOptions, catalogLoading, onDuplicate, onRem
                 key={field.id}
                 dayIndex={dayIndex}
                 exIndex={exIndex}
-                exerciseOptions={exerciseOptions}
-                catalogLoading={catalogLoading}
                 supersetOptions={supersetOptionsFor(exIndex)}
                 onRemove={() => exercisesArray.remove(exIndex)}
               />
@@ -481,7 +486,6 @@ function DayCard({ dayIndex, exerciseOptions, catalogLoading, onDuplicate, onRem
         <button
           type="button"
           onClick={addExercise}
-          disabled={catalogLoading || exerciseOptions.length === 0}
           className="mt-3 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-brand-500"
         >
           + Adicionar exercício
@@ -509,12 +513,6 @@ export function PlanBuilder() {
     queryFn: () => getPlanTemplate(id as string),
     enabled: !!id,
   });
-
-  const { data: catalog, isLoading: catalogLoading } = useQuery({
-    queryKey: ["exercises"],
-    queryFn: () => getExercises(),
-  });
-  const exerciseOptions = catalog?.items ?? [];
 
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
@@ -750,8 +748,6 @@ export function PlanBuilder() {
                 <DayCard
                   key={field.id}
                   dayIndex={dayIndex}
-                  exerciseOptions={exerciseOptions}
-                  catalogLoading={catalogLoading}
                   onDuplicate={() => duplicateDay(dayIndex)}
                   onRemove={() => daysArray.remove(dayIndex)}
                 />
