@@ -71,17 +71,17 @@ describe("session storage", () => {
     expect(getSession()).toBeNull();
   });
 
-  it("com accessToken/user no localStorage mas sem refreshToken em memória (reload), a sessão é considerada perdida", async () => {
+  it("apos um reload a sessao sobrevive pelo accessToken, sem refreshToken", async () => {
     saveSession(SESSION);
     const key = Object.keys(window.localStorage).find((k) => k.startsWith("ironforge:")) as string;
     expect(window.localStorage.getItem(key)).not.toBeNull();
 
-    // Simula um reload de página: o módulo recarrega do zero, então a
-    // variável de módulo com o refreshToken volta a null — o localStorage
-    // continua com accessToken/user, mas isso não basta para restaurar a sessão.
+    // Simula um reload: o módulo recarrega do zero e a variável de módulo com o
+    // refreshToken volta a null. O personal segue logado até o accessToken
+    // expirar, e só então precisa entrar de novo.
     vi.resetModules();
     const fresh = await import("./session");
-    expect(fresh.getSession()).toBeNull();
-    expect(fresh.getAccessToken()).toBeUndefined();
+    expect(fresh.getAccessToken()).toBe(SESSION.accessToken);
+    expect(fresh.getSession()?.refreshToken).toBeNull();
   });
 });

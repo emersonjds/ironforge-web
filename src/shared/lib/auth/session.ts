@@ -17,7 +17,7 @@ export type SessionUser = z.infer<typeof SessionUserSchema>;
 
 export const SessionSchema = z.object({
   accessToken: z.string(),
-  refreshToken: z.string(),
+  refreshToken: z.string().nullable(),
   user: SessionUserSchema,
 });
 export type Session = z.infer<typeof SessionSchema>;
@@ -26,13 +26,13 @@ export type Session = z.infer<typeof SessionSchema>;
 const StoredSessionSchema = SessionSchema.omit({ refreshToken: true });
 
 // Refresh token de 30 dias vive só em memória, nunca em localStorage: reduz o
-// que um XSS consegue roubar. Custo consciente: recarregar a página derruba a
-// sessão e exige login de novo (não há refresh silencioso após reload).
+// que um XSS rouba a um access token de 15 minutos. Recarregar a página perde
+// o refresh, então a sessão dura até o access token expirar — em vez de
+// derrubar o personal a cada F5.
 let refreshTokenMemory: string | null = null;
 
 export function getSession(): Session | null {
   if (typeof window === "undefined") return null;
-  if (!refreshTokenMemory) return null;
   const raw = window.localStorage.getItem(SESSION_KEY);
   if (!raw) return null;
   try {
