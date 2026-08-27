@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useRouter } from "next/navigation";
 import { clearSession, getSession, type Session } from "@/shared/lib/auth/session";
 import { setUnauthorizedHandler } from "@/shared/lib/api/client";
+import { logout as revokeSession } from "@/entities/session";
 
 type AuthContextType = {
   session: Session | null;
@@ -26,9 +27,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(() => {
-    clearSession();
-    setSession(null);
-    router.push("/signin");
+    const refreshToken = getSession()?.refreshToken;
+    const revoke = refreshToken ? revokeSession(refreshToken).catch(() => {}) : Promise.resolve();
+    void revoke.then(() => {
+      clearSession();
+      setSession(null);
+      router.push("/signin");
+    });
   }, [router]);
 
   useEffect(() => {
