@@ -7,7 +7,7 @@ import { getExercises } from "@/shared/lib/api/exercises";
 export function useExercises(search: string) {
   return useQuery({
     queryKey: ["exercises", search],
-    queryFn: () => getExercises(search || undefined),
+    queryFn: () => getExercises({ search: search || undefined }),
     placeholderData: (previous) => previous,
   });
 }
