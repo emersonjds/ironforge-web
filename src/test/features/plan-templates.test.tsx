@@ -52,8 +52,11 @@ describe("PlanBuilder (integração MSW)", () => {
     renderWithProviders(<PlanBuilder />);
 
     const addExerciseBtn = await screen.findByRole("button", { name: /adicionar exercício/i });
-    await waitFor(() => expect(addExerciseBtn).not.toBeDisabled());
     fireEvent.click(addExerciseBtn);
+
+    fireEvent.click(screen.getByRole("button", { name: "Exercício" }));
+    const option = await screen.findByRole("option", { name: /agachamento livre/i });
+    fireEvent.click(option);
 
     fireEvent.click(screen.getByRole("button", { name: /salvar ficha/i }));
 
