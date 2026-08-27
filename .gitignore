@@ -27,6 +27,7 @@ yarn-error.log*
 # env files
 .env
 .env*.local
+.env.production
 
 # typescript / vitest
 *.tsbuildinfo
@@ -50,3 +51,11 @@ next-env.d.ts
 .cursor/
 .windsurf/
 .opencode/
+# Lagune
+/.lagune/templates/
+/.lagune/hooks/
+/.lagune/proofs/
+/.lagune/specializations.md
+/.lagune/skills/*
+/**/lagune.*
+/**/lagune/
