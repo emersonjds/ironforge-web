@@ -6,12 +6,13 @@ import { renderWithProviders } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlansScreen } from "@/features/plans";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
-import { resetPlanTemplates } from "@/shared/lib/msw/plan-handlers";
+import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import type { Athlete } from "@/entities/athlete";
 
 afterEach(() => {
   resetAthletes();
   resetPlanTemplates();
+  resetAssignments();
 });
 
 function athleteFixture(over: Partial<Athlete> = {}): Athlete {
