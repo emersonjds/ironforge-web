@@ -6,7 +6,7 @@ import { renderWithProviders } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlanBuilder, PlansScreen } from "@/features/plans";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
-import { resetPlanTemplates } from "@/shared/lib/msw/plan-handlers";
+import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import type { Athlete } from "@/entities/athlete";
 
 function athleteFixture(over: Partial<Athlete> = {}): Athlete {
@@ -42,6 +42,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   resetAthletes();
   resetPlanTemplates();
+  resetAssignments();
   mockSearchParamsId = null;
   pushMock.mockClear();
 });
