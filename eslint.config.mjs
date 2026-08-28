@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // worker MSW gerado (vendor) — não lintar
     "public/mockServiceWorker.js",
+    // relatório de cobertura gerado — não é código do projeto
+    "coverage/**",
     // skills/agents vendorizados (Superpowers etc.) — não são código-fonte do app
     ".claude/**",
     // toolchain SDD Blue Spec (hooks .mjs vendorizados) — não é código-fonte do app
