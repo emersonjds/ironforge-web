@@ -17,6 +17,8 @@ import { createPlanTemplate, getPlanTemplate, updatePlanTemplate } from "@/share
 import { getExercise } from "@/shared/lib/api/exercises";
 import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/entities/plan";
 import type { PlanTemplateInput } from "@/entities/plan";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { ExercisePicker } from "./exercise-picker";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -506,6 +508,7 @@ export function PlanBuilder() {
   const router = useRouter();
   const qc = useQueryClient();
   const id = useSearchParams().get("id");
+  const toast = useToast();
 
   const {
     data: existing,
@@ -570,6 +573,7 @@ export function PlanBuilder() {
     mutationFn: (input: PlanTemplateInput) => (id ? updatePlanTemplate(id, input) : createPlanTemplate(input)),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] });
+      toast.success(id ? "Ficha atualizada." : "Ficha criada.");
       router.push("/plans");
     },
   });
@@ -725,11 +729,7 @@ export function PlanBuilder() {
           </div>
         </header>
 
-        {save.isError && (
-          <p role="alert" className="rounded-lg bg-error-50 px-4 py-2 text-theme-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-            {save.error?.message ?? "Não foi possível salvar. Tente de novo."}
-          </p>
-        )}
+        {save.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
 
         {daysArray.fields.length === 0 ? (
           <div className="flex justify-center">
