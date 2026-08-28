@@ -1,4 +1,5 @@
 import { Inter } from 'next/font/google';
+import { headers } from 'next/headers';
 import './globals.css';
 import "flatpickr/dist/flatpickr.css";
 import { SidebarProvider } from '@/context/SidebarContext';
@@ -13,11 +14,15 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Lendo o nonce do CSP (definido no middleware) força renderização dinâmica
+  // — necessário para o Next aplicar o nonce nos próprios scripts inline.
+  await headers();
+
   return (
     <html lang="en">
       <body className={`${inter.className} dark:bg-gray-900`}>
