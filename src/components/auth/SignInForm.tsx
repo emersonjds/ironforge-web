@@ -25,7 +25,7 @@ export default function SignInForm() {
   } = useForm<LoginInput>({ resolver: zodResolver(LoginInputSchema) });
 
   const field =
-    "h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800";
+    "h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-base shadow-theme-xs sm:text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800";
 
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
@@ -33,7 +33,7 @@ export default function SignInForm() {
       const session = await login(values);
       if (!session.user.coachId) {
         setFormError(
-          "Esta conta não tem um perfil de personal trainer. Fale com o suporte para liberar o acesso.",
+          "Esta conta é de aluno. Baixe o aplicativo IronForge para ver seus treinos — este painel é do personal.",
         );
         return;
       }

@@ -2,7 +2,7 @@
 name: scribe
 description: "Technical Writer & i18n Specialist — translations (PT-BR/EN/ES/PL), documentation, changelogs, educational content. Spawn for any writing, translation, or documentation task."
 tools: Read, Glob, Grep, Bash, Edit, Write, mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__find_symbol, mcp__serena__replace_regex
-model: haiku
+model: opus
 memory: user
 color: cyan
 isolation: worktree

@@ -77,20 +77,60 @@ describe("PlanBuilder (integração MSW)", () => {
 });
 
 describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () => {
-  it("exclui uma ficha (DELETE /plan-templates/:id) após confirmação", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderWithProviders(<PlansScreen />);
-
-    const heading = await screen.findByText(/hipertrofia abcd/i);
+  async function openDeleteDialog(name: RegExp) {
+    const heading = await screen.findByText(name);
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
     fireEvent.click(within(article).getByRole("button", { name: /mais ações para/i }));
     fireEvent.click(within(article).getByRole("menuitem", { name: /excluir/i }));
 
+    return screen.getByRole("dialog", { name: /excluir ficha/i });
+  }
+
+  it("pede confirmação com o nome da ficha em vez de excluir direto", async () => {
+    renderWithProviders(<PlansScreen />);
+
+    const dialog = await openDeleteDialog(/hipertrofia abcd/i);
+
+    expect(within(dialog).getByText(/hipertrofia abcd/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/hipertrofia abcd/i).length).toBeGreaterThan(1);
+  });
+
+  it("cancelar fecha o diálogo e mantém a ficha na lista", async () => {
+    renderWithProviders(<PlansScreen />);
+
+    const dialog = await openDeleteDialog(/hipertrofia abcd/i);
+    fireEvent.click(within(dialog).getByRole("button", { name: /cancelar/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText(/hipertrofia abcd/i)).toBeInTheDocument();
+  });
+
+  it("exclui uma ficha (DELETE /plan-templates/:id) após confirmação", async () => {
+    renderWithProviders(<PlansScreen />);
+
+    const dialog = await openDeleteDialog(/hipertrofia abcd/i);
+    fireEvent.click(within(dialog).getByRole("button", { name: /^excluir$/i }));
+
     await waitFor(() => {
       expect(screen.queryByText(/hipertrofia abcd/i)).not.toBeInTheDocument();
     });
+  });
+
+  it("mostra erro e mantém a ficha quando o DELETE falha", async () => {
+    server.use(
+      http.delete(`${API_BASE}/plan-templates/:id`, () =>
+        HttpResponse.json({ message: "Ficha em uso por um aluno" }, { status: 409 }),
+      ),
+    );
+    renderWithProviders(<PlansScreen />);
+
+    const dialog = await openDeleteDialog(/hipertrofia abcd/i);
+    fireEvent.click(within(dialog).getByRole("button", { name: /^excluir$/i }));
+
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    expect(screen.getAllByText(/hipertrofia abcd/i).length).toBeGreaterThan(0);
   });
 
   it("atribui a ficha a um único aluno (POST /plan-templates/:id/assign)", async () => {

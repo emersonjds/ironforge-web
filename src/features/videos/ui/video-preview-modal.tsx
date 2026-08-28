@@ -25,7 +25,7 @@ export function VideoPreviewModal({ videoId, onClose }: VideoPreviewModalProps) 
           </div>
         ) : (
           <>
-            <h2 className="mb-4 text-title-sm font-semibold text-gray-800 dark:text-white/90">{data.title}</h2>
+            <h2 className="mb-4 pr-10 text-title-sm sm:pr-14 font-semibold text-gray-800 dark:text-white/90">{data.title}</h2>
             <VideoPlayer playback={data.playback} title={data.title} />
           </>
         )}

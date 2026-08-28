@@ -5,6 +5,12 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import type { Video } from "@/entities/video";
 
 const MENU_WIDTH = 208;
+const VIEWPORT_MARGIN = 8;
+
+function clampLeft(triggerRight: number): number {
+  const maxLeft = window.innerWidth - MENU_WIDTH - VIEWPORT_MARGIN;
+  return Math.max(VIEWPORT_MARGIN, Math.min(triggerRight - MENU_WIDTH, maxLeft));
+}
 
 interface RowMenuProps {
   video: Video;
@@ -24,7 +30,7 @@ export function RowMenu({ video, onEdit, onLink, onDelete, onPreview }: RowMenuP
   function openMenu() {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setPosition({ top: rect.bottom + 4, left: rect.right - MENU_WIDTH });
+    setPosition({ top: rect.bottom + 4, left: clampLeft(rect.right) });
     setIsOpen(true);
   }
 
@@ -35,7 +41,7 @@ export function RowMenu({ video, onEdit, onLink, onDelete, onPreview }: RowMenuP
     const menuRect = menuRef.current.getBoundingClientRect();
     if (menuRect.bottom > window.innerHeight) {
       const triggerRect = triggerRef.current.getBoundingClientRect();
-      setPosition({ top: triggerRect.top - menuRect.height - 4, left: triggerRect.right - MENU_WIDTH });
+      setPosition({ top: triggerRect.top - menuRect.height - 4, left: clampLeft(triggerRect.right) });
     }
   }, [isOpen]);
 
@@ -84,7 +90,7 @@ export function RowMenu({ video, onEdit, onLink, onDelete, onPreview }: RowMenuP
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={`Ações para ${video.title}`}
-        className="flex size-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+        className="flex size-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
       >
         <svg aria-hidden="true" className="size-4" fill="currentColor" viewBox="0 0 20 20">
           <circle cx="10" cy="4" r="1.5" />
@@ -100,7 +106,7 @@ export function RowMenu({ video, onEdit, onLink, onDelete, onPreview }: RowMenuP
             aria-label={`Ações para ${video.title}`}
             onKeyDown={handleKeyDown}
             style={{ top: position.top, left: position.left, width: MENU_WIDTH }}
-            className="fixed z-50 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
+            className="fixed z-999999 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
           >
             <button type="button" role="menuitem" onClick={() => run(onPreview)} className="flex w-full px-4 py-2 text-left text-theme-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800">
               Assistir

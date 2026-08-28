@@ -19,7 +19,16 @@ function duration(seconds: number | null): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-const COLS = ["", "Miniatura", "Título", "Executante", "Origem", "Status", "Ações"];
+const SECONDARY_CELL = "hidden sm:table-cell";
+const COLS: readonly { label: string; secondary?: boolean }[] = [
+  { label: "" },
+  { label: "Miniatura", secondary: true },
+  { label: "Título" },
+  { label: "Executante", secondary: true },
+  { label: "Origem", secondary: true },
+  { label: "Status" },
+  { label: "Ações" },
+];
 
 export interface VideosTableProps {
   items: Video[];
@@ -61,7 +70,11 @@ export function VideosTable({
         <thead>
           <tr className="border-b border-gray-200 dark:border-stroke-dark">
             {COLS.map((c, i) => (
-              <th key={c || i} scope="col" className="px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400">
+              <th
+                key={c.label || i}
+                scope="col"
+                className={`px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${c.secondary ? SECONDARY_CELL : ""}`}
+              >
                 {i === 0 ? (
                   <>
                     <input
@@ -73,10 +86,10 @@ export function VideosTable({
                       className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
                     />
                   </>
-                ) : c === "Ações" ? (
+                ) : c.label === "Ações" ? (
                   <span className="sr-only">Ações</span>
                 ) : (
-                  c
+                  c.label
                 )}
               </th>
             ))}
@@ -87,7 +100,7 @@ export function VideosTable({
             ? Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk-${i}`} className="h-16">
                   {COLS.map((c, j) => (
-                    <td key={c || j} className="px-4 py-4">
+                    <td key={c.label || j} className={`px-4 py-4 ${c.secondary ? SECONDARY_CELL : ""}`}>
                       <div className="h-4 w-20 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
                     </td>
                   ))}
@@ -107,7 +120,7 @@ export function VideosTable({
                       className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
                     />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
                     <div className="flex h-[54px] w-24 items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
                       {video.thumbnailUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -130,16 +143,19 @@ export function VideosTable({
                         Catálogo
                       </span>
                     )}
+                    <p className="mt-0.5 text-theme-xs text-gray-500 sm:hidden dark:text-gray-400">
+                      {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
+                    </p>
                     {video.status === "error" && (
                       <p className="mt-1 flex items-center gap-1 text-theme-xs text-error-600 dark:text-error-400">
                         <span aria-hidden>(!)</span> {video.errorReason ?? "Falha no envio."}
                       </p>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
                     <PerformerChip value={video.performerGender} variant="compact" />
                   </td>
-                  <td className="px-4 py-3 text-theme-sm text-gray-600 dark:text-gray-300">
+                  <td className={`px-4 py-3 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
                     {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
                   </td>
                   <td className="px-4 py-3">

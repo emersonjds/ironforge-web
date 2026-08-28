@@ -49,7 +49,7 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
             onClick={() => onEdit(measurement)}
             aria-label={`Editar medida de ${formatDate(measurement.measuredAt)}`}
             title="Editar medida"
-            className="text-theme-xs font-medium text-brand-500 hover:text-brand-600"
+            className="inline-flex min-h-11 items-center rounded-lg px-2 text-theme-xs font-medium text-brand-500 hover:text-brand-600"
           >
             Editar
           </button>
@@ -58,7 +58,7 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
             onClick={() => onDelete(measurement)}
             aria-label={`Apagar medida de ${formatDate(measurement.measuredAt)}`}
             title="Apagar medida"
-            className="text-theme-xs font-medium text-error-500 hover:text-error-600"
+            className="inline-flex min-h-11 items-center rounded-lg px-2 text-theme-xs font-medium text-error-500 hover:text-error-600"
           >
             Apagar
           </button>

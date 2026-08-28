@@ -5,12 +5,11 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 interface PlanCardMenuProps {
   templateName: string;
   onDelete: () => void;
-  disabled?: boolean;
 }
 
 // ponytail: sem portal — cards não vivem num container com overflow clip
 // (diferente da tabela de vídeos), então posicionamento absoluto simples basta.
-export function PlanCardMenu({ templateName, onDelete, disabled }: PlanCardMenuProps) {
+export function PlanCardMenu({ templateName, onDelete }: PlanCardMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -44,11 +43,10 @@ export function PlanCardMenu({ templateName, onDelete, disabled }: PlanCardMenuP
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={`Mais ações para ${templateName}`}
-        className="flex size-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+        className="flex size-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
       >
         <svg aria-hidden="true" className="size-4" fill="currentColor" viewBox="0 0 20 20">
           <circle cx="10" cy="4" r="1.5" />

@@ -112,7 +112,7 @@ function makeExercise(exerciseId: string): ExerciseFormValue {
 }
 
 const inputBase =
-  "rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 aria-invalid:border-error-400";
+  "rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 aria-invalid:border-error-400";
 const labelBase = "mb-1 block text-theme-xs font-medium text-gray-700 dark:text-gray-300";
 const errorText = "mt-1 text-theme-xs text-error-500";
 
@@ -155,7 +155,7 @@ function DayKebabMenu({ onDuplicate, onRemove }: { onDuplicate: () => void; onRe
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex size-8 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.06] dark:hover:text-gray-300"
+        className="flex size-11 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.06] dark:hover:text-gray-300"
       >
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
           <circle cx="8" cy="3" r="1.25" />
@@ -312,17 +312,20 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
           />
         </div>
 
-        <div className="flex justify-end">
+        <div className="col-span-2 flex justify-end sm:col-span-1">
           <button
             type="button"
             onClick={onRemove}
             aria-label="Remover exercício"
-            className="flex size-9 items-center justify-center rounded-md text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500 sm:size-11 sm:px-0"
           >
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="2" y1="2" x2="12" y2="12" />
               <line x1="12" y1="2" x2="2" y2="12" />
             </svg>
+            <span aria-hidden="true" className="text-theme-xs font-medium sm:hidden">
+              Remover exercício
+            </span>
           </button>
         </div>
       </div>
@@ -633,7 +636,7 @@ export function PlanBuilder() {
   return (
     <FormProvider {...form}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <header className="sticky top-0 z-10 -mx-4 border-b border-gray-100 bg-white/95 px-4 py-4 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95 md:-mx-6 md:px-6">
+        <header className="sticky top-0 z-10 -mx-4 border-b border-gray-100 bg-white/95 px-4 py-4 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95 sm:-mx-6 sm:px-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-3">
               <div className="max-w-sm">

@@ -60,7 +60,10 @@ export default function DatePicker({
     // O usuário lê e digita d/m/Y; o valor que sai daqui é sempre ISO, que é o
     // que os formulários e a API esperam.
     const instance = flatpickr(inputRef.current, {
-      static: true,
+      // Sem `static`, o calendário flutua sobre o modal em vez de ser recortado
+      // pelo corpo rolável dele. `disableMobile` evita que o flatpickr troque a si
+      // mesmo pelo seletor nativo e deixe dois campos na tela no celular.
+      disableMobile: true,
       monthSelectorType: "static",
       locale: Portuguese,
       dateFormat: "d/m/Y",
@@ -107,7 +110,7 @@ export default function DatePicker({
           required={required}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/20 dark:border-gray-700 dark:focus:border-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-base shadow-theme-xs sm:text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/20 dark:border-gray-700 dark:focus:border-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
         />
 
         <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
