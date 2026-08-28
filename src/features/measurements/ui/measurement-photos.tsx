@@ -111,10 +111,14 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
               )}
             </div>
 
-            <label className="text-theme-xs font-medium text-gray-600 dark:text-gray-300">
+            <label
+              htmlFor={`photo-${measurementId}-${angle}`}
+              className="text-theme-xs font-medium text-gray-600 dark:text-gray-300"
+            >
               {ANGLE_LABEL[angle]}
             </label>
             <input
+              id={`photo-${measurementId}-${angle}`}
               ref={(el) => {
                 inputRefs.current[angle] = el;
               }}
