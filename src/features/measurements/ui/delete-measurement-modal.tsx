@@ -25,9 +25,19 @@ export function DeleteMeasurementModal({ athleteId, measurement, onClose }: Dele
   }
 
   return (
-    <Modal isOpen={measurement !== null} onClose={handleClose} className="max-w-md mx-4">
+    <Modal
+      isOpen={measurement !== null}
+      onClose={handleClose}
+      ariaLabelledBy="delete-measurement-title"
+      className="max-w-md mx-4"
+    >
       <div className="p-6 sm:p-8">
-        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Apagar medida</h2>
+        <h2
+          id="delete-measurement-title"
+          className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+        >
+          Apagar medida
+        </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Apagar a medida de{" "}
           <span className="font-semibold text-gray-800 dark:text-white/90">

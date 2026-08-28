@@ -89,9 +89,17 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={resetAndClose} className="max-w-lg mx-4">
+    <Modal
+      isOpen={isOpen}
+      onClose={resetAndClose}
+      ariaLabelledBy="measurement-form-title"
+      className="max-w-lg mx-4"
+    >
       <div className="max-h-[85vh] overflow-y-auto p-6 sm:p-8">
-        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+        <h2
+          id="measurement-form-title"
+          className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+        >
           {editing ? "Editar medida" : "Nova medida"}
         </h2>
 
