@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
+import { API_BASE } from "@/shared/lib/api/client";
+import { MeasurementsCard } from "@/features/measurements";
+import { clearMeasurements, resetMeasurements } from "@/shared/lib/msw/measurement-handlers";
+
+const ATHLETE = "ath_1";
+
+afterEach(() => {
+  resetMeasurements();
+});
+
+function renderCard(athleteId = ATHLETE) {
+  return renderWithProviders(<MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />);
+}
+
+describe("medidas do aluno", () => {
+  it("lista o histórico com a evolução em relação à medida anterior", async () => {
+    renderCard();
+
+    expect(await screen.findByText(/83,2 kg|83.2 kg/)).toBeInTheDocument();
+    expect(screen.getByText(/82 kg/)).toBeInTheDocument();
+    // 83,2 menos 82: a variação é o que o personal olha primeiro.
+    expect(screen.getByText(/\+1,2|\+1\.2/)).toBeInTheDocument();
+  });
+
+  it("mostra um traço no campo que o personal não preencheu", async () => {
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+
+    // hipCm e calfCm vêm null do servidor e não podem virar "0" nem "null".
+    expect(screen.queryByText(/null/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("convida a registrar a primeira quando o aluno não tem nenhuma", async () => {
+    clearMeasurements();
+    renderCard();
+
+    expect(await screen.findByText(/nenhuma medida registrada/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /registrar a primeira medida/i })).toBeInTheDocument();
+  });
+
+  it("registra uma medida omitindo os campos deixados em branco", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post(`${API_BASE}/athletes/:id/measurements`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+
+        return HttpResponse.json({ ...body, id: "m9", athleteId: ATHLETE }, { status: 201 });
+      }),
+    );
+
+    renderCard();
+    fireEvent.click(await screen.findByRole("button", { name: /nova medida/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/data/i), { target: { value: "2026-08-25" } });
+    fireEvent.change(within(dialog).getByLabelText(/peso/i), { target: { value: "84" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    // O schema de entrada recusa null e trata 0 como valor real, então campo
+    // vazio precisa sair do payload em vez de virar zero.
+    expect(bodies[0]).not.toHaveProperty("hipCm");
+    expect(bodies[0]).not.toHaveProperty("bodyFatPercent");
+    expect(bodies[0]!.weightKg).toBe(84);
+  });
+
+  it("apaga uma medida só depois da confirmação", async () => {
+    const deletes: string[] = [];
+    server.use(
+      http.delete(`${API_BASE}/measurements/:id`, ({ params }) => {
+        deletes.push(String(params.id));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    renderCard();
+    fireEvent.click((await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!);
+
+    expect(deletes).toHaveLength(0);
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /apagar|confirmar|excluir/i }));
+
+    await waitFor(() => expect(deletes).toEqual(["m2"]));
+  });
+
+  it("não quebra quando o aluno é de outro personal e a API responde 404", async () => {
+    renderCard("ath_outsider");
+
+    expect(await screen.findByText(/medidas indisponíveis/i)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("busca as fotos só quando o personal abre a medida", async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${API_BASE}/measurements/:id/photos`, () => {
+        calls += 1;
+
+        return HttpResponse.json([]);
+      }),
+    );
+
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+
+    // A URL assinada vale 5 minutos: pedir as fotos de um histórico inteiro que
+    // ninguém vai abrir gasta requisição e espalha link de foto de corpo à toa.
+    expect(calls).toBe(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+    await waitFor(() => expect(calls).toBe(1));
+  });
+
+  it("mostra a foto pronta e trata a pendente como processando", async () => {
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+    fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+    expect(await screen.findByAltText(/frente/i)).toBeInTheDocument();
+    expect(screen.getByText(/processando/i)).toBeInTheDocument();
+  });
+
+  it("recusa arquivo maior que o limite antes de falar com a API", async () => {
+    let uploads = 0;
+    server.use(
+      http.post(`${API_BASE}/measurements/:id/photos/uploads`, () => {
+        uploads += 1;
+
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+    fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+    const input = await screen.findByLabelText(/enviar foto — lateral/i);
+    const tooBig = new File(["x"], "grande.jpg", { type: "image/jpeg" });
+    Object.defineProperty(tooBig, "size", { value: 16 * 1024 * 1024 });
+    fireEvent.change(input, { target: { files: [tooBig] } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/15\s?MB|muito grande|tamanho/i);
+    expect(uploads).toBe(0);
+  });
+
+  it("recusa arquivo que não é imagem aceita", async () => {
+    let uploads = 0;
+    server.use(
+      http.post(`${API_BASE}/measurements/:id/photos/uploads`, () => {
+        uploads += 1;
+
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+    fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+    const input = await screen.findByLabelText(/enviar foto — lateral/i);
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "treino.pdf", { type: "application/pdf" })] },
+    });
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(uploads).toBe(0);
+  });
+});
