@@ -286,10 +286,31 @@ export function VideoLibrary() {
             </>
           ) : visibleItems.length === 0 ? (
             <Card role="status" aria-live="polite" className="p-10 text-center">
-              <p className="text-theme-sm text-gray-600 dark:text-gray-300">Nenhum vídeo corresponde aos filtros.</p>
-              <button type="button" onClick={clearFilters} className="btn-outline mt-3 px-4 py-2 text-theme-sm">
-                Limpar filtros
-              </button>
+              {hasAnyFilter ? (
+                <>
+                  <p className="text-theme-sm text-gray-600 dark:text-gray-300">Nenhum vídeo corresponde aos filtros.</p>
+                  <button type="button" onClick={clearFilters} className="btn-outline mt-3 px-4 py-2 text-theme-sm">
+                    Limpar filtros
+                  </button>
+                </>
+              ) : tab === "mine" ? (
+                <>
+                  <p className="text-theme-sm text-gray-600 dark:text-gray-300">
+                    Você ainda não adicionou nenhum vídeo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddOpen(true)}
+                    className="btn-primary mt-3 px-4 py-2 text-theme-sm"
+                  >
+                    + Adicionar vídeo
+                  </button>
+                </>
+              ) : (
+                <p className="text-theme-sm text-gray-600 dark:text-gray-300">
+                  O catálogo IronForge ainda não tem vídeos.
+                </p>
+              )}
             </Card>
           ) : tab === "mine" ? (
             <VideosTable
