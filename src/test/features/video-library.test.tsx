@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithProviders } from "../test-utils";
+import { http, HttpResponse } from "msw";
+import { renderWithProviders, renderWithToasts } from "../test-utils";
+import { server } from "../msw/server";
 import { VideoLibrary, useUploadQueueStore } from "@/features/videos";
 import { UploadTray } from "@/widgets/upload-tray";
+import { API_BASE } from "@/shared/lib/api/client";
 import { resetVideos, setStorageAvailable } from "@/shared/lib/msw/video-handlers";
 import { saveSession } from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
@@ -14,6 +17,25 @@ function renderLibrary() {
       <UploadTray />
     </>,
   );
+}
+
+function renderLibraryWithToasts() {
+  return renderWithToasts(
+    <>
+      <VideoLibrary />
+      <UploadTray />
+    </>,
+  );
+}
+
+function openRowMenu(videoTitle: string) {
+  const row = screen.getByText(videoTitle).closest("tr") as HTMLElement;
+  fireEvent.click(within(row).getByRole("button", { name: `Ações para ${videoTitle}` }));
+}
+
+async function findDialogByHeading(headingName: string) {
+  const heading = await screen.findByRole("heading", { name: headingName });
+  return heading.closest('[role="dialog"]') as HTMLElement;
 }
 
 async function selectExerciseOption(name: string) {
@@ -151,5 +173,209 @@ describe("VideoLibrary (integração MSW)", () => {
     expect(await screen.findByText(/substitui «Agachamento livre — técnica» como principal/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Vincular" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Vincular a exercício" })).not.toBeInTheDocument());
+  });
+
+  describe("feedback de operação (toasts + erro inline)", () => {
+    it("criar vídeo do YouTube mostra toast de sucesso", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByRole("button", { name: /adicionar vídeo/i }));
+      const urlInput = await screen.findByPlaceholderText("Cole o link aqui");
+      fireEvent.change(urlInput, { target: { value: "https://www.youtube.com/watch?v=abc12345678" } });
+      await screen.findByAltText("Miniatura do vídeo do YouTube");
+
+      const titleInput = await screen.findByLabelText("Título *");
+      fireEvent.change(titleInput, { target: { value: "Supino inclinado — pegada fechada" } });
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await screen.findByText("Supino inclinado — pegada fechada");
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("Vídeo adicionado.")).toBeInTheDocument();
+    });
+
+    it("criar vídeo com falha mostra erro inline, sem interpolar a resposta da API", async () => {
+      server.use(http.post(`${API_BASE}/videos/youtube`, () => HttpResponse.json({ error: { code: "BOOM", message: "Detalhe interno de infraestrutura", details: {} } }, { status: 500 })));
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByRole("button", { name: /adicionar vídeo/i }));
+      const urlInput = await screen.findByPlaceholderText("Cole o link aqui");
+      fireEvent.change(urlInput, { target: { value: "https://www.youtube.com/watch?v=abc12345678" } });
+      await screen.findByAltText("Miniatura do vídeo do YouTube");
+      const titleInput = await screen.findByLabelText("Título *");
+      fireEvent.change(titleInput, { target: { value: "Supino inclinado — pegada fechada" } });
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      const dialog = await findDialogByHeading("Adicionar vídeo");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível salvar o vídeo. Tente novamente.");
+      expect(screen.queryByText(/Detalhe interno de infraestrutura/i)).not.toBeInTheDocument();
+    });
+
+    it("editar vídeo mostra toast de sucesso", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Editar" }));
+
+      const titleInput = await screen.findByLabelText("Título");
+      fireEvent.change(titleInput, { target: { value: "Agachamento livre — atualizado" } });
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await screen.findByText("Agachamento livre — atualizado");
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("Vídeo atualizado.")).toBeInTheDocument();
+    });
+
+    it("editar vídeo com falha mantém o modal aberto com erro inline", async () => {
+      server.use(http.patch(`${API_BASE}/videos/:id`, () => HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 })));
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Editar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      const dialog = await findDialogByHeading("Editar vídeo");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível salvar. Tente novamente.");
+    });
+
+    it("excluir vídeo mostra toast de sucesso", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Excluir" }));
+      fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+
+      await waitFor(() => expect(screen.queryByText("Agachamento livre — técnica")).not.toBeInTheDocument());
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("Vídeo excluído.")).toBeInTheDocument();
+    });
+
+    it("excluir vídeo com falha mantém o modal aberto com erro inline", async () => {
+      server.use(http.delete(`${API_BASE}/videos/:id`, () => HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 })));
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Excluir" }));
+      fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+
+      const dialog = await findDialogByHeading("Excluir vídeo");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível excluir. Tente novamente.");
+    });
+
+    it("vincular vídeo a exercício mostra toast de sucesso", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Vincular a exercício" }));
+      await selectExerciseOption("Remada curvada");
+      fireEvent.click(screen.getByRole("button", { name: "Vincular" }));
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Vincular a exercício" })).not.toBeInTheDocument());
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("Vídeo vinculado.")).toBeInTheDocument();
+    });
+
+    it("vincular vídeo com falha mantém o modal aberto com erro inline", async () => {
+      server.use(http.post(`${API_BASE}/exercises/:id/demos`, () => HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 })));
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      openRowMenu("Agachamento livre — técnica");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Vincular a exercício" }));
+      await selectExerciseOption("Remada curvada");
+      fireEvent.click(screen.getByRole("button", { name: "Vincular" }));
+
+      const dialog = await findDialogByHeading("Vincular a exercício");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Não foi possível vincular. Tente novamente.");
+    });
+
+    it("vincular em massa com sucesso total mostra toast e fecha a modal", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByLabelText("Selecionar Agachamento livre — técnica"));
+      fireEvent.click(screen.getByLabelText("Selecionar Supino reto — pegada"));
+      fireEvent.click(screen.getByRole("button", { name: "Vincular a exercício" }));
+
+      await selectExerciseOption("Remada curvada");
+      fireEvent.click(screen.getByRole("button", { name: /vincular 2/i }));
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Vincular a exercício" })).not.toBeInTheDocument());
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("2 vídeos vinculados.")).toBeInTheDocument();
+    });
+
+    it("vincular em massa com um único vídeo usa mensagem no singular", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByLabelText("Selecionar Agachamento livre — técnica"));
+      fireEvent.click(screen.getByRole("button", { name: "Vincular a exercício" }));
+
+      await selectExerciseOption("Remada curvada");
+      fireEvent.click(screen.getByRole("button", { name: /vincular 1/i }));
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Vincular a exercício" })).not.toBeInTheDocument());
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("Vídeo vinculado.")).toBeInTheDocument();
+    });
+
+    it("resultado parcial no vínculo em massa não anuncia sucesso total", async () => {
+      let call = 0;
+      server.use(
+        http.post(`${API_BASE}/exercises/:id/demos`, async ({ request, params }) => {
+          call += 1;
+          if (call === 2) return HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 });
+          const body = (await request.json()) as { videoId: string; isPrimary?: boolean; coachNote?: string | null };
+          return HttpResponse.json(
+            { exerciseId: String(params.id), videoId: body.videoId, isPrimary: false, coachNote: body.coachNote ?? null },
+            { status: 201 },
+          );
+        }),
+      );
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByLabelText("Selecionar Agachamento livre — técnica"));
+      fireEvent.click(screen.getByLabelText("Selecionar Supino reto — pegada"));
+      fireEvent.click(screen.getByRole("button", { name: "Vincular a exercício" }));
+
+      await selectExerciseOption("Remada curvada");
+      fireEvent.click(screen.getByRole("button", { name: /vincular 2/i }));
+
+      const heading = await screen.findByRole("heading", { name: "Vincular a exercício" });
+      const dialog = heading.closest('[role="dialog"]') as HTMLElement;
+      expect(await within(dialog).findByText("1 de 2 não puderam ser vinculados. Tente novamente.")).toBeInTheDocument();
+
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).getByText("1 de 2 vídeos vinculados.")).toBeInTheDocument();
+      expect(within(toastRegion).queryByText(/^2 vídeos vinculados\.$/)).not.toBeInTheDocument();
+    });
+
+    it("upload de arquivo não gera toast duplicado — feedback fica só na bandeja de envios", async () => {
+      renderLibraryWithToasts();
+      await screen.findByText("Agachamento livre — técnica");
+
+      fireEvent.click(screen.getByRole("button", { name: /adicionar vídeo/i }));
+      const fileInput = await screen.findByLabelText("Escolher arquivo de vídeo");
+      const file = new File(["conteudo-fake-de-video"], "remada-lateral.mp4", { type: "video/mp4" });
+      fireEvent.change(fileInput, { target: { files: [file] } });
+
+      expect((await screen.findAllByText(/remada-lateral\.mp4/)).length).toBeGreaterThan(0);
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Adicionar vídeo" })).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText("Remada lateral")).toBeInTheDocument(), { timeout: 5000 });
+
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(within(toastRegion).queryByText(/vídeo/i)).not.toBeInTheDocument();
+    });
+
   });
 });
