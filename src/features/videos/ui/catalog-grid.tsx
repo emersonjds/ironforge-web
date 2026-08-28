@@ -26,7 +26,7 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((video) => (
-        <Card key={video.id} as="article" className="overflow-hidden">
+        <Card key={video.id} as="article" className="flex h-full flex-col overflow-hidden">
           <button type="button" onClick={() => onPreview(video)} className="block w-full">
             <div className="flex aspect-video items-center justify-center bg-gray-100 dark:bg-gray-700">
               {video.thumbnailUrl ? (
@@ -37,9 +37,9 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
               )}
             </div>
           </button>
-          <div className="p-4">
-            <h3 className="text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
-            <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="flex flex-1 flex-col p-4">
+            <h3 className="line-clamp-2 text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
               <PerformerChip value={video.performerGender} />
               <button type="button" onClick={() => onUse(video)} className="btn-outline px-3 py-1.5 text-theme-xs">
                 Usar
