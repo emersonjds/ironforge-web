@@ -153,7 +153,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-999999 flex items-center justify-center p-4 sm:p-6">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/40" />
 
       <div
@@ -225,7 +225,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   value={goal}
                   onChange={(e) => setGoal(e.target.value as Goal)}
                   disabled={isPending}
-                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 >
                   {Object.entries(GOAL_LABEL).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -244,7 +244,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   value={experienceLevel}
                   onChange={(e) => setExperienceLevel(e.target.value as Experience)}
                   disabled={isPending}
-                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 >
                   {Object.entries(LEVEL_LABEL).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -263,7 +263,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   value={unitSystem}
                   onChange={(e) => setUnitSystem(e.target.value as UnitSystem)}
                   disabled={isPending}
-                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 >
                   <option value="kg">Quilos (kg)</option>
                   <option value="lb">Libras (lb)</option>
@@ -283,7 +283,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   value={bodyweight}
                   onChange={(e) => setBodyweight(e.target.value)}
                   disabled={isPending}
-                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 />
               </div>
 
@@ -298,7 +298,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                   onChange={(e) => setRestrictions(e.target.value)}
                   placeholder="ex.: lesão no ombro, hérnia de disco"
                   disabled={isPending}
-                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 placeholder:text-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm placeholder:text-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 />
               </div>
 

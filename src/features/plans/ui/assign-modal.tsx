@@ -80,7 +80,7 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+      className="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4"
       onClick={handleBackdropClick}
     >
       <div
@@ -89,6 +89,7 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
         aria-modal="true"
         aria-labelledby={headingId}
         className="flex w-full max-w-md flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900"
+        style={{ maxHeight: "90dvh" }}
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-800">
           <div>
@@ -114,7 +115,7 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
 
         {mutation.isSuccess ? (
           <>
-            <div className="px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-6 py-5">
               <div
                 role="status"
                 aria-live="polite"
@@ -141,8 +142,8 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
             </div>
           </>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <div className="space-y-5 px-6 py-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div>
                 <label htmlFor="assign-athlete" className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
                   Aluno

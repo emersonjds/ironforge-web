@@ -35,7 +35,7 @@ function ItemRow({ item, onCancel, onRetry }: { item: QueueItem; onCancel: () =>
             type="button"
             onClick={onCancel}
             aria-label={`Cancelar envio de ${item.fileName}`}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
+            className="relative flex size-6 shrink-0 items-center justify-center rounded-full text-gray-400 after:absolute after:-inset-2.5 after:content-[''] hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
           >
             ✕
           </button>
@@ -136,7 +136,7 @@ export function UploadTray() {
   return (
     <aside
       aria-label="Envios em andamento"
-      className="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] scroll-mb-24 rounded-xl border border-gray-200 bg-white shadow-theme-lg dark:border-stroke-dark dark:bg-gray-900 dark:shadow-modal-dark"
+      className="fixed bottom-4 right-4 z-9 w-80 max-w-[calc(100vw-2rem)] scroll-mb-24 rounded-xl border border-gray-200 bg-white shadow-theme-lg dark:border-stroke-dark dark:bg-gray-900 dark:shadow-modal-dark"
     >
       <div className="flex items-center justify-between px-4 py-3">
         <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
@@ -148,7 +148,7 @@ export function UploadTray() {
           type="button"
           onClick={() => setCollapsed((v) => !v)}
           aria-label={collapsed ? "Expandir bandeja de envios" : "Recolher bandeja de envios"}
-          className="flex size-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+          className="relative flex size-6 items-center justify-center rounded-full text-gray-400 after:absolute after:-inset-2.5 after:content-[''] hover:bg-gray-100 dark:hover:bg-gray-800"
         >
           {collapsed ? "⌃" : "⌄"}
         </button>
