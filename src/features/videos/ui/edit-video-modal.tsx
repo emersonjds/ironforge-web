@@ -3,6 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { PerformerGender, Video } from "@/entities/video";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useUpdateVideo } from "../api/use-update-video";
 import { PerformerField } from "./performer-field";
 
@@ -16,6 +18,7 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
   const [title, setTitle] = useState("");
   const [performerGender, setPerformerGender] = useState<PerformerGender>("all");
   const [verified, setVerified] = useState(false);
+  const toast = useToast();
   const mutation = useUpdateVideo();
 
   useEffect(() => {
@@ -29,10 +32,17 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video?.id]);
 
-  async function handleSave() {
+  function handleSave() {
     if (!video) return;
-    await mutation.mutateAsync({ id: video.id, input: { title, performerGender, verified } });
-    onClose();
+    mutation.mutate(
+      { id: video.id, input: { title, performerGender, verified } },
+      {
+        onSuccess: () => {
+          toast.success("Vídeo atualizado.");
+          onClose();
+        },
+      },
+    );
   }
 
   return (
@@ -67,13 +77,9 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
           Marcar como verificado (checklist técnico ok)
         </label>
 
-        {mutation.isError && (
-          <p role="alert" className="mb-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível salvar. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
 
-        <div className="flex items-center justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-3">
           <button type="button" onClick={onClose} className="btn-outline px-4 py-2.5 text-theme-sm">
             Cancelar
           </button>
