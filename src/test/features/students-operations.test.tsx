@@ -9,28 +9,34 @@ afterEach(() => {
 });
 
 describe("Students row operations (integração MSW)", () => {
-  it("abre o drawer ao clicar no nome do aluno", async () => {
+  it("abre o modal ao clicar no nome do aluno", async () => {
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
 
-    const dialog = screen.getByRole("dialog", { name: /perfil do aluno/i });
-    expect(dialog).toBeInTheDocument();
-    expect(dialog.className).toContain("translate-x-0");
+    expect(screen.getByRole("dialog", { name: /perfil do aluno/i })).toBeVisible();
   });
 
-  it("fecha o drawer com o botão fechar", async () => {
+  it("abre o modal pelo lápis da coluna de ações", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /ver e editar ana personal/i }));
+
+    expect(screen.getByRole("dialog", { name: /perfil do aluno/i })).toBeVisible();
+  });
+
+  it("fecha o modal com o botão fechar", async () => {
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("translate-x-0");
+    expect(screen.getByRole("dialog")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: /fechar painel/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^fechar$/i }));
 
-    expect(dialog.className).toContain("translate-x-full");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("edita o objetivo de um aluno via PATCH e a tabela reflete a mudança", async () => {
@@ -46,7 +52,7 @@ describe("Students row operations (integração MSW)", () => {
 
     await screen.findByText(/alterações salvas/i);
 
-    fireEvent.click(screen.getByRole("button", { name: /fechar painel/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^fechar$/i }));
 
     await waitFor(() => {
       const row = screen.getByText("Ana Personal").closest("tr");
