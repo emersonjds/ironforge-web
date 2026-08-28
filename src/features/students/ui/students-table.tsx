@@ -85,13 +85,13 @@ function RemoveIcon() {
 // ── StudentsTable ────────────────────────────────────────────────────────────
 
 const SECONDARY_CELL = "hidden sm:table-cell";
-const COLS: readonly { label: string; secondary?: boolean }[] = [
+const COLS: readonly { label: string; secondary?: boolean; trailing?: boolean }[] = [
   { label: "Aluno" },
   { label: "Objetivo", secondary: true },
   { label: "Nível", secondary: true },
   { label: "Peso", secondary: true },
   { label: "Início", secondary: true },
-  { label: "Ações" },
+  { label: "Ações", trailing: true },
 ];
 
 export interface StudentsTableProps {
@@ -115,7 +115,7 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
               <th
                 key={c.label}
                 scope="col"
-                className={`px-5 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${c.secondary ? SECONDARY_CELL : ""}`}
+                className={`px-5 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${c.secondary ? SECONDARY_CELL : ""} ${c.trailing ? "text-right" : ""}`}
               >
                 {c.label}
               </th>
