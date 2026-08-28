@@ -400,7 +400,6 @@
   .flatpickr-calendar.static {
     left: auto !important;
     right: 0 !important;
-    margin-right: -30px;
   }
 }
 
