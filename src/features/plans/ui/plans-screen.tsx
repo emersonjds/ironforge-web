@@ -7,6 +7,7 @@ import { deletePlanTemplate, getPlanTemplates } from "@/shared/lib/api/plans";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { BulkAssignModal } from "./bulk-assign-modal";
 import { AssignModal } from "./assign-modal";
+import { PlanCardMenu } from "./plan-card-menu";
 
 interface AssignTarget {
   templateId: string;
@@ -83,8 +84,15 @@ export function PlansScreen() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((t) => (
-            <article key={t.id} className="flex flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-stroke-dark dark:bg-gray-800">
-              <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t.name}</h2>
+            <article key={t.id} className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-stroke-dark dark:bg-gray-800">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t.name}</h2>
+                <PlanCardMenu
+                  templateName={t.name}
+                  onDelete={() => handleDelete(t.id, t.name)}
+                  disabled={deleteMutation.isPending}
+                />
+              </div>
               <dl className="mt-3 flex flex-wrap gap-2 text-theme-xs">
                 <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">{GOAL_LABEL[t.targetGoal]}</span>
                 <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{LEVEL_LABEL[t.targetLevel]}</span>
@@ -94,34 +102,26 @@ export function PlansScreen() {
                 </span>
               </dl>
 
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link href={`/plans/builder?id=${t.id}`} className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-center text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-stroke-dark dark:text-brand-accent dark:hover:bg-white/[0.04]">
-                  Editar
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(t.id, t.name)}
-                  disabled={deleteMutation.isPending}
-                  className="rounded-lg border border-error-200 px-3 py-2 text-theme-sm font-medium text-error-600 hover:bg-error-50 disabled:opacity-50 dark:border-error-500/30 dark:text-error-400 dark:hover:bg-error-500/10"
-                >
-                  Excluir
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAssignTarget({ templateId: t.id, templateName: t.name })}
-                  className="flex-1 rounded-lg border border-brand-200 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-accent dark:hover:bg-brand-500/10"
-                >
-                  Atribuir a um aluno
-                </button>
+              <div className="mt-auto space-y-2 pt-5">
                 <button
                   type="button"
                   onClick={() => setBulkTarget({ templateId: t.id, templateName: t.name })}
-                  className="flex-1 rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
+                  className="w-full rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
                 >
                   Enviar p/ turma
                 </button>
+                <div className="flex gap-2">
+                  <Link href={`/plans/builder?id=${t.id}`} className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-center text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-stroke-dark dark:text-brand-accent dark:hover:bg-white/[0.04]">
+                    Editar
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setAssignTarget({ templateId: t.id, templateName: t.name })}
+                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-stroke-dark dark:text-brand-accent dark:hover:bg-white/[0.04]"
+                  >
+                    Atribuir a um aluno
+                  </button>
+                </div>
               </div>
             </article>
           ))}
