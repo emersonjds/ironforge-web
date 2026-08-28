@@ -7,6 +7,9 @@ import { z } from "zod";
 import { useAthletes } from "@/entities/athlete";
 import DatePicker from "@/components/form/date-picker";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
+import { ApiError } from "@/shared/lib/api/client";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useAssign } from "../api/use-assign";
 
 function todayIso(): string {
@@ -34,6 +37,7 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
   const { data, isLoading: athletesLoading } = useAthletes("active");
   const activeAthletes = data ?? [];
 
+  const toast = useToast();
   const mutation = useAssign(templateId);
 
   const {
@@ -70,12 +74,22 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
   }
 
   const onSubmit = (values: FormValues) => {
-    mutation.mutate({
-      athleteId: values.athleteId,
-      startDate: values.startDate,
-      coachNotes: values.coachNotes?.trim() || undefined,
-    });
+    mutation.mutate(
+      {
+        athleteId: values.athleteId,
+        startDate: values.startDate,
+        coachNotes: values.coachNotes?.trim() || undefined,
+      },
+      {
+        onSuccess: (assignment) => {
+          const athlete = activeAthletes.find((a) => a.id === assignment.athleteId);
+          toast.success(athlete ? `Treino atribuído a ${athlete.displayName}.` : "Treino atribuído.");
+        },
+      },
+    );
   };
+
+  const isConflict = mutation.error instanceof ApiError && mutation.error.status === 422;
 
   const assignedAthlete = mutation.isSuccess
     ? activeAthletes.find((a) => a.id === mutation.data.athleteId)
@@ -205,9 +219,11 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
               </div>
 
               {mutation.isError && (
-                <p role="alert" className="text-theme-sm text-error-600 dark:text-error-400">
-                  {mutation.error?.message ?? "Não foi possível atribuir o treino."}
-                </p>
+                <InlineError>
+                  {isConflict
+                    ? "Este aluno já possui um plano ativo."
+                    : "Não foi possível atribuir. Tente novamente."}
+                </InlineError>
               )}
             </div>
 

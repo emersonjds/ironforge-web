@@ -6,6 +6,9 @@ import type { Athlete } from "@/entities/athlete";
 import { GOAL_LABEL } from "@/entities/plan";
 import DatePicker from "@/components/form/date-picker";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
+import { ApiError } from "@/shared/lib/api/client";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useBulkAssign } from "../api/use-bulk-assign";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -88,6 +91,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
     a.displayName.toLowerCase().includes(search.toLowerCase()),
   );
 
+  const toast = useToast();
   const mutation = useBulkAssign(templateId);
 
   // Focus trap: focus the dialog on mount, return on close
@@ -145,13 +149,27 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
 
   // ── step 2 → 3 ──
   function handleConfirm() {
-    mutation.mutate({
-      athleteIds: Array.from(selectedIds),
-      startDate,
-      coachNotes: coachNotes.trim() || undefined,
-    });
+    const athleteIds = Array.from(selectedIds);
+    mutation.mutate(
+      { athleteIds, startDate, coachNotes: coachNotes.trim() || undefined },
+      {
+        onSuccess: (data) => {
+          const succeeded = data.items.length;
+          if (succeeded === athleteIds.length) {
+            toast.success(
+              succeeded > 1 ? `${succeeded} alunos receberam a ficha.` : "Aluno recebeu a ficha.",
+            );
+          } else {
+            toast.warning(`${succeeded} de ${athleteIds.length} alunos receberam a ficha.`);
+          }
+        },
+      },
+    );
     setStep(3);
   }
+
+  const isConflict = mutation.error instanceof ApiError && mutation.error.status === 422;
+  const requestedCount = mutation.variables?.athleteIds.length ?? 0;
 
   // ── backdrop click ──
   function handleBackdropClick(e: React.MouseEvent<HTMLDivElement>) {
@@ -376,23 +394,15 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
               )}
 
               {mutation.isError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-error-200 bg-error-50 p-5 dark:border-error-500/30 dark:bg-error-500/10"
-                >
-                  <p className="text-theme-sm font-medium text-error-600 dark:text-error-400">
-                    Ocorreu um erro ao processar a atribuição.
-                  </p>
-                  <p className="mt-1 text-theme-xs text-error-500">
-                    {mutation.error?.message ?? "Tente novamente."}
-                  </p>
-                </div>
+                <InlineError>
+                  {isConflict
+                    ? "Alguns alunos já possuem plano ativo."
+                    : "Não foi possível atribuir. Tente novamente."}
+                </InlineError>
               )}
 
               {mutation.isSuccess && (
                 <div role="status" aria-live="polite">
-                  {/* success summary — a API real não faz split succeeded/failed:
-                      um erro invalida o lote inteiro (ver mutation.isError acima). */}
                   <div className="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 p-4 dark:border-success-500/30 dark:bg-success-500/10">
                     <svg
                       className="h-5 w-5 shrink-0 text-success-500"
@@ -409,7 +419,9 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                       />
                     </svg>
                     <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
-                      {`${mutation.data.items.length} aluno${mutation.data.items.length > 1 ? "s" : ""} atribuído${mutation.data.items.length > 1 ? "s" : ""} com sucesso.`}
+                      {mutation.data.items.length === requestedCount
+                        ? `${mutation.data.items.length} aluno${mutation.data.items.length > 1 ? "s" : ""} atribuído${mutation.data.items.length > 1 ? "s" : ""} com sucesso.`
+                        : `${mutation.data.items.length} de ${requestedCount} alunos receberam a ficha.`}
                     </p>
                   </div>
                 </div>
