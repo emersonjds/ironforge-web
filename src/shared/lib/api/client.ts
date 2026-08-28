@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { getAccessToken } from "@/shared/lib/auth/session";
+import { getAccessToken, getSession } from "@/shared/lib/auth/session";
 
 /**
  * Cliente HTTP do painel do personal, contra o backend real (contrato em
@@ -14,9 +14,39 @@ export const API_BASE =
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 
-/** Registrado pelo AuthProvider: derruba a sessão e manda para o login em qualquer 401. */
+/** Registrado pelo AuthProvider: derruba a sessão e manda para o login. */
 export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
   unauthorizedHandler = fn;
+}
+
+type RefreshFn = (refreshToken: string) => Promise<{ accessToken: string }>;
+let refreshFn: RefreshFn | null = null;
+let inFlightRefresh: Promise<string | null> | null = null;
+
+/** Registrado pelo AuthProvider para evitar um ciclo de import com a entidade. */
+export function setRefreshHandler(fn: RefreshFn | null): void {
+  refreshFn = fn;
+}
+
+/**
+ * Um refresh por vez. O backend rotaciona o par e revoga a família inteira ao
+ * detectar reuso, então duas renovações concorrentes derrubariam a sessão —
+ * exatamente o que a renovação existe para evitar.
+ */
+function refreshOnce(): Promise<string | null> {
+  if (inFlightRefresh) return inFlightRefresh;
+
+  const refreshToken = getSession()?.refreshToken;
+  if (!refreshToken || !refreshFn) return Promise.resolve(null);
+
+  inFlightRefresh = refreshFn(refreshToken)
+    .then((session) => session.accessToken)
+    .catch(() => null)
+    .finally(() => {
+      inFlightRefresh = null;
+    });
+
+  return inFlightRefresh;
 }
 
 export class ApiError extends Error {
@@ -34,6 +64,30 @@ export class ApiError extends Error {
 }
 
 type RequestOpts = { token?: string; signal?: AbortSignal };
+
+/**
+ * Runs the request, and on 401 renews the session once and runs it again. Only
+ * when the renewal itself fails does the session drop — an expired access token
+ * is routine, not a reason to sign the coach out mid-task.
+ */
+async function fetchWithRenewal(
+  run: (token?: string) => Promise<Response>,
+  explicitToken: string | undefined,
+): Promise<Response> {
+  const first = await run(explicitToken);
+  if (first.status !== 401 || explicitToken) return first;
+
+  const renewed = await refreshOnce();
+  if (!renewed) {
+    unauthorizedHandler?.();
+    return first;
+  }
+
+  const second = await run(renewed);
+  if (second.status === 401) unauthorizedHandler?.();
+
+  return second;
+}
 
 function authHeaders(token?: string): Record<string, string> {
   const resolved = token ?? getAccessToken();
@@ -57,8 +111,6 @@ async function toApiError(method: string, path: string, res: Response): Promise<
     // corpo não é JSON — mantém a mensagem genérica
   }
 
-  if (res.status === 401) unauthorizedHandler?.();
-
   return new ApiError(res.status, message, code, details);
 }
 
@@ -67,10 +119,14 @@ export async function apiGet<T>(
   schema: z.ZodType<T>,
   opts: RequestOpts = {},
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Accept: "application/json", ...authHeaders(opts.token) },
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        headers: { Accept: "application/json", ...authHeaders(token ?? opts.token) },
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError("GET", path, res);
   }
@@ -84,18 +140,22 @@ async function writeJson<T>(
   schema: z.ZodType<T>,
   opts: RequestOpts & { idempotencyKey?: string },
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      // idempotência para writes (ver ADR 0006)
-      ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
-      ...authHeaders(opts.token),
-    },
-    body: JSON.stringify(body),
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          // idempotência para writes (ver ADR 0006)
+          ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+          ...authHeaders(token ?? opts.token),
+        },
+        body: JSON.stringify(body),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError(method, path, res);
   }
@@ -135,23 +195,31 @@ export async function apiPostVoid(
   body: unknown,
   opts: RequestOpts = {},
 ): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders(opts.token) },
-    body: JSON.stringify(body),
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token ?? opts.token) },
+        body: JSON.stringify(body),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError("POST", path, res);
   }
 }
 
 export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "DELETE",
-    headers: authHeaders(opts.token),
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method: "DELETE",
+        headers: authHeaders(token ?? opts.token),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError("DELETE", path, res);
   }
