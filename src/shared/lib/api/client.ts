@@ -29,9 +29,26 @@ export function setRefreshHandler(fn: RefreshFn | null): void {
 }
 
 /**
- * Um refresh por vez. O backend rotaciona o par e revoga a família inteira ao
- * detectar reuso, então duas renovações concorrentes derrubariam a sessão —
- * exatamente o que a renovação existe para evitar.
+ * Rotas que não carregam access token. Um 401 vindo delas é a resposta em si —
+ * senha errada, refresh vencido — e não um token a renovar. Deixá-las no
+ * caminho de renovação faria /auth/refresh chamar a si mesmo e travar de vez,
+ * e faria uma senha errada contar duas tentativas no bloqueio do servidor.
+ * /auth/me fica de fora da lista de propósito: essa é autenticada.
+ */
+const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+]);
+
+/**
+ * Uma renovação por vez enquanto houver requisições esperando: o backend
+ * rotaciona o par e revoga a família inteira ao detectar reuso, então duas
+ * renovações concorrentes derrubariam a sessão que a renovação existe para
+ * preservar. Ondas sequenciais renovam de novo, e devem — a segunda já parte
+ * do token que a primeira gravou.
  */
 function refreshOnce(): Promise<string | null> {
   if (inFlightRefresh) return inFlightRefresh;
@@ -71,11 +88,14 @@ type RequestOpts = { token?: string; signal?: AbortSignal };
  * is routine, not a reason to sign the coach out mid-task.
  */
 async function fetchWithRenewal(
+  path: string,
   run: (token?: string) => Promise<Response>,
   explicitToken: string | undefined,
 ): Promise<Response> {
   const first = await run(explicitToken);
-  if (first.status !== 401 || explicitToken) return first;
+  if (first.status !== 401 || explicitToken || ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
+    return first;
+  }
 
   const renewed = await refreshOnce();
   if (!renewed) {
@@ -120,6 +140,7 @@ export async function apiGet<T>(
   opts: RequestOpts = {},
 ): Promise<T> {
   const res = await fetchWithRenewal(
+    path,
     (token) =>
       fetch(`${API_BASE}${path}`, {
         headers: { Accept: "application/json", ...authHeaders(token ?? opts.token) },
@@ -141,6 +162,7 @@ async function writeJson<T>(
   opts: RequestOpts & { idempotencyKey?: string },
 ): Promise<T> {
   const res = await fetchWithRenewal(
+    path,
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method,
@@ -196,6 +218,7 @@ export async function apiPostVoid(
   opts: RequestOpts = {},
 ): Promise<void> {
   const res = await fetchWithRenewal(
+    path,
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method: "POST",
@@ -212,6 +235,7 @@ export async function apiPostVoid(
 
 export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<void> {
   const res = await fetchWithRenewal(
+    path,
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method: "DELETE",
