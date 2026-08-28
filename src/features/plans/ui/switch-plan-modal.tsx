@@ -7,6 +7,8 @@ import { assignPlanTemplate } from "@/shared/lib/api/plans";
 import { updateAssignment } from "@/shared/lib/api/assignments";
 import DatePicker from "@/components/form/date-picker";
 import type { Assignment } from "@/entities/plan";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -23,10 +25,10 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
   const headingId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const qc = useQueryClient();
+  const toast = useToast();
 
   const [templateId, setTemplateId] = useState("");
   const [startDate, setStartDate] = useState(todayIso());
-  const [success, setSuccess] = useState(false);
 
   const { data: templatesData, isLoading: templatesLoading } = useQuery({
     queryKey: ["coach", "plan-templates"],
@@ -43,8 +45,9 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
       return created;
     },
     onSuccess: () => {
-      setSuccess(true);
       void qc.invalidateQueries({ queryKey: ["coach", "assignments"] });
+      toast.success(currentAssignment ? "Plano trocado." : "Plano atribuído.");
+      onClose();
     },
   });
 
@@ -106,102 +109,70 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
           </button>
         </div>
 
-        {success ? (
-          <>
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 p-4 dark:border-success-500/30 dark:bg-success-500/10"
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            {currentAssignment && (
+              <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+                O plano atual (
+                <span className="font-medium text-gray-700 dark:text-gray-300">{currentAssignment.name}</span>)
+                será arquivado ao confirmar. O histórico de treino registrado não é apagado.
+              </p>
+            )}
+
+            <div>
+              <label
+                htmlFor="switch-plan-template"
+                className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
               >
-                <svg className="h-5 w-5 shrink-0 text-success-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
-                  {currentAssignment ? "Plano trocado com sucesso." : "Plano atribuído com sucesso."}
-                </p>
-              </div>
-            </div>
-            <div className="flex justify-end border-t border-gray-200 px-6 py-4 dark:border-gray-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600"
+                Nova ficha
+              </label>
+              <select
+                id="switch-plan-template"
+                value={templateId}
+                onChange={(e) => setTemplateId(e.target.value)}
+                disabled={templatesLoading}
+                required
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
               >
-                Concluir
-              </button>
-            </div>
-          </>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-              {currentAssignment && (
-                <p className="text-theme-xs text-gray-500 dark:text-gray-400">
-                  O plano atual (
-                  <span className="font-medium text-gray-700 dark:text-gray-300">{currentAssignment.name}</span>)
-                  será arquivado ao confirmar. O histórico de treino registrado não é apagado.
-                </p>
-              )}
-
-              <div>
-                <label
-                  htmlFor="switch-plan-template"
-                  className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Nova ficha
-                </label>
-                <select
-                  id="switch-plan-template"
-                  value={templateId}
-                  onChange={(e) => setTemplateId(e.target.value)}
-                  disabled={templatesLoading}
-                  required
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-                >
-                  <option value="">{templatesLoading ? "Carregando fichas…" : "Selecione uma ficha"}</option>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <DatePicker
-                  id="switch-plan-start-date"
-                  label="Data de início"
-                  value={startDate}
-                  onChange={setStartDate}
-                  required
-                />
-              </div>
-
-              {switchMutation.isError && (
-                <p role="alert" className="text-theme-sm text-error-600 dark:text-error-400">
-                  {switchMutation.error?.message ?? "Não foi possível salvar. Tente novamente."}
-                </p>
-              )}
+                <option value="">{templatesLoading ? "Carregando fichas…" : "Selecione uma ficha"}</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-theme-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={switchMutation.isPending || !templateId}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {switchMutation.isPending ? "Salvando…" : currentAssignment ? "Trocar plano" : "Atribuir plano"}
-              </button>
+            <div>
+              <DatePicker
+                id="switch-plan-start-date"
+                label="Data de início"
+                value={startDate}
+                onChange={setStartDate}
+                required
+              />
             </div>
-          </form>
-        )}
+
+            {switchMutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
+          </div>
+
+          <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-gray-200 px-4 py-2 text-theme-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={switchMutation.isPending || !templateId}
+              className="rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {switchMutation.isPending ? "Salvando…" : currentAssignment ? "Trocar plano" : "Atribuir plano"}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

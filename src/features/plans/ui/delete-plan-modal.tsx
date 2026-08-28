@@ -4,6 +4,8 @@ import { useId } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/modal";
 import { deletePlanTemplate } from "@/shared/lib/api/plans";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 
 export interface DeletePlanTarget {
   id: string;
@@ -18,6 +20,7 @@ interface DeletePlanModalProps {
 export function DeletePlanModal({ template, onClose }: DeletePlanModalProps) {
   const headingId = useId();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const mutation = useMutation({
     mutationFn: deletePlanTemplate,
@@ -31,7 +34,12 @@ export function DeletePlanModal({ template, onClose }: DeletePlanModalProps) {
 
   function handleConfirm() {
     if (!template) return;
-    mutation.mutate(template.id, { onSuccess: handleClose });
+    mutation.mutate(template.id, {
+      onSuccess: () => {
+        handleClose();
+        toast.success("Ficha excluída.");
+      },
+    });
   }
 
   return (
@@ -51,11 +59,7 @@ export function DeletePlanModal({ template, onClose }: DeletePlanModalProps) {
           ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível excluir a ficha. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível excluir a ficha. Tente novamente.</InlineError>}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

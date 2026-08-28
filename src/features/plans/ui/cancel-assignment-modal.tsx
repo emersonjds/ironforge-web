@@ -2,6 +2,8 @@
 
 import { Modal } from "@/components/ui/modal";
 import type { Assignment } from "@/entities/plan";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useDeleteAssignment } from "../api/use-delete-assignment";
 
 interface CancelAssignmentModalProps {
@@ -11,12 +13,18 @@ interface CancelAssignmentModalProps {
 
 export function CancelAssignmentModal({ assignment, onClose }: CancelAssignmentModalProps) {
   const mutation = useDeleteAssignment();
+  const toast = useToast();
 
-  async function handleConfirm() {
+  function handleConfirm() {
     if (!assignment) return;
-    await mutation.mutateAsync(assignment.id);
-    mutation.reset();
-    onClose();
+
+    mutation.mutate(assignment.id, {
+      onSuccess: () => {
+        mutation.reset();
+        onClose();
+        toast.success("Plano cancelado.");
+      },
+    });
   }
 
   return (
@@ -32,11 +40,7 @@ export function CancelAssignmentModal({ assignment, onClose }: CancelAssignmentM
           O histórico de treinos já registrados por este aluno não é apagado.
         </p>
 
-        {mutation.isError && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível cancelar. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível cancelar. Tente novamente.</InlineError>}
 
         <div className="mt-6 flex justify-end gap-3">
           <button
