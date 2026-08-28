@@ -27,6 +27,7 @@ yarn-error.log*
 # env files
 .env
 .env*.local
+.env.production
 
 # typescript / vitest
 *.tsbuildinfo
@@ -43,6 +44,21 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /.last-run.json
+
+# Regras de agente de IDE que não usamos (Cline, Cursor, Windsurf, OpenCode).
+# Geradas por ferramenta de estilo de resposta, não fazem parte do projeto.
+.clinerules/
+.cursor/
+.windsurf/
+.opencode/
+# Lagune
+/.lagune/templates/
+/.lagune/hooks/
+/.lagune/proofs/
+/.lagune/specializations.md
+/.lagune/skills/*
+/**/lagune.*
+/**/lagune/
 
 # Regras de agente de IDE que não usamos (Cline, Cursor, Windsurf, OpenCode).
 # Geradas por ferramenta de estilo de resposta, não fazem parte do projeto.
