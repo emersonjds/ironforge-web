@@ -5,6 +5,7 @@ import { useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
 import { GOAL_LABEL } from "@/entities/plan";
 import DatePicker from "@/components/form/date-picker";
+import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 import { useBulkAssign } from "../api/use-bulk-assign";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -121,6 +122,8 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  useEffect(() => lockBodyScroll(), []);
 
   // ── step 1 helpers ──
   function toggleAll() {

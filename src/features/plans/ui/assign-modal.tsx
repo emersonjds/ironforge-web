@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAthletes } from "@/entities/athlete";
 import DatePicker from "@/components/form/date-picker";
+import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 import { useAssign } from "../api/use-assign";
 
 function todayIso(): string {
@@ -61,6 +62,8 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+
+  useEffect(() => lockBodyScroll(), []);
 
   function handleBackdropClick(e: React.MouseEvent<HTMLDivElement>) {
     if (e.target === e.currentTarget) onClose();

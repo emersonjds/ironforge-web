@@ -14,7 +14,7 @@ interface CatalogGridProps {
 export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridProps) {
   if (isLoading) {
     return (
-      <div role="status" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div role="status" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <span className="sr-only">Carregando catálogo…</span>
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
@@ -24,10 +24,15 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {items.map((video) => (
         <Card key={video.id} as="article" className="flex h-full flex-col overflow-hidden">
-          <button type="button" onClick={() => onPreview(video)} className="block w-full">
+          <button
+            type="button"
+            onClick={() => onPreview(video)}
+            aria-label={`Pré-visualizar ${video.title}`}
+            className="block w-full"
+          >
             <div className="flex aspect-video items-center justify-center bg-gray-100 dark:bg-gray-700">
               {video.thumbnailUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element

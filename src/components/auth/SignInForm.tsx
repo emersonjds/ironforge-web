@@ -33,7 +33,7 @@ export default function SignInForm() {
       const session = await login(values);
       if (!session.user.coachId) {
         setFormError(
-          "Esta conta não tem um perfil de personal trainer. Fale com o suporte para liberar o acesso.",
+          "Esta conta é de aluno. Baixe o aplicativo IronForge para ver seus treinos — este painel é do personal.",
         );
         return;
       }

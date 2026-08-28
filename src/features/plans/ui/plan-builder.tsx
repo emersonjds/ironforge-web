@@ -312,17 +312,20 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
           />
         </div>
 
-        <div className="flex justify-end">
+        <div className="col-span-2 flex justify-end sm:col-span-1">
           <button
             type="button"
             onClick={onRemove}
             aria-label="Remover exercício"
-            className="flex size-11 items-center justify-center rounded-md text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500 sm:size-11 sm:px-0"
           >
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="2" y1="2" x2="12" y2="12" />
               <line x1="12" y1="2" x2="2" y2="12" />
             </svg>
+            <span aria-hidden="true" className="text-theme-xs font-medium sm:hidden">
+              Remover exercício
+            </span>
           </button>
         </div>
       </div>
