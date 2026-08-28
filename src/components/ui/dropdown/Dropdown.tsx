@@ -17,22 +17,40 @@ export const Dropdown: React.FC<DropdownProps> = ({
 }) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
- useEffect(() => {
-  const handleClickOutside = (event: MouseEvent) => {
-    if (
-      dropdownRef.current &&
-      !dropdownRef.current.contains(event.target as Node) &&
-      !(event.target as HTMLElement).closest('.dropdown-toggle')
-    ) {
-      onClose();
-    }
-  };
+  useEffect(() => {
+    if (!isOpen) return;
 
-  document.addEventListener("mousedown", handleClickOutside);
-  return () => {
-    document.removeEventListener("mousedown", handleClickOutside);
-  };
-}, [onClose]);
+    const trigger = document.activeElement as HTMLElement | null;
+    const node = dropdownRef.current;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        node &&
+        !node.contains(event.target as Node) &&
+        !(event.target as HTMLElement).closest(".dropdown-toggle")
+      ) {
+        onClose();
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+      // Só devolve o foco se ele ainda estiver no dropdown (ou perdido no body);
+      // se o usuário clicou em outro controle, o foco é dele.
+      const active = document.activeElement;
+      if (active === document.body || node?.contains(active)) {
+        trigger?.focus();
+      }
+    };
+  }, [isOpen, onClose]);
 
 
   if (!isOpen) return null;
