@@ -7,6 +7,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { QueryProvider } from '@/shared/lib/query/query-provider';
 import { MswGate } from '@/shared/lib/msw/msw-gate';
+import { ToastViewport } from '@/shared/ui/toast';
 
 // IronForge brand font (ver docs/design-system.md): Inter exclusivamente,
 // para alinhar com o app mobile (Forest Minimalist).
@@ -30,6 +31,7 @@ export default async function RootLayout({
           <MswGate>
             <AuthProvider>
               <ThemeProvider>
+                <ToastViewport />
                 <SidebarProvider>{children}</SidebarProvider>
               </ThemeProvider>
             </AuthProvider>
