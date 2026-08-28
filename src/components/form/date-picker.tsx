@@ -1,44 +1,98 @@
-import { useEffect } from 'react';
-import flatpickr from 'flatpickr';
-import 'flatpickr/dist/flatpickr.css';
-import Label from './Label';
-import { CalenderIcon } from '../../icons';
-import Hook = flatpickr.Options.Hook;
-import DateOption = flatpickr.Options.DateOption;
+"use client";
 
-type PropsType = {
+import { useEffect, useRef } from "react";
+import flatpickr from "flatpickr";
+import type { Instance } from "flatpickr/dist/types/instance";
+import "flatpickr/dist/flatpickr.css";
+import { Portuguese } from "flatpickr/dist/l10n/pt.js";
+import Label from "./Label";
+import { CalenderIcon } from "../../icons";
+
+interface DatePickerProps {
   id: string;
-  mode?: "single" | "multiple" | "range" | "time";
-  onChange?: Hook | Hook[];
-  defaultDate?: DateOption;
+  /** Data no formato ISO `YYYY-MM-DD`, ou vazio. */
+  value: string;
+  onChange: (isoDate: string) => void;
   label?: string;
   placeholder?: string;
-};
+  disabled?: boolean;
+  required?: boolean;
+  minDate?: string;
+  error?: string;
+}
+
+/**
+ * Lida em partes locais, nunca por `toISOString()`: o calendário devolve meia-noite
+ * no fuso do usuário, e converter para UTC joga a data para o dia anterior em todo
+ * o Brasil.
+ */
+function toIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 export default function DatePicker({
   id,
-  mode,
+  value,
   onChange,
   label,
-  defaultDate,
   placeholder,
-}: PropsType) {
+  disabled,
+  required,
+  minDate,
+  error,
+}: DatePickerProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const instanceRef = useRef<Instance | null>(null);
+  const onChangeRef = useRef(onChange);
+  const initialValueRef = useRef(value);
+  const errorId = `${id}-error`;
+
   useEffect(() => {
-    const flatPickr = flatpickr(`#${id}`, {
-      mode: mode || "single",
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    if (!inputRef.current) return;
+
+    // O usuário lê e digita d/m/Y; o valor que sai daqui é sempre ISO, que é o
+    // que os formulários e a API esperam.
+    const instance = flatpickr(inputRef.current, {
       static: true,
       monthSelectorType: "static",
-      dateFormat: "Y-m-d",
-      defaultDate,
-      onChange,
+      locale: Portuguese,
+      dateFormat: "d/m/Y",
+      allowInput: true,
+      defaultDate: initialValueRef.current || undefined,
+      onChange: (dates) => onChangeRef.current(dates[0] ? toIsoDate(dates[0]) : ""),
     });
+    instanceRef.current = instance;
 
     return () => {
-      if (!Array.isArray(flatPickr)) {
-        flatPickr.destroy();
-      }
+      instance.destroy();
+      instanceRef.current = null;
     };
-  }, [mode, onChange, id, defaultDate]);
+  }, []);
+
+  useEffect(() => {
+    const instance = instanceRef.current;
+    if (!instance) return;
+
+    const current = instance.selectedDates[0];
+    if (value === (current ? toIsoDate(current) : "")) return;
+
+    if (value) {
+      instance.setDate(value, false);
+    } else {
+      instance.clear(false);
+    }
+  }, [value]);
+
+  useEffect(() => {
+    instanceRef.current?.set("minDate", minDate);
+  }, [minDate]);
 
   return (
     <div>
@@ -46,15 +100,26 @@ export default function DatePicker({
 
       <div className="relative">
         <input
+          ref={inputRef}
           id={id}
           placeholder={placeholder}
-          className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3  dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30  bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/20 dark:border-gray-700  dark:focus:border-brand-800"
+          disabled={disabled}
+          required={required}
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className="h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/20 dark:border-gray-700 dark:focus:border-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
         />
 
         <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">
           <CalenderIcon className="size-6" />
         </span>
       </div>
+
+      {error && (
+        <p id={errorId} role="alert" className="mt-1.5 text-theme-xs text-error-500">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
