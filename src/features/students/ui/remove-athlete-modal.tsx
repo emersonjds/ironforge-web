@@ -2,6 +2,8 @@
 
 import { Modal } from "@/components/ui/modal";
 import type { Athlete } from "@/entities/athlete";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useDeleteAthlete } from "../api/use-delete-athlete";
 
 interface RemoveAthleteModalProps {
@@ -11,12 +13,18 @@ interface RemoveAthleteModalProps {
 
 export function RemoveAthleteModal({ athlete, onClose }: RemoveAthleteModalProps) {
   const mutation = useDeleteAthlete();
+  const toast = useToast();
 
-  async function handleConfirm() {
+  function handleConfirm() {
     if (!athlete) return;
-    await mutation.mutateAsync(athlete.id);
-    mutation.reset();
-    onClose();
+
+    mutation.mutate(athlete.id, {
+      onSuccess: () => {
+        mutation.reset();
+        onClose();
+        toast.success("Aluno removido.");
+      },
+    });
   }
 
   return (
@@ -29,11 +37,7 @@ export function RemoveAthleteModal({ athlete, onClose }: RemoveAthleteModalProps
           ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível remover. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível remover. Tente novamente.</InlineError>}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

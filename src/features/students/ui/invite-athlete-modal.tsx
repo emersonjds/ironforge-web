@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { ApiError } from "@/shared/lib/api/client";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useInviteAthlete } from "../api/use-invite-athlete";
 import { useInvites } from "../api/use-invites";
 import { useDeleteInvite } from "../api/use-delete-invite";
@@ -26,7 +28,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
 
+  const toast = useToast();
   const mutation = useInviteAthlete();
   const invitation = mutation.data;
 
@@ -73,7 +77,20 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
       emailRef.current?.focus();
       return;
     }
-    mutation.mutate(email.trim() === "" ? undefined : email.trim());
+    const recipient = email.trim() === "" ? undefined : email.trim();
+
+    mutation.mutate(recipient, {
+      onSuccess: () => toast.success(recipient ? "Convite enviado." : "Convite criado."),
+    });
+  }
+
+  function handleRevoke(id: string) {
+    setRevokingId(id);
+    deleteInvite.mutate(id, {
+      onSuccess: () => toast.success("Convite revogado."),
+      onError: () => toast.error("Não foi possível revogar o convite. Tente novamente."),
+      onSettled: () => setRevokingId(null),
+    });
   }
 
   function inviteAnother() {
@@ -194,14 +211,11 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
             </div>
 
             {mutation.isError && (
-              <div
-                role="alert"
-                className="mb-4 rounded-lg border border-error-200 bg-error-50 px-3 py-2.5 text-theme-sm text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
-              >
+              <InlineError>
                 {isConflict
                   ? "Já existe um convite pendente para este e-mail."
                   : "Não foi possível criar o convite. Tente novamente."}
-              </div>
+              </InlineError>
             )}
 
             <div className="flex items-center justify-end gap-3">
@@ -246,8 +260,8 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteInvite.mutate(inv.id)}
-                      disabled={deleteInvite.isPending}
+                      onClick={() => handleRevoke(inv.id)}
+                      disabled={revokingId === inv.id}
                       className="shrink-0 text-theme-xs font-medium text-error-600 hover:underline disabled:opacity-50 dark:text-error-400"
                     >
                       Revogar

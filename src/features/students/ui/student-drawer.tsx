@@ -14,6 +14,8 @@ import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
 import { CurrentPlanCard } from "@/features/plans";
 import { MeasurementsCard } from "@/features/measurements";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useUpdateAthlete } from "../api/use-update-athlete";
 
 const GOAL_LABEL: Record<Goal, string> = {
@@ -68,8 +70,9 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
   const [unitSystem, setUnitSystem] = useState<UnitSystem>("kg");
   const [bodyweight, setBodyweight] = useState("");
   const [restrictions, setRestrictions] = useState("");
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const toast = useToast();
   const { mutate, isPending, reset } = useUpdateAthlete(athlete?.id ?? "");
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
       setUnitSystem(athlete.unitSystem);
       setBodyweight(athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "");
       setRestrictions(athlete.restrictions.join(", "));
-      setFeedback(null);
+      setErrorMessage(null);
       reset();
     }
   }, [athlete, reset]);
@@ -135,7 +138,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
     if (!athlete) return;
 
     const parsedWeight = bodyweight.trim() === "" ? null : Number(bodyweight);
-    setFeedback(null);
+    setErrorMessage(null);
     mutate(
       {
         goal,
@@ -148,8 +151,8 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
           .filter((r) => r !== ""),
       },
       {
-        onSuccess: () => setFeedback({ type: "success", text: "Alterações salvas." }),
-        onError: () => setFeedback({ type: "error", text: "Erro ao salvar. Tente novamente." }),
+        onSuccess: () => toast.success("Alterações salvas."),
+        onError: () => setErrorMessage("Não foi possível salvar. Tente novamente."),
       },
     );
   }
@@ -308,20 +311,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
                 />
               </div>
 
-              {feedback && (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className={[
-                    "rounded-lg px-3 py-2 text-theme-xs font-medium",
-                    feedback.type === "success"
-                      ? "bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-400"
-                      : "bg-error-50 text-error-600 dark:bg-error-500/10 dark:text-error-400",
-                  ].join(" ")}
-                >
-                  {feedback.text}
-                </p>
-              )}
+              {errorMessage && <InlineError>{errorMessage}</InlineError>}
 
               <button
                 type="submit"
