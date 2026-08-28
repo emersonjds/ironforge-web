@@ -4,6 +4,8 @@ import { useId, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
 import DatePicker from "@/components/form/date-picker";
 import type { CreateMeasurementInput, Measurement } from "@/entities/measurement";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useCreateMeasurement } from "../api/use-create-measurement";
 import { useUpdateMeasurement } from "../api/use-update-measurement";
 
@@ -63,6 +65,7 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
   const create = useCreateMeasurement(athleteId);
   const update = useUpdateMeasurement(athleteId);
   const mutation = editing ? update : create;
+  const toast = useToast();
 
   function resetAndClose() {
     mutation.reset();
@@ -83,9 +86,22 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
     if (notes.trim() !== "") payload.notes = notes.trim();
 
     if (editing) {
-      update.mutate({ id: editing.id, input: payload }, { onSuccess: resetAndClose });
+      update.mutate(
+        { id: editing.id, input: payload },
+        {
+          onSuccess: () => {
+            resetAndClose();
+            toast.success("Medida atualizada.");
+          },
+        },
+      );
     } else {
-      create.mutate(payload, { onSuccess: resetAndClose });
+      create.mutate(payload, {
+        onSuccess: () => {
+          resetAndClose();
+          toast.success("Medida registrada.");
+        },
+      });
     }
   }
 
@@ -154,11 +170,7 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
             />
           </div>
 
-          {mutation.isError && (
-            <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
-              Não foi possível salvar. Tente novamente.
-            </p>
-          )}
+          {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
 
           <div className="flex justify-end gap-3">
             <button
