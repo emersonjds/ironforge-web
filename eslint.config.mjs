@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     ".claude/**",
     // toolchain SDD Blue Spec (hooks .mjs vendorizados) — não é código-fonte do app
     ".bluespec/**",
+    // toolchain Lagune (hooks .mjs vendorizados) — não é código-fonte do app
+    ".lagune/**",
   ]),
   {
     files: ["**/*.ts", "**/*.tsx"],
