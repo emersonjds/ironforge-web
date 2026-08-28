@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES, type PhotoAngle, type ProgressPhoto } from "@/entities/measurement";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useMeasurementPhotos, useUploadPhoto } from "../api/use-measurement-photos";
 
 const ANGLE_LABEL: Record<PhotoAngle, string> = {
@@ -26,6 +28,7 @@ interface MeasurementPhotosProps {
 export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
   const { data: photos, isLoading, isError, refetch } = useMeasurementPhotos(measurementId);
   const upload = useUploadPhoto(measurementId);
+  const toast = useToast();
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadingAngle, setUploadingAngle] = useState<PhotoAngle | null>(null);
   const inputRefs = useRef<Record<PhotoAngle, HTMLInputElement | null>>({
@@ -52,6 +55,7 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
       { file, angle, takenAt: new Date().toISOString() },
       {
         onSettled: () => setUploadingAngle(null),
+        onSuccess: () => toast.success("Foto enviada."),
         onError: () => setUploadError("Falha no envio. Tente novamente."),
       },
     );
@@ -144,9 +148,9 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
       })}
 
       {uploadError && (
-        <p role="alert" className="col-span-3 text-theme-xs text-error-600 dark:text-error-400">
-          {uploadError}
-        </p>
+        <div className="col-span-3">
+          <InlineError>{uploadError}</InlineError>
+        </div>
       )}
     </div>
   );
