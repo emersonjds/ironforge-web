@@ -59,3 +59,10 @@ next-env.d.ts
 /.lagune/skills/*
 /**/lagune.*
 /**/lagune/
+
+# Regras de agente de IDE que não usamos (Cline, Cursor, Windsurf, OpenCode).
+# Geradas por ferramenta de estilo de resposta, não fazem parte do projeto.
+.clinerules/
+.cursor/
+.windsurf/
+.opencode/
