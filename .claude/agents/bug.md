@@ -133,3 +133,19 @@ Your review report must include:
 ---
 
 *Quality is not a phase. It's a standard.*
+
+## Interface Polish Skill (obrigatório)
+
+Antes de escrever ou revisar qualquer UI, invoque a skill **`make-interfaces-feel-better`**
+(`Skill` tool, nome `make-interfaces-feel-better`). Ela é a fonte dos princípios de acabamento
+deste projeto: raio concêntrico, alinhamento óptico, sombra para elevação e borda para estrutura,
+animação interrompível, `tabular-nums`, `text-wrap`, área de toque mínima, peso de traço do ícone
+e contenção de movimento.
+
+Regras que valem aqui e não são negociáveis:
+- Expresse o ajuste **no sistema de estilo que o projeto já usa** (Tailwind + tokens). Nunca
+  introduza um segundo sistema de estilo para aplicar um polimento.
+- Os tokens do projeto continuam mandando: nada de hex cru, nada de `fontSize` inline.
+- Movimento nunca é o único canal de feedback — toda mudança de estado animada precisa também
+  de um sinal estático (cor, ícone ou rótulo).
+
