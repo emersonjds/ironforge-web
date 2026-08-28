@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { MouseEvent } from "react";
 import type { Athlete } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
@@ -22,6 +23,51 @@ function formatDate(iso: string): string {
 
 function formatWeight(kg: number | null): string {
   return kg == null ? "—" : `${kg} kg`;
+}
+
+function EditIcon() {
+  return (
+    <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+      />
+    </svg>
+  );
+}
+
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+}
+
+function Avatar({ athlete }: { athlete: Athlete }) {
+  if (athlete.avatarUrl) {
+    return (
+      <Image
+        src={athlete.avatarUrl}
+        alt=""
+        width={36}
+        height={36}
+        unoptimized
+        className="size-9 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-theme-xs font-semibold text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent"
+    >
+      {initials(athlete.displayName)}
+    </span>
+  );
 }
 
 function RemoveIcon() {
@@ -63,7 +109,7 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                 scope="col"
                 className="px-5 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400"
               >
-                {c === "Ações" ? <span className="sr-only">Ações</span> : c}
+                {c}
               </th>
             ))}
           </tr>
@@ -85,7 +131,9 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                 return (
                   <tr key={a.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                     <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-3">
+                        <Avatar athlete={a} />
+                        <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={(e) => handleOpenDrawer(a, e)}
@@ -106,6 +154,7 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                             Pendente
                           </span>
                         )}
+                        </div>
                       </div>
                     </td>
                     <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
@@ -121,6 +170,15 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                       {formatDate(a.startedAt)}
                     </td>
                     <td className="px-5 py-4">
+                      <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenDrawer(a, e)}
+                        aria-label={`Ver e editar ${a.displayName}`}
+                        className="flex size-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                      >
+                        <EditIcon />
+                      </button>
                       <button
                         type="button"
                         onClick={() => onRemove(a)}
@@ -129,6 +187,7 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                       >
                         <RemoveIcon />
                       </button>
+                      </div>
                     </td>
                   </tr>
                 );

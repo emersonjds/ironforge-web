@@ -85,7 +85,8 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
-    fireEvent.click(within(article).getByRole("button", { name: /excluir/i }));
+    fireEvent.click(within(article).getByRole("button", { name: /mais ações para/i }));
+    fireEvent.click(within(article).getByRole("menuitem", { name: /excluir/i }));
 
     await waitFor(() => {
       expect(screen.queryByText(/hipertrofia abcd/i)).not.toBeInTheDocument();
