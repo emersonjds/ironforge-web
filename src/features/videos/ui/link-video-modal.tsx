@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { Video } from "@/entities/video";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useLinkExerciseDemo } from "../api/use-link-exercise-demo";
 import { LinkExerciseField, type LinkExerciseValue } from "./link-exercise-field";
 
@@ -15,6 +17,7 @@ interface LinkVideoModalProps {
 
 export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
   const [link, setLink] = useState<LinkExerciseValue>(EMPTY_LINK);
+  const toast = useToast();
   const mutation = useLinkExerciseDemo();
 
   useEffect(() => {
@@ -24,13 +27,20 @@ export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video?.id]);
 
-  async function handleSave() {
+  function handleSave() {
     if (!video || !link.exerciseId) return;
-    await mutation.mutateAsync({
-      exerciseId: link.exerciseId,
-      input: { videoId: video.id, isPrimary: link.isPrimary, coachNote: link.coachNote },
-    });
-    onClose();
+    mutation.mutate(
+      {
+        exerciseId: link.exerciseId,
+        input: { videoId: video.id, isPrimary: link.isPrimary, coachNote: link.coachNote },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Vídeo vinculado.");
+          onClose();
+        },
+      },
+    );
   }
 
   return (
@@ -41,11 +51,7 @@ export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
 
         <LinkExerciseField value={link} onChange={setLink} currentVideoId={video?.id} />
 
-        {mutation.isError && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível vincular. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível vincular. Tente novamente.</InlineError>}
 
         <div className="mt-6 flex items-center justify-end gap-3">
           <button type="button" onClick={onClose} className="btn-outline px-4 py-2.5 text-theme-sm">
