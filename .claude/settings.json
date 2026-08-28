@@ -6,7 +6,6 @@
   "enabledMcpjsonServers": ["context-mode", "context7"],
   "permissions": {
     "deny": [
-      "Bash(git push*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git commit --amend*)",
