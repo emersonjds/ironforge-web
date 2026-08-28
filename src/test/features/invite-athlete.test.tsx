@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "../msw/server";
-import { renderWithProviders } from "../test-utils";
+import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { StudentsScreen } from "@/features/students";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
@@ -26,7 +26,7 @@ describe("InviteAthleteModal (integração MSW)", () => {
   });
 
   it("gera convite por link puro (e-mail vazio) e revela o link copiável", async () => {
-    renderWithProviders(<StudentsScreen />);
+    renderWithToasts(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
@@ -36,6 +36,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     const link = await screen.findByLabelText("Link de convite para copiar");
     expect(link).toHaveValue("https://app.ironforge.fit/i/inv_1");
     expect(screen.getByRole("button", { name: /copiar/i })).toBeInTheDocument();
+
+    const toastRegion = screen.getByRole("status", { name: "Notificações" });
+    expect(within(toastRegion).getByText("Convite criado.")).toBeInTheDocument();
   });
 
   it("gera convite com e-mail e ele aparece na lista de convites pendentes", async () => {
@@ -55,7 +58,7 @@ describe("InviteAthleteModal (integração MSW)", () => {
   });
 
   it("revoga um convite pendente", async () => {
-    renderWithProviders(<StudentsScreen />);
+    renderWithToasts(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
@@ -72,6 +75,59 @@ describe("InviteAthleteModal (integração MSW)", () => {
     await waitFor(() => {
       expect(screen.queryByText("revogar@academia.com")).not.toBeInTheDocument();
     });
+
+    expect(await screen.findByText("Convite revogado.")).toBeInTheDocument();
+  });
+
+  it("mostra um toast de erro quando a revogação falha, sem removê-la da lista (era silenciosa)", async () => {
+    renderWithToasts(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "falha-revogar@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+    await screen.findByText(/convite criado/i);
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+
+    server.use(http.delete(`${INVITES_PATH}/:id`, () => new HttpResponse(null, { status: 500 })));
+
+    const revokeButton = await screen.findByRole("button", { name: /revogar/i });
+    fireEvent.click(revokeButton);
+
+    expect(
+      await screen.findByText(/não foi possível revogar o convite\. tente novamente\./i),
+    ).toBeInTheDocument();
+    expect(screen.getByText("falha-revogar@academia.com")).toBeInTheDocument();
+  });
+
+  it("trava só o convite em revogação, mantendo os demais clicáveis", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "primeiro@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+    await screen.findByText(/convite criado/i);
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "segundo@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+    await screen.findByText(/convite criado/i);
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+
+    const revokeButtons = await screen.findAllByRole("button", { name: /revogar/i });
+    fireEvent.click(revokeButtons[0]);
+
+    expect(revokeButtons[0]).toBeDisabled();
+    expect(revokeButtons[1]).toBeEnabled();
+
+    await waitFor(() => expect(revokeButtons[0]).not.toBeInTheDocument());
   });
 
   it("exibe conflito quando o e-mail já tem convite pendente", async () => {
