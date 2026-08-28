@@ -87,7 +87,7 @@ describe("VideoLibrary (integração MSW)", () => {
     await screen.findByText("Agachamento livre — técnica");
 
     fireEvent.click(screen.getByRole("button", { name: /adicionar vídeo/i }));
-    const fileInput = await screen.findByLabelText("Escolher arquivo de vídeo do computador");
+    const fileInput = await screen.findByLabelText("Escolher arquivo de vídeo");
     const file = new File(["conteudo-fake-de-video"], "remada-lateral.mp4", { type: "video/mp4" });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
@@ -118,7 +118,7 @@ describe("VideoLibrary (integração MSW)", () => {
     await screen.findByText("Agachamento livre — técnica");
 
     fireEvent.click(screen.getByRole("button", { name: /adicionar vídeo/i }));
-    const fileInput = await screen.findByLabelText("Escolher arquivo de vídeo do computador");
+    const fileInput = await screen.findByLabelText("Escolher arquivo de vídeo");
     const file = new File(["conteudo-fake"], "agachamento.mp4", { type: "video/mp4" });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
