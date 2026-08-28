@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
 import type { Video } from "@/entities/video";
 import { VIDEO_STATUS_LABEL, VIDEO_SOURCE_LABEL } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
 import { PerformerChip } from "./performer-chip";
+import { RowMenu } from "./row-menu";
 
 const STATUS_CLS: Record<Video["status"], string> = {
   ready: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent",
@@ -16,87 +17,6 @@ const STATUS_CLS: Record<Video["status"], string> = {
 function duration(seconds: number | null): string {
   if (seconds === null) return "—";
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-interface RowMenuProps {
-  video: Video;
-  onEdit: () => void;
-  onLink: () => void;
-  onDelete: () => void;
-  onPreview: () => void;
-}
-
-function RowMenu({ video, onEdit, onLink, onDelete, onPreview }: RowMenuProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const isOwn = video.coachId !== null;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setIsOpen(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [isOpen]);
-
-  function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") {
-      setIsOpen(false);
-      triggerRef.current?.focus();
-    }
-  }
-
-  function run(action: () => void) {
-    setIsOpen(false);
-    action();
-  }
-
-  return (
-    <div ref={menuRef} className="relative" onKeyDown={handleKeyDown}>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-label={`Ações para ${video.title}`}
-        className="flex size-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-      >
-        <svg aria-hidden="true" className="size-4" fill="currentColor" viewBox="0 0 20 20">
-          <circle cx="10" cy="4" r="1.5" />
-          <circle cx="10" cy="10" r="1.5" />
-          <circle cx="10" cy="16" r="1.5" />
-        </svg>
-      </button>
-      {isOpen && (
-        <div
-          role="menu"
-          aria-label={`Ações para ${video.title}`}
-          className="absolute right-0 z-10 mt-1 w-52 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
-        >
-          <button type="button" role="menuitem" onClick={() => run(onPreview)} className="flex w-full px-4 py-2 text-left text-theme-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800">
-            Assistir
-          </button>
-          <button type="button" role="menuitem" onClick={() => run(onLink)} className="flex w-full px-4 py-2 text-left text-theme-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800">
-            Vincular a exercício
-          </button>
-          {isOwn && (
-            <>
-              <button type="button" role="menuitem" onClick={() => run(onEdit)} className="flex w-full px-4 py-2 text-left text-theme-sm text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-800">
-                Editar
-              </button>
-              <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
-              <button type="button" role="menuitem" onClick={() => run(onDelete)} className="flex w-full px-4 py-2 text-left text-theme-sm text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10">
-                Excluir
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 const COLS = ["", "Miniatura", "Título", "Executante", "Origem", "Status", "Ações"];
