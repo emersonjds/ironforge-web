@@ -203,7 +203,7 @@ export function VideoLibrary() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por título…"
-              className="w-64 rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 placeholder:text-gray-400 sm:w-64 sm:text-theme-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
             />
             <select
               aria-label="Filtrar por executante"

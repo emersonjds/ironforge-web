@@ -74,7 +74,7 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+      className="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4"
       onClick={handleBackdropClick}
     >
       <div
@@ -82,6 +82,7 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
         aria-modal="true"
         aria-labelledby={headingId}
         className="flex w-full max-w-md flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900"
+        style={{ maxHeight: "90dvh" }}
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-800">
           <div>
@@ -107,7 +108,7 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
 
         {success ? (
           <>
-            <div className="px-6 py-5">
+            <div className="flex-1 overflow-y-auto px-6 py-5">
               <div
                 role="status"
                 aria-live="polite"
@@ -132,8 +133,8 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
             </div>
           </>
         ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="space-y-5 px-6 py-5">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               {currentAssignment && (
                 <p className="text-theme-xs text-gray-500 dark:text-gray-400">
                   O plano atual (

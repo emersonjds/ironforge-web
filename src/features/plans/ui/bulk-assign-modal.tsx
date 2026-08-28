@@ -161,7 +161,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
   return (
     /* backdrop */
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4"
+      className="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4"
       onClick={handleBackdropClick}
     >
       {/* dialog */}

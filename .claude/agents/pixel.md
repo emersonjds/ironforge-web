@@ -2,7 +2,7 @@
 name: pixel
 description: "UI/UX Engineer & Design Systems Lead — CSS architecture, responsive design, accessibility, dark themes, Canvas rendering. Spawn for any visual/UI work, styling, a11y, and design system tasks."
 tools: Read, Glob, Grep, Bash, Edit, Write, mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols, mcp__serena__replace_symbol_body, mcp__serena__insert_after_symbol, mcp__serena__insert_before_symbol, mcp__serena__replace_regex
-model: sonnet
+model: opus
 memory: user
 color: orange
 isolation: worktree

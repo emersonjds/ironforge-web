@@ -5,25 +5,29 @@ import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
 import { Logo } from "@/shared/ui/logo";
 import Link from "next/link";
-import React, { useState ,useEffect,useRef} from "react";
+import { usePathname } from "next/navigation";
+import React, { useState, useEffect, useRef } from "react";
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
 
-  const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
+  const { isMobile, isMobileOpen, toggleSidebar, toggleMobileSidebar } =
+    useSidebar();
+  const pathname = usePathname();
 
   const handleToggle = () => {
-    if (window.innerWidth >= 1024) {
-      toggleSidebar();
-    } else {
+    if (isMobile) {
       toggleMobileSidebar();
+    } else {
+      toggleSidebar();
     }
   };
 
   const toggleApplicationMenu = () => {
-    setApplicationMenuOpen(!isApplicationMenuOpen);
+    setApplicationMenuOpen((prev) => !prev);
   };
   const inputRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -40,14 +44,46 @@ const AppHeader: React.FC = () => {
     };
   }, []);
 
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setApplicationMenuOpen(false);
+  }
+
+  useEffect(() => {
+    if (!isApplicationMenuOpen) return;
+
+    const closeMenu = () => setApplicationMenuOpen(false);
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) closeMenu();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenu();
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isApplicationMenuOpen]);
+
   return (
-    <header className="sticky top-0 flex w-full bg-white border-gray-200 z-99999 dark:border-stroke-dark dark:bg-gray-900 lg:border-b">
+    <header
+      ref={headerRef}
+      className="sticky top-0 flex w-full bg-white border-gray-200 z-99999 dark:border-stroke-dark dark:bg-gray-900 lg:border-b"
+    >
       <div className="flex flex-col items-center justify-between grow lg:flex-row lg:px-6">
         <div className="flex items-center justify-between w-full gap-2 px-3 py-3 border-b border-gray-200 dark:border-stroke-dark sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4">
           <button
-            className="items-center justify-center w-10 h-10 text-gray-500 border-gray-200 rounded-lg z-99999 dark:border-stroke-dark lg:flex dark:text-gray-400 lg:h-11 lg:w-11 lg:border"
+            className="flex items-center justify-center w-11 h-11 text-gray-500 border-gray-200 rounded-lg z-99999 dark:border-stroke-dark dark:text-gray-400 lg:border"
             onClick={handleToggle}
-            aria-label="Toggle Sidebar"
+            aria-label={isMobileOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={isMobileOpen}
           >
             {isMobileOpen ? (
               <svg
@@ -80,7 +116,6 @@ const AppHeader: React.FC = () => {
                 />
               </svg>
             )}
-            {/* Cross Icon */}
           </button>
 
           <Link href="/" aria-label="IronForge — início" className="flex items-center gap-2.5 lg:hidden">
@@ -92,7 +127,9 @@ const AppHeader: React.FC = () => {
 
           <button
             onClick={toggleApplicationMenu}
-            className="flex items-center justify-center w-10 h-10 text-gray-700 rounded-lg z-99999 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden"
+            aria-label="Mais opções"
+            aria-expanded={isApplicationMenuOpen}
+            className="flex items-center justify-center w-11 h-11 text-gray-700 rounded-lg z-99999 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden"
           >
             <svg
               width="24"

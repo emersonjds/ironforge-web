@@ -2,7 +2,7 @@
 name: web
 description: "Frontend Engineer (React/Next.js) — implements UI features, data layer, and routing with deep JS/TS, web standards, accessibility and Core Web Vitals expertise. Spawn for any web-frontend implementation: RSC vs Client Components, App Router, TanStack Query wiring, forms (RHF+Zod), data tables, FSD-lite slices."
 tools: Read, Glob, Grep, Bash, Edit, Write, mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols, mcp__serena__replace_symbol_body, mcp__serena__insert_after_symbol, mcp__serena__insert_before_symbol, mcp__serena__replace_regex
-model: sonnet
+model: opus
 memory: user
 color: teal
 isolation: worktree

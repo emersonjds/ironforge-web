@@ -2,7 +2,7 @@
 name: bug
 description: "QA Engineer & Quality Gate — reviews all code for correctness, security, performance, and test quality. Nothing ships without BUG's approval. Spawn after any implementation work."
 tools: Read, Glob, Grep, Bash, mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols
-model: sonnet
+model: opus
 memory: user
 color: red
 ---
