@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "../msw/server";
-import { renderWithProviders } from "../test-utils";
+import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlansScreen } from "@/features/plans";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
@@ -101,12 +101,12 @@ describe("BulkAssignModal (integração MSW)", () => {
     expect(screen.getByRole("button", { name: /voltar/i })).toBeInTheDocument();
   });
 
-  it("confirma e exibe sucesso ao atribuir vários alunos elegíveis (POST /plan-templates/:id/bulk-assign)", async () => {
+  it("confirma e exibe sucesso (inline + toast) ao atribuir vários alunos elegíveis (POST /plan-templates/:id/bulk-assign)", async () => {
     mockActiveAthletes([
       athleteFixture(),
       athleteFixture({ id: "ath_2", email: "bruno@ironforge.test", displayName: "Bruno Aluno", goal: "strength" }),
     ]);
-    renderWithProviders(<PlansScreen />);
+    renderWithToasts(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     fireEvent.click(enviarBtns[0]);
@@ -125,9 +125,12 @@ describe("BulkAssignModal (integração MSW)", () => {
 
     const concluirBtn = screen.getByRole("button", { name: /concluir/i });
     expect(concluirBtn).toBeInTheDocument();
+
+    const toastRegion = screen.getByRole("status", { name: "Notificações" });
+    expect(within(toastRegion).getByText("2 alunos receberam a ficha.")).toBeInTheDocument();
   });
 
-  it("exibe erro quando um aluno do lote já possui plano ativo (422, sem split succeeded/failed)", async () => {
+  it("exibe erro inline (sem interpolar a resposta da API) quando um aluno do lote já possui plano ativo (422)", async () => {
     mockActiveAthletes([
       athleteFixture(),
       athleteFixture({ id: "ath_2", email: "bruno@ironforge.test", displayName: "Bruno Aluno", goal: "strength" }),
@@ -147,8 +150,65 @@ describe("BulkAssignModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
 
-    await screen.findByRole("alert");
-    expect(screen.getByText(/já possuem plano ativo/i)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/alguns alunos já possuem plano ativo\./i);
+  });
+
+  it("resultado parcial: não anuncia sucesso total quando parte do lote falha", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_2", email: "bruno@ironforge.test", displayName: "Bruno Aluno", goal: "strength" }),
+    ]);
+    server.use(
+      http.post(`${API_BASE}/plan-templates/:id/bulk-assign`, async ({ request }) => {
+        const body = (await request.json()) as { athleteIds: string[]; startDate: string };
+        const [firstAthleteId] = body.athleteIds;
+        return HttpResponse.json(
+          {
+            items: [
+              {
+                id: "asg_partial",
+                athleteId: firstAthleteId,
+                coachId: "coach_1",
+                templateId: "t1",
+                name: "Full Body 3x",
+                weeks: 4,
+                startDate: body.startDate,
+                status: "active",
+                days: [],
+                weekConfigs: [],
+                weekVisibility: "current_and_next",
+                coachNotes: null,
+                version: 1,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    renderWithToasts(<PlansScreen />);
+
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+
+    const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
+
+    await screen.findByText("Ana Personal");
+    fireEvent.click(screen.getByRole("button", { name: /selecionar todos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /próximo/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /confirmar/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    expect(await within(dialog).findByText("1 de 2 alunos receberam a ficha.")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/2 alunos atribuídos com sucesso/i)).not.toBeInTheDocument();
+
+    const toastRegion = screen.getByRole("status", { name: "Notificações" });
+    expect(within(toastRegion).getByText("1 de 2 alunos receberam a ficha.")).toBeInTheDocument();
   });
 
   it("fecha a modal ao clicar em 'Concluir' após atribuição", async () => {
