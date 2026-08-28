@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deletePlanTemplate, getPlanTemplates } from "@/shared/lib/api/plans";
+import { useQuery } from "@tanstack/react-query";
+import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { BulkAssignModal } from "./bulk-assign-modal";
 import { AssignModal } from "./assign-modal";
+import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
 import { PlanCardMenu } from "./plan-card-menu";
 
 interface AssignTarget {
@@ -15,7 +16,6 @@ interface AssignTarget {
 }
 
 export function PlansScreen() {
-  const qc = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["coach", "plan-templates"],
     queryFn: () => getPlanTemplates(),
@@ -24,21 +24,7 @@ export function PlansScreen() {
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  const deleteMutation = useMutation({
-    mutationFn: deletePlanTemplate,
-    onSuccess: () => {
-      setDeleteError(null);
-      void qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] });
-    },
-    onError: (err: Error) => setDeleteError(err.message),
-  });
-
-  function handleDelete(id: string, name: string) {
-    if (!window.confirm(`Excluir a ficha "${name}"? Essa ação não pode ser desfeita.`)) return;
-    deleteMutation.mutate(id);
-  }
+  const [deleteTarget, setDeleteTarget] = useState<DeletePlanTarget | null>(null);
 
   return (
     <div className="space-y-6">
@@ -56,12 +42,6 @@ export function PlansScreen() {
           + Nova ficha
         </Link>
       </header>
-
-      {deleteError && (
-        <p role="alert" className="rounded-lg bg-error-50 px-4 py-2 text-theme-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
-          {deleteError}
-        </p>
-      )}
 
       {isError ? (
         <div role="alert" className="rounded-xl border border-error-200 bg-error-50 p-6 text-center dark:border-error-500/30 dark:bg-error-500/10">
@@ -89,8 +69,7 @@ export function PlansScreen() {
                 <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t.name}</h2>
                 <PlanCardMenu
                   templateName={t.name}
-                  onDelete={() => handleDelete(t.id, t.name)}
-                  disabled={deleteMutation.isPending}
+                  onDelete={() => setDeleteTarget({ id: t.id, name: t.name })}
                 />
               </div>
               <dl className="mt-3 flex flex-wrap gap-2 text-theme-xs">
@@ -143,6 +122,8 @@ export function PlansScreen() {
           onClose={() => setAssignTarget(null)}
         />
       )}
+
+      <DeletePlanModal template={deleteTarget} onClose={() => setDeleteTarget(null)} />
     </div>
   );
 }
