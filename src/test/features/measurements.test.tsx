@@ -175,4 +175,54 @@ describe("medidas do aluno", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(uploads).toBe(0);
   });
+
+  it("sobe a foto reservando, enviando ao storage e confirmando", async () => {
+    const steps: string[] = [];
+    server.use(
+      http.post(`${API_BASE}/measurements/:id/photos/uploads`, async ({ request }) => {
+        const body = (await request.json()) as { angle: string; sizeBytes: number };
+        steps.push(`reserve:${body.angle}:${body.sizeBytes}`);
+
+        return HttpResponse.json(
+          {
+            photoId: "p9",
+            uploadUrl: "https://storage.local/upload/p9",
+            expiresAt: new Date().toISOString(),
+          },
+          { status: 201 },
+        );
+      }),
+      http.put("https://storage.local/upload/p9", () => {
+        steps.push("put");
+
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.post(`${API_BASE}/photos/p9/complete`, () => {
+        steps.push("complete");
+
+        return HttpResponse.json({
+          id: "p9",
+          athleteId: ATHLETE,
+          measurementId: "m2",
+          angle: "side",
+          status: "ready",
+          takenAt: new Date().toISOString(),
+          url: "https://storage.local/signed/p9.jpg",
+          createdAt: new Date().toISOString(),
+        });
+      }),
+    );
+
+    renderCard();
+    await screen.findByText(/83,2 kg|83.2 kg/);
+    fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+    const input = await screen.findByLabelText(/enviar foto — lateral/i);
+    const file = new File(["conteudo"], "lateral.jpg", { type: "image/jpeg" });
+    Object.defineProperty(file, "size", { value: 8 });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    // O binário nunca passa pela API: reserva, PUT direto no storage, confirma.
+    await waitFor(() => expect(steps).toEqual(["reserve:side:8", "put", "complete"]));
+  });
 });
