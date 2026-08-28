@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { assignPlanTemplate } from "@/shared/lib/api/plans";
 import { updateAssignment } from "@/shared/lib/api/assignments";
+import DatePicker from "@/components/form/date-picker";
 import type { Assignment } from "@/entities/plan";
 
 function todayIso(): string {
@@ -166,19 +167,12 @@ export function SwitchPlanModal({ athleteId, athleteName, currentAssignment, onC
               </div>
 
               <div>
-                <label
-                  htmlFor="switch-plan-start-date"
-                  className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Data de início
-                </label>
-                <input
+                <DatePicker
                   id="switch-plan-start-date"
-                  type="date"
+                  label="Data de início"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={setStartDate}
                   required
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 />
               </div>
 
