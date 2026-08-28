@@ -42,7 +42,7 @@ export function PlansScreen() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Treinos</h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
@@ -51,7 +51,7 @@ export function PlansScreen() {
         </div>
         <Link
           href="/plans/builder"
-          className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-brand-500 px-4 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
         >
           + Nova ficha
         </Link>
