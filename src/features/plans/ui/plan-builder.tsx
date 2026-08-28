@@ -2,53 +2,129 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  createPlanTemplate,
-  getPlanTemplate,
-  updatePlanTemplate,
-} from "@/shared/lib/api/plans";
-import {
-  GOAL_LABEL,
-  LEVEL_LABEL,
-  type PlanDay,
-  type PlanGoalSchema,
-  type PlanLevelSchema,
-  type PlanTemplateInput,
-} from "@/entities/plan";
-import type { z } from "zod";
+  Controller,
+  FormProvider,
+  useFieldArray,
+  useForm,
+  useFormContext,
+  useWatch,
+} from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { createPlanTemplate, getPlanTemplate, updatePlanTemplate } from "@/shared/lib/api/plans";
+import { getExercise } from "@/shared/lib/api/exercises";
+import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/entities/plan";
+import type { PlanTemplateInput } from "@/entities/plan";
+import { ExercisePicker } from "./exercise-picker";
 
-type Goal = z.infer<typeof PlanGoalSchema>;
-type Level = z.infer<typeof PlanLevelSchema>;
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+const WEEKDAY_LABEL: Record<number, string> = {
+  1: "Seg",
+  2: "Ter",
+  3: "Qua",
+  4: "Qui",
+  5: "Sex",
+  6: "Sáb",
+  7: "Dom",
+};
 
-const CATALOG = [
-  "Supino reto",
-  "Agachamento livre",
-  "Levantamento terra",
-  "Remada curvada",
-  "Desenvolvimento militar",
-  "Rosca direta",
-  "Leg press 45°",
-  "Puxada alta",
-];
-let seq = 0;
-const uid = () => `id_${Date.now()}_${++seq}`;
+// ---------------------------------------------------------------------------
+// Form schema — RHF + Zod. `order`/`slotIndex` não entram no form: são
+// derivados da posição no array no momento do submit.
+// ---------------------------------------------------------------------------
+
+const ExerciseFormSchema = z
+  .object({
+    // ponytail: superset só pode referenciar exercícios já persistidos (com id
+    // real do servidor) — linkar duas linhas novas na mesma criação exigiria
+    // ids provisórios que a API não aceita. savedId carrega esse id quando existe.
+    savedId: z.string().optional(),
+    exerciseId: z.string().min(1, "Selecione um exercício"),
+    targetSets: z.number().int().min(1, "Mín. 1"),
+    repRangeMin: z.number().int().min(1, "Mín. 1"),
+    repRangeMax: z.number().int().min(1, "Mín. 1"),
+    restSeconds: z.number().int().min(0, "Não pode ser negativo"),
+    targetRir: z.number().int().min(0, "Mín. 0").max(10, "Máx. 10"),
+    isSupersetWith: z.string().nullable(),
+    coachNote: z.string(),
+  })
+  .refine((v) => v.repRangeMax >= v.repRangeMin, {
+    message: "Deve ser ≥ mínimo",
+    path: ["repRangeMax"],
+  });
+
+const DayFormSchema = z.object({
+  slotLabel: z.string().min(1, "Obrigatório"),
+  name: z.string().min(1, "Nomeie o dia"),
+  targetDaysOfWeek: z.array(z.number().int()),
+  exercises: z.array(ExerciseFormSchema),
+});
+
+const FormSchema = z.object({
+  name: z.string().min(1, "Informe o nome"),
+  weeks: z.number().int().min(1, "Mín. 1 semana").max(52, "Máx. 52 semanas"),
+  targetLevel: PlanLevelSchema,
+  targetGoal: PlanGoalSchema,
+  description: z.string(),
+  days: z.array(DayFormSchema),
+});
+type FormValues = z.infer<typeof FormSchema>;
+type ExerciseFormValue = FormValues["days"][number]["exercises"][number];
+
+function letterFor(index: number): string {
+  return String.fromCharCode(65 + index);
+}
+
+function makeDay(index: number): FormValues["days"][number] {
+  return { slotLabel: letterFor(index), name: `Dia ${letterFor(index)}`, targetDaysOfWeek: [], exercises: [] };
+}
+
+function useExerciseNames(ids: string[]): Map<string, string> {
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  const results = useQueries({
+    queries: unique.map((id) => ({
+      queryKey: ["exercise", id],
+      queryFn: () => getExercise(id),
+      staleTime: Infinity,
+    })),
+  });
+  const map = new Map<string, string>();
+  unique.forEach((id, i) => {
+    const name = results[i]?.data?.name;
+    if (name) map.set(id, name);
+  });
+  return map;
+}
+
+function makeExercise(exerciseId: string): ExerciseFormValue {
+  return {
+    exerciseId,
+    targetSets: 3,
+    repRangeMin: 8,
+    repRangeMax: 12,
+    restSeconds: 90,
+    targetRir: 2,
+    isSupersetWith: null,
+    coachNote: "",
+  };
+}
+
+const inputBase =
+  "rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 aria-invalid:border-error-400";
+const labelBase = "mb-1 block text-theme-xs font-medium text-gray-700 dark:text-gray-300";
+const errorText = "mt-1 text-theme-xs text-error-500";
 
 // ---------------------------------------------------------------------------
 // DayKebabMenu — menu de ações do dia (acessível, sem dependência externa)
 // ---------------------------------------------------------------------------
 
-interface DayKebabMenuProps {
-  onDuplicate: () => void;
-  onRemove: () => void;
-}
-
-function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
+function DayKebabMenu({ onDuplicate, onRemove }: { onDuplicate: () => void; onRemove: () => void }) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Fecha ao clicar fora
   useEffect(() => {
     if (!open) return;
     const handle = (e: MouseEvent) => {
@@ -57,14 +133,6 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
     document.addEventListener("mousedown", handle);
     return () => document.removeEventListener("mousedown", handle);
   }, [open]);
-
-  // Fecha com Esc e devolve foco ao trigger
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      triggerRef.current?.focus();
-    }
-  };
 
   const handleItemKeyDown = (e: React.KeyboardEvent, action: () => void) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -79,7 +147,7 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
   };
 
   return (
-    <div ref={menuRef} className="relative" onKeyDown={handleKeyDown}>
+    <div ref={menuRef} className="relative">
       <button
         ref={triggerRef}
         type="button"
@@ -87,22 +155,14 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex size-8 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.06] dark:hover:text-gray-300"
+        className="flex size-8 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.06] dark:hover:text-gray-300"
       >
-        {/* kebab: três pontos verticais */}
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-        >
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
           <circle cx="8" cy="3" r="1.25" />
           <circle cx="8" cy="8" r="1.25" />
           <circle cx="8" cy="13" r="1.25" />
         </svg>
       </button>
-
       {open && (
         <div
           role="menu"
@@ -114,7 +174,10 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
             type="button"
             tabIndex={0}
             onKeyDown={(e) => handleItemKeyDown(e, onDuplicate)}
-            onClick={() => { onDuplicate(); setOpen(false); }}
+            onClick={() => {
+              onDuplicate();
+              setOpen(false);
+            }}
             className="flex w-full items-center gap-2 px-4 py-2 text-theme-sm text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-brand-500"
           >
             Duplicar dia
@@ -124,7 +187,10 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
             type="button"
             tabIndex={0}
             onKeyDown={(e) => handleItemKeyDown(e, onRemove)}
-            onClick={() => { onRemove(); setOpen(false); }}
+            onClick={() => {
+              onRemove();
+              setOpen(false);
+            }}
             className="flex w-full items-center gap-2 px-4 py-2 text-theme-sm text-error-600 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/10 focus-visible:outline-2 focus-visible:outline-brand-500"
           >
             Remover dia
@@ -136,81 +202,122 @@ function DayKebabMenu({ onDuplicate, onRemove }: DayKebabMenuProps) {
 }
 
 // ---------------------------------------------------------------------------
-// ExerciseRow — linha de exercício num grid alinhado
+// ExerciseRow — uma linha de exercício dentro do dia
 // ---------------------------------------------------------------------------
 
 interface ExerciseRowProps {
-  dayId: string;
-  exercise: PlanDay["exercises"][number];
-  onUpdate: (
-    dayId: string,
-    exId: string,
-    patch: Partial<{ name: string; sets: number; repsMin: number; repsMax: number }>
-  ) => void;
-  onRemove: (dayId: string, exId: string) => void;
+  dayIndex: number;
+  exIndex: number;
+  supersetOptions: Array<{ id: string; label: string }>;
+  onRemove: () => void;
 }
 
-const inputBase =
-  "rounded border border-gray-200 bg-white px-2 py-1.5 text-theme-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 focus-visible:outline-2 focus-visible:outline-brand-500";
-const selectBase =
-  "rounded border border-gray-200 bg-white px-2 py-1.5 text-theme-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 focus-visible:outline-2 focus-visible:outline-brand-500 w-full";
+function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseRowProps) {
+  const { register, control, formState } = useFormContext<FormValues>();
+  const rowErrors = formState.errors.days?.[dayIndex]?.exercises?.[exIndex];
+  const base = `days.${dayIndex}.exercises.${exIndex}` as const;
 
-function ExerciseRow({ dayId, exercise, onUpdate, onRemove }: ExerciseRowProps) {
   return (
-    <>
-      {/* Desktop: grid de 4 colunas (≥640px) */}
-      <li className="hidden sm:grid sm:grid-cols-[1fr_64px_120px_40px] sm:items-center sm:gap-2">
-        <select
-          aria-label="Exercício"
-          value={exercise.name}
-          onChange={(e) => onUpdate(dayId, exercise.id, { name: e.target.value })}
-          className={selectBase}
-        >
-          {CATALOG.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-
-        {/* Séries */}
-        <input
-          type="number"
-          min={1}
-          aria-label="Séries"
-          value={exercise.sets}
-          onChange={(e) => onUpdate(dayId, exercise.id, { sets: Number(e.target.value) })}
-          className={`${inputBase} w-full text-center`}
-        />
-
-        {/* Reps min–max */}
-        <div className="flex items-center gap-1">
-          <input
-            type="number"
-            min={1}
-            aria-label="Repetições mínimas"
-            value={exercise.repsMin}
-            onChange={(e) => onUpdate(dayId, exercise.id, { repsMin: Number(e.target.value) })}
-            className={`${inputBase} w-full text-center`}
+    <li className="rounded-lg border border-gray-100 p-3 dark:border-gray-800">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] sm:items-end">
+        <div className="col-span-2 sm:col-span-1">
+          <label className={labelBase} htmlFor={`${base}.exerciseId`}>
+            Exercício
+          </label>
+          <Controller
+            control={control}
+            name={`${base}.exerciseId`}
+            render={({ field }) => (
+              <ExercisePicker
+                triggerId={`${base}.exerciseId`}
+                value={field.value}
+                onChange={field.onChange}
+                invalid={!!rowErrors?.exerciseId}
+              />
+            )}
           />
-          <span className="text-gray-400" aria-hidden="true">–</span>
+          {rowErrors?.exerciseId && <p role="alert" className={errorText}>{rowErrors.exerciseId.message}</p>}
+        </div>
+
+        <div>
+          <label className={labelBase} htmlFor={`${base}.targetSets`}>
+            Séries
+          </label>
           <input
+            id={`${base}.targetSets`}
             type="number"
             min={1}
-            aria-label="Repetições máximas"
-            value={exercise.repsMax}
-            onChange={(e) => onUpdate(dayId, exercise.id, { repsMax: Number(e.target.value) })}
+            {...register(`${base}.targetSets`, { valueAsNumber: true })}
+            aria-invalid={!!rowErrors?.targetSets}
             className={`${inputBase} w-full text-center`}
           />
         </div>
 
-        {/* Remover */}
-        <div className="flex justify-center">
+        <div>
+          <label className={labelBase} htmlFor={`${base}.repRangeMin`}>
+            Reps mín.
+          </label>
+          <input
+            id={`${base}.repRangeMin`}
+            type="number"
+            min={1}
+            {...register(`${base}.repRangeMin`, { valueAsNumber: true })}
+            aria-invalid={!!rowErrors?.repRangeMin}
+            className={`${inputBase} w-full text-center`}
+          />
+        </div>
+
+        <div>
+          <label className={labelBase} htmlFor={`${base}.repRangeMax`}>
+            Reps máx.
+          </label>
+          <input
+            id={`${base}.repRangeMax`}
+            type="number"
+            min={1}
+            {...register(`${base}.repRangeMax`, { valueAsNumber: true })}
+            aria-invalid={!!rowErrors?.repRangeMax}
+            className={`${inputBase} w-full text-center`}
+          />
+          {rowErrors?.repRangeMax && <p role="alert" className={errorText}>{rowErrors.repRangeMax.message}</p>}
+        </div>
+
+        <div>
+          <label className={labelBase} htmlFor={`${base}.restSeconds`}>
+            Descanso (s)
+          </label>
+          <input
+            id={`${base}.restSeconds`}
+            type="number"
+            min={0}
+            step={5}
+            {...register(`${base}.restSeconds`, { valueAsNumber: true })}
+            aria-invalid={!!rowErrors?.restSeconds}
+            className={`${inputBase} w-full text-center`}
+          />
+        </div>
+
+        <div>
+          <label className={labelBase} htmlFor={`${base}.targetRir`}>
+            RIR
+          </label>
+          <input
+            id={`${base}.targetRir`}
+            type="number"
+            min={0}
+            max={10}
+            {...register(`${base}.targetRir`, { valueAsNumber: true })}
+            aria-invalid={!!rowErrors?.targetRir}
+            className={`${inputBase} w-full text-center`}
+          />
+        </div>
+
+        <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => onRemove(dayId, exercise.id)}
-            aria-label={`Remover ${exercise.name}`}
-            className="flex size-8 items-center justify-center rounded-md text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500"
+            onClick={onRemove}
+            aria-label="Remover exercício"
+            className="flex size-9 items-center justify-center rounded-md text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500"
           >
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="2" y1="2" x2="12" y2="12" />
@@ -218,72 +325,42 @@ function ExerciseRow({ dayId, exercise, onUpdate, onRemove }: ExerciseRowProps) 
             </svg>
           </button>
         </div>
-      </li>
+      </div>
 
-      {/* Mobile: card empilhado (<640px) */}
-      <li className="sm:hidden rounded-lg border border-gray-100 p-3 dark:border-gray-800">
-        <select
-          aria-label="Exercício"
-          value={exercise.name}
-          onChange={(e) => onUpdate(dayId, exercise.id, { name: e.target.value })}
-          className={`${selectBase} mb-2`}
-        >
-          {CATALOG.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <div className="grid grid-cols-3 items-center gap-2">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-theme-xs text-gray-400 uppercase tracking-wide">Séries</span>
-            <input
-              type="number"
-              min={1}
-              aria-label="Séries"
-              value={exercise.sets}
-              onChange={(e) => onUpdate(dayId, exercise.id, { sets: Number(e.target.value) })}
-              className={`${inputBase} text-center`}
-            />
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-theme-xs text-gray-400 uppercase tracking-wide">Reps</span>
-            <div className="flex items-center gap-1">
-              <input
-                type="number"
-                min={1}
-                aria-label="Repetições mínimas"
-                value={exercise.repsMin}
-                onChange={(e) => onUpdate(dayId, exercise.id, { repsMin: Number(e.target.value) })}
-                className={`${inputBase} w-full text-center`}
-              />
-              <span className="text-gray-400 text-theme-xs" aria-hidden="true">–</span>
-              <input
-                type="number"
-                min={1}
-                aria-label="Repetições máximas"
-                value={exercise.repsMax}
-                onChange={(e) => onUpdate(dayId, exercise.id, { repsMax: Number(e.target.value) })}
-                className={`${inputBase} w-full text-center`}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => onRemove(dayId, exercise.id)}
-              aria-label={`Remover ${exercise.name}`}
-              className="flex size-8 items-center justify-center rounded-md text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500"
-            >
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <line x1="2" y1="2" x2="12" y2="12" />
-                <line x1="12" y1="2" x2="2" y2="12" />
-              </svg>
-            </button>
-          </div>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div>
+          <label className={labelBase} htmlFor={`${base}.isSupersetWith`}>
+            Superset com <span className="font-normal text-gray-400">(opcional)</span>
+          </label>
+          <select
+            id={`${base}.isSupersetWith`}
+            {...register(`${base}.isSupersetWith`)}
+            disabled={supersetOptions.length === 0}
+            className={`${inputBase} w-full`}
+          >
+            <option value="">Nenhum</option>
+            {supersetOptions.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
-      </li>
-    </>
+        <div>
+          <label className={labelBase} htmlFor={`${base}.coachNote`}>
+            Nota do coach <span className="font-normal text-gray-400">(opcional)</span>
+          </label>
+          <input
+            id={`${base}.coachNote`}
+            type="text"
+            maxLength={200}
+            placeholder="Ex.: cadência 2-0-2"
+            {...register(`${base}.coachNote`)}
+            className={`${inputBase} w-full`}
+          />
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -292,123 +369,127 @@ function ExerciseRow({ dayId, exercise, onUpdate, onRemove }: ExerciseRowProps) 
 // ---------------------------------------------------------------------------
 
 interface DayCardProps {
-  day: PlanDay;
-  onDuplicate: (dayId: string) => void;
-  onRemove: (dayId: string) => void;
-  onAddExercise: (dayId: string) => void;
-  onUpdateExercise: (
-    dayId: string,
-    exId: string,
-    patch: Partial<{ name: string; sets: number; repsMin: number; repsMax: number }>
-  ) => void;
-  onRemoveExercise: (dayId: string, exId: string) => void;
+  dayIndex: number;
+  onDuplicate: () => void;
+  onRemove: () => void;
 }
 
-function DayCard({
-  day,
-  onDuplicate,
-  onRemove,
-  onAddExercise,
-  onUpdateExercise,
-  onRemoveExercise,
-}: DayCardProps) {
-  const hasExercises = day.exercises.length > 0;
+function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
+  const { control, register, formState } = useFormContext<FormValues>();
+  const exercisesArray = useFieldArray({ control, name: `days.${dayIndex}.exercises` });
+  const watchedExercises = useWatch({ control, name: `days.${dayIndex}.exercises` }) ?? [];
+  const watchedTargetDays = useWatch({ control, name: `days.${dayIndex}.targetDaysOfWeek` }) ?? [];
+  const dayErrors = formState.errors.days?.[dayIndex];
+  const exerciseNames = useExerciseNames(
+    watchedExercises.filter((ex) => ex.savedId).map((ex) => ex.exerciseId),
+  );
+
+  function addExercise() {
+    exercisesArray.append(makeExercise(""));
+  }
+
+  function supersetOptionsFor(exIndex: number) {
+    return watchedExercises
+      .map((ex, i) => ({ ex, i }))
+      .filter(({ ex, i }) => i !== exIndex && ex.savedId)
+      .map(({ ex, i }) => {
+        const name = exerciseNames.get(ex.exerciseId) ?? `Exercício ${i + 1}`;
+        return { id: ex.savedId as string, label: name };
+      });
+  }
 
   return (
     <section
-      aria-label={`Treino ${day.label}`}
+      aria-label={`Dia de treino ${dayIndex + 1}`}
       className="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
     >
-      {/* Header band */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3 dark:border-gray-800">
-        <h2 className="flex items-center gap-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
-          {/* Badge quadrado */}
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-md bg-brand-500 text-theme-sm font-bold text-white"
-          >
-            {day.label}
-          </span>
-          Treino {day.label}
-          {/* TODO: editable day name (requer mudança de schema — PlanDay.label vira campo livre) */}
-        </h2>
+      <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-3 dark:border-gray-800">
+        <div className="w-16 shrink-0">
+          <label className="sr-only" htmlFor={`days.${dayIndex}.slotLabel`}>
+            Rótulo do dia
+          </label>
+          <input
+            id={`days.${dayIndex}.slotLabel`}
+            {...register(`days.${dayIndex}.slotLabel`)}
+            aria-invalid={!!dayErrors?.slotLabel}
+            maxLength={4}
+            className={`${inputBase} w-full text-center font-bold uppercase`}
+          />
+        </div>
+        <div className="flex-1">
+          <label className="sr-only" htmlFor={`days.${dayIndex}.name`}>
+            Nome do dia
+          </label>
+          <input
+            id={`days.${dayIndex}.name`}
+            {...register(`days.${dayIndex}.name`)}
+            aria-invalid={!!dayErrors?.name}
+            placeholder="Ex.: Peito e tríceps"
+            className={`${inputBase} w-full font-semibold`}
+          />
+          {dayErrors?.name && <p role="alert" className={errorText}>{dayErrors.name.message}</p>}
+        </div>
+        <DayKebabMenu onDuplicate={onDuplicate} onRemove={onRemove} />
+      </div>
 
-        <DayKebabMenu
-          onDuplicate={() => onDuplicate(day.id)}
-          onRemove={() => onRemove(day.id)}
+      <div className="border-b border-gray-100 px-5 py-3 dark:border-gray-800">
+        <Controller
+          control={control}
+          name={`days.${dayIndex}.targetDaysOfWeek`}
+          render={({ field }) => (
+            <div role="group" aria-label="Dias da semana recorrentes" className="flex flex-wrap gap-1.5">
+              {WEEKDAYS.map((wd) => {
+                const active = watchedTargetDays.includes(wd);
+                return (
+                  <button
+                    key={wd}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      field.onChange(
+                        active ? field.value.filter((v) => v !== wd) : [...field.value, wd].sort((a, b) => a - b),
+                      )
+                    }
+                    className={`rounded-full px-3 py-1 text-theme-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-500 ${
+                      active
+                        ? "bg-brand-500 text-white"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    {WEEKDAY_LABEL[wd]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         />
       </div>
 
-      {/* Body */}
       <div className="px-5 py-4">
-        {hasExercises ? (
-          <>
-            {/* Cabeçalho das colunas — só desktop */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:grid sm:grid-cols-[1fr_64px_120px_40px] sm:gap-2 sm:mb-2"
-            >
-              <span className="text-theme-xs font-medium uppercase tracking-wide text-gray-400">
-                Exercício
-              </span>
-              <span className="text-center text-theme-xs font-medium uppercase tracking-wide text-gray-400">
-                Séries
-              </span>
-              <span className="text-center text-theme-xs font-medium uppercase tracking-wide text-gray-400">
-                Repetições
-              </span>
-              {/* espaço do botão remover */}
-              <span />
-            </div>
-
-            <ul className="space-y-2" aria-label="Exercícios">
-              {day.exercises.map((ex) => (
-                <ExerciseRow
-                  key={ex.id}
-                  dayId={day.id}
-                  exercise={ex}
-                  onUpdate={onUpdateExercise}
-                  onRemove={onRemoveExercise}
-                />
-              ))}
-              {/* TODO: drag-to-reorder (requer @dnd-kit ou similar) */}
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => onAddExercise(day.id)}
-              className="mt-3 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-brand-500"
-            >
-              + Adicionar exercício
-            </button>
-          </>
+        {exercisesArray.fields.length > 0 ? (
+          <ul className="space-y-2" aria-label="Exercícios do dia">
+            {exercisesArray.fields.map((field, exIndex) => (
+              <ExerciseRow
+                key={field.id}
+                dayIndex={dayIndex}
+                exIndex={exIndex}
+                supersetOptions={supersetOptionsFor(exIndex)}
+                onRemove={() => exercisesArray.remove(exIndex)}
+              />
+            ))}
+          </ul>
         ) : (
-          /* Empty state por dia */
-          <div className="flex flex-col items-center gap-3 py-8">
-            <svg
-              aria-hidden="true"
-              width="32"
-              height="32"
-              viewBox="0 0 32 32"
-              fill="none"
-              className="text-gray-300 dark:text-gray-700"
-            >
-              <rect x="4" y="4" width="24" height="24" rx="4" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3" />
-              <line x1="16" y1="10" x2="16" y2="22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="10" y1="16" x2="22" y2="16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <p className="text-theme-sm text-gray-400 dark:text-gray-500">
-              Nenhum exercício neste dia
-            </p>
-            <button
-              type="button"
-              onClick={() => onAddExercise(day.id)}
-              className="rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500"
-            >
-              + Adicionar exercício
-            </button>
-          </div>
+          <p className="py-4 text-center text-theme-sm text-gray-400 dark:text-gray-500">
+            Nenhum exercício neste dia
+          </p>
         )}
+        <button
+          type="button"
+          onClick={addExercise}
+          className="mt-3 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          + Adicionar exercício
+        </button>
       </div>
     </section>
   );
@@ -423,286 +504,265 @@ export function PlanBuilder() {
   const qc = useQueryClient();
   const id = useSearchParams().get("id");
 
-  const { data: existing, isLoading } = useQuery({
+  const {
+    data: existing,
+    isLoading: isLoadingExisting,
+    isError: isExistingError,
+  } = useQuery({
     queryKey: ["coach", "plan-templates", id],
     queryFn: () => getPlanTemplate(id as string),
     enabled: !!id,
   });
 
-  const [name, setName] = useState("Novo treino");
-  const [weeks, setWeeks] = useState(8);
-  const [level, setLevel] = useState<Level>("intermediate");
-  const [goal, setGoal] = useState<Goal>("hypertrophy");
-  const [days, setDays] = useState<PlanDay[]>([
-    { id: uid(), label: "A", exercises: [] },
-  ]);
-  const [seeded, setSeeded] = useState(false);
+  const form = useForm<FormValues>({
+    resolver: zodResolver(FormSchema),
+    defaultValues: {
+      name: "Nova ficha",
+      weeks: 8,
+      targetLevel: "intermediate",
+      targetGoal: "hypertrophy",
+      description: "",
+      days: [makeDay(0)],
+    },
+  });
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    getValues,
+    formState: { errors },
+  } = form;
+  const daysArray = useFieldArray({ control, name: "days" });
 
   useEffect(() => {
-    if (existing && !seeded) {
-      // Semeia o formulário uma vez quando o template carrega (query assíncrona).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setName(existing.name);
-      setWeeks(existing.weeks);
-      setLevel(existing.level);
-      setGoal(existing.goal);
-      setDays(existing.days);
-      setSeeded(true);
+    if (existing) {
+      reset({
+        name: existing.name,
+        weeks: existing.weeks,
+        targetLevel: existing.targetLevel,
+        targetGoal: existing.targetGoal,
+        description: existing.description ?? "",
+        days: existing.days.map((d) => ({
+          slotLabel: d.slotLabel,
+          name: d.name,
+          targetDaysOfWeek: d.targetDaysOfWeek,
+          exercises: d.exercises.map((e) => ({
+            savedId: e.id,
+            exerciseId: e.exerciseId,
+            targetSets: e.targetSets,
+            repRangeMin: e.repRangeMin,
+            repRangeMax: e.repRangeMax,
+            restSeconds: e.restSeconds,
+            targetRir: e.targetRir,
+            isSupersetWith: e.isSupersetWith,
+            coachNote: e.coachNote ?? "",
+          })),
+        })),
+      });
     }
-  }, [existing, seeded]);
+  }, [existing, reset]);
 
   const save = useMutation({
-    mutationFn: (input: PlanTemplateInput) =>
-      id ? updatePlanTemplate(id, input) : createPlanTemplate(input),
+    mutationFn: (input: PlanTemplateInput) => (id ? updatePlanTemplate(id, input) : createPlanTemplate(input)),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] });
+      void qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] });
       router.push("/plans");
     },
   });
 
-  const addDay = () => {
-    const label = String.fromCharCode(65 + days.length);
-    setDays((d) => [...d, { id: uid(), label, exercises: [] }]);
+  const onSubmit = (values: FormValues) => {
+    const input: PlanTemplateInput = {
+      name: values.name,
+      weeks: values.weeks,
+      targetLevel: values.targetLevel,
+      targetGoal: values.targetGoal,
+      description: values.description.trim() || null,
+      days: values.days.map((day, dayIdx) => ({
+        slotLabel: day.slotLabel,
+        slotIndex: dayIdx,
+        name: day.name,
+        targetDaysOfWeek: day.targetDaysOfWeek,
+        exercises: day.exercises.map((ex, exIdx) => ({
+          exerciseId: ex.exerciseId,
+          order: exIdx,
+          targetSets: ex.targetSets,
+          repRangeMin: ex.repRangeMin,
+          repRangeMax: ex.repRangeMax,
+          restSeconds: ex.restSeconds,
+          targetRir: ex.targetRir,
+          isSupersetWith: ex.isSupersetWith || null,
+          coachNote: ex.coachNote.trim() || null,
+        })),
+      })),
+    };
+    save.mutate(input);
   };
 
-  const removeDay = (dayId: string) =>
-    setDays((d) => d.filter((x) => x.id !== dayId));
+  function addDay() {
+    daysArray.append(makeDay(daysArray.fields.length));
+  }
 
-  // Duplicar: clona exercícios com novos ids, próxima letra disponível
-  const duplicateDay = (dayId: string) => {
-    setDays((d) => {
-      const source = d.find((x) => x.id === dayId);
-      if (!source) return d;
-      const label = String.fromCharCode(65 + d.length);
-      const clone: PlanDay = {
-        id: uid(),
-        label,
-        exercises: source.exercises.map((ex) => ({ ...ex, id: uid() })),
-      };
-      return [...d, clone];
+  function duplicateDay(index: number) {
+    const source = getValues(`days.${index}`);
+    daysArray.insert(index + 1, {
+      slotLabel: letterFor(daysArray.fields.length),
+      name: `${source.name} (cópia)`,
+      targetDaysOfWeek: [...source.targetDaysOfWeek],
+      exercises: source.exercises.map((ex) => ({ ...ex, savedId: undefined })),
     });
-  };
+  }
 
-  const addExercise = (dayId: string) =>
-    setDays((d) =>
-      d.map((day) =>
-        day.id === dayId
-          ? {
-              ...day,
-              exercises: [
-                ...day.exercises,
-                {
-                  id: uid(),
-                  name: CATALOG[0],
-                  sets: 3,
-                  repsMin: 8,
-                  repsMax: 12,
-                  // TODO: Rest/RIR fields (requer schema change em PlanExerciseSchema)
-                },
-              ],
-            }
-          : day
-      )
-    );
+  const totalExercises = daysArray.fields.reduce((n, _f, i) => n + getValues(`days.${i}.exercises`).length, 0);
 
-  const updateExercise = (
-    dayId: string,
-    exId: string,
-    patch: Partial<{ name: string; sets: number; repsMin: number; repsMax: number }>
-  ) =>
-    setDays((d) =>
-      d.map((day) =>
-        day.id === dayId
-          ? {
-              ...day,
-              exercises: day.exercises.map((e) =>
-                e.id === exId ? { ...e, ...patch } : e
-              ),
-            }
-          : day
-      )
-    );
-
-  const removeExercise = (dayId: string, exId: string) =>
-    setDays((d) =>
-      d.map((day) =>
-        day.id === dayId
-          ? { ...day, exercises: day.exercises.filter((e) => e.id !== exId) }
-          : day
-      )
-    );
-
-  const totalExercises = days.reduce((n, d) => n + d.exercises.length, 0);
-  const onSave = () => save.mutate({ name, weeks, level, goal, days });
-
-  if (id && isLoading && !seeded) {
+  if (id && isLoadingExisting) {
     return (
       <p role="status" className="text-theme-sm text-gray-400">
-        Carregando treino…
+        Carregando ficha…
+      </p>
+    );
+  }
+  if (id && isExistingError) {
+    return (
+      <p role="alert" className="text-theme-sm text-error-500">
+        Não foi possível carregar esta ficha.
       </p>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* ------------------------------------------------------------------ */}
-      {/* Header sticky — name input + config controls + save + counter       */}
-      {/* Nota: o scroll container do AdminLayout é o viewport, então         */}
-      {/* sticky top-0 funciona. Se o layout mudar para overflow-y: scroll    */}
-      {/* num wrapper interno, remover sticky e reportar.                     */}
-      {/* ------------------------------------------------------------------ */}
-      <header className="sticky top-0 z-10 -mx-4 bg-white/95 px-4 py-4 backdrop-blur-sm border-b border-gray-100 dark:border-gray-800 dark:bg-gray-900/95 md:-mx-6 md:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Nome */}
-          <div className="min-w-0 flex-1">
-            <label htmlFor="plan-name" className="sr-only">
-              Nome do treino
-            </label>
-            <input
-              id="plan-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full max-w-xs rounded border border-gray-200 bg-transparent px-3 py-1.5 text-theme-xl font-semibold text-gray-900 dark:border-gray-700 dark:text-white/90 focus-visible:outline-2 focus-visible:outline-brand-500"
-            />
-          </div>
+    <FormProvider {...form}>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <header className="sticky top-0 z-10 -mx-4 border-b border-gray-100 bg-white/95 px-4 py-4 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95 md:-mx-6 md:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="max-w-sm">
+                <label htmlFor="plan-name" className={labelBase}>
+                  Nome da ficha
+                </label>
+                <input
+                  id="plan-name"
+                  {...register("name")}
+                  aria-invalid={!!errors.name}
+                  className={`${inputBase} w-full text-theme-lg font-semibold`}
+                />
+                {errors.name && <p role="alert" className={errorText}>{errors.name.message}</p>}
+              </div>
 
-          {/* Controles config — pill strip */}
-          <div
-            role="group"
-            aria-label="Configurações do treino"
-            className="inline-flex items-center divide-x divide-gray-200 rounded-lg border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900"
-          >
-            <select
-              aria-label="Objetivo"
-              value={goal}
-              onChange={(e) => setGoal(e.target.value as Goal)}
-              className="rounded-l-lg border-none bg-transparent px-3 py-2 text-theme-sm text-gray-800 dark:text-white/80 focus-visible:outline-2 focus-visible:outline-brand-500 cursor-pointer"
-            >
-              {Object.entries(GOAL_LABEL).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="plan-goal" className={labelBase}>
+                    Objetivo
+                  </label>
+                  <select id="plan-goal" {...register("targetGoal")} className={inputBase}>
+                    {Object.entries(GOAL_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="plan-level" className={labelBase}>
+                    Nível
+                  </label>
+                  <select id="plan-level" {...register("targetLevel")} className={inputBase}>
+                    {Object.entries(LEVEL_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="plan-weeks" className={labelBase}>
+                    Semanas
+                  </label>
+                  <input
+                    id="plan-weeks"
+                    type="number"
+                    min={1}
+                    max={52}
+                    {...register("weeks", { valueAsNumber: true })}
+                    aria-invalid={!!errors.weeks}
+                    className={`${inputBase} w-20 text-center`}
+                  />
+                  {errors.weeks && <p role="alert" className={errorText}>{errors.weeks.message}</p>}
+                </div>
+              </div>
+            </div>
 
-            <select
-              aria-label="Nível"
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-              className="border-none bg-transparent px-3 py-2 text-theme-sm text-gray-800 dark:text-white/80 focus-visible:outline-2 focus-visible:outline-brand-500 cursor-pointer"
-            >
-              {Object.entries(LEVEL_LABEL).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex items-center gap-1 px-3 py-2">
-              <label htmlFor="plan-weeks" className="text-theme-xs text-gray-400 whitespace-nowrap">
-                Sem.
-              </label>
-              <input
-                id="plan-weeks"
-                type="number"
-                min={1}
-                max={16}
-                value={weeks}
-                onChange={(e) => setWeeks(Number(e.target.value))}
-                aria-label="Número de semanas"
-                className="w-12 rounded border border-gray-200 bg-transparent px-1.5 py-0.5 text-center text-theme-sm text-gray-800 dark:border-gray-700 dark:text-white/80 focus-visible:outline-2 focus-visible:outline-brand-500"
-              />
+            <div className="flex flex-col items-end gap-2">
+              <button
+                type="submit"
+                disabled={save.isPending}
+                className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                {save.isPending ? "Salvando…" : "Salvar ficha"}
+              </button>
+              <p aria-live="polite" className="text-theme-xs text-gray-400 tabular-nums whitespace-nowrap">
+                {daysArray.fields.length} {daysArray.fields.length === 1 ? "dia" : "dias"} · {totalExercises}{" "}
+                {totalExercises === 1 ? "exercício" : "exercícios"}
+              </p>
             </div>
           </div>
 
-          {/* Save + counter */}
-          <div className="flex items-center gap-3">
-            <p
-              aria-live="polite"
-              className="text-theme-xs text-gray-400 tabular-nums whitespace-nowrap"
-            >
-              {days.length} {days.length === 1 ? "dia" : "dias"} · {totalExercises}{" "}
-              {totalExercises === 1 ? "exercício" : "exercícios"}
-            </p>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={save.isPending}
-              className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-brand-500"
-            >
-              {save.isPending ? "Salvando…" : "Salvar template"}
-            </button>
+          <div className="mt-3 max-w-2xl">
+            <label htmlFor="plan-description" className={labelBase}>
+              Descrição <span className="font-normal text-gray-400">(opcional)</span>
+            </label>
+            <textarea
+              id="plan-description"
+              {...register("description")}
+              rows={2}
+              maxLength={500}
+              placeholder="Contexto para o aluno ou para outros coaches…"
+              className={`${inputBase} w-full resize-none`}
+            />
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Erro de save */}
-      {save.isError ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-error-50 px-4 py-2 text-theme-sm text-error-600 dark:bg-error-500/10 dark:text-error-400"
-        >
-          Não foi possível salvar. Tente de novo.
-        </p>
-      ) : null}
+        {save.isError && (
+          <p role="alert" className="rounded-lg bg-error-50 px-4 py-2 text-theme-sm text-error-600 dark:bg-error-500/10 dark:text-error-400">
+            {save.error?.message ?? "Não foi possível salvar. Tente de novo."}
+          </p>
+        )}
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Empty state global (sem dias)                                       */}
-      {/* ------------------------------------------------------------------ */}
-      {days.length === 0 ? (
-        <div className="flex justify-center">
-          <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-gray-300 px-8 py-12 dark:border-gray-700">
-            <svg
-              aria-hidden="true"
-              width="40"
-              height="40"
-              viewBox="0 0 40 40"
-              fill="none"
-              className="text-gray-300 dark:text-gray-700"
-            >
-              <rect x="4" y="4" width="32" height="32" rx="6" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 4" />
-              <line x1="20" y1="12" x2="20" y2="28" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="12" y1="20" x2="28" y2="20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-              Nenhum dia de treino adicionado
-            </p>
+        {daysArray.fields.length === 0 ? (
+          <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-gray-300 px-8 py-12 dark:border-gray-700">
+              <p className="text-theme-sm text-gray-500 dark:text-gray-400">Nenhum dia de treino adicionado</p>
+              <button
+                type="button"
+                onClick={addDay}
+                className="rounded-lg bg-brand-500 px-5 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                + Adicionar dia de treino
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-4">
+              {daysArray.fields.map((field, dayIndex) => (
+                <DayCard
+                  key={field.id}
+                  dayIndex={dayIndex}
+                  onDuplicate={() => duplicateDay(dayIndex)}
+                  onRemove={() => daysArray.remove(dayIndex)}
+                />
+              ))}
+            </div>
             <button
               type="button"
               onClick={addDay}
-              className="rounded-lg bg-brand-500 px-5 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500"
+              className="w-full rounded-lg border border-dashed border-gray-300 py-4 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.02] focus-visible:outline-2 focus-visible:outline-brand-500"
             >
               + Adicionar dia de treino
             </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Lista de dias */}
-          <div className="space-y-4">
-            {days.map((day) => (
-              <DayCard
-                key={day.id}
-                day={day}
-                onDuplicate={duplicateDay}
-                onRemove={removeDay}
-                onAddExercise={addExercise}
-                onUpdateExercise={updateExercise}
-                onRemoveExercise={removeExercise}
-              />
-            ))}
-          </div>
-
-          {/* Botão adicionar dia */}
-          <button
-            type="button"
-            onClick={addDay}
-            className="w-full rounded-lg border border-dashed border-gray-300 py-4 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.02] focus-visible:outline-2 focus-visible:outline-brand-500"
-          >
-            + Adicionar dia de treino
-          </button>
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </form>
+    </FormProvider>
   );
 }

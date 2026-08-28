@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useCoachAthletes } from "@/entities/athlete";
-import type { AthleteListItem } from "@/entities/athlete";
+import { useAthletes } from "@/entities/athlete";
+import type { Athlete } from "@/entities/athlete";
 import { GOAL_LABEL } from "@/entities/plan";
+import DatePicker from "@/components/form/date-picker";
 import { useBulkAssign } from "../api/use-bulk-assign";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -25,13 +26,13 @@ type Step = 1 | 2 | 3;
 // ─── sub-components ─────────────────────────────────────────────────────────
 
 interface AthleteRowProps {
-  athlete: AthleteListItem;
+  athlete: Athlete;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
 function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
-  const id = `ath-chk-${athlete.athleteId}`;
+  const id = `ath-chk-${athlete.id}`;
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
       <input
@@ -80,9 +81,8 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
   const [startDate, setStartDate] = useState(todayIso);
   const [coachNotes, setCoachNotes] = useState("");
 
-  const { data, isLoading: athletesLoading } = useCoachAthletes();
-  const activeAthletes: AthleteListItem[] =
-    data?.items.filter((a) => a.relationStatus === "active") ?? [];
+  const { data, isLoading: athletesLoading } = useAthletes("active");
+  const activeAthletes: Athlete[] = data ?? [];
   const filteredAthletes = activeAthletes.filter((a) =>
     a.displayName.toLowerCase().includes(search.toLowerCase()),
   );
@@ -127,7 +127,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
     if (selectedIds.size === filteredAthletes.length && filteredAthletes.length > 0) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filteredAthletes.map((a) => a.athleteId)));
+      setSelectedIds(new Set(filteredAthletes.map((a) => a.id)));
     }
   }
 
@@ -156,7 +156,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
   }
 
   const allFiltered =
-    filteredAthletes.length > 0 && filteredAthletes.every((a) => selectedIds.has(a.athleteId));
+    filteredAthletes.length > 0 && filteredAthletes.every((a) => selectedIds.has(a.id));
 
   return (
     /* backdrop */
@@ -262,10 +262,10 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                 <ul role="list" aria-label="Lista de alunos ativos">
                   {filteredAthletes.map((athlete) => (
                     <AthleteRow
-                      key={athlete.athleteId}
+                      key={athlete.id}
                       athlete={athlete}
-                      checked={selectedIds.has(athlete.athleteId)}
-                      onChange={(checked) => toggleAthlete(athlete.athleteId, checked)}
+                      checked={selectedIds.has(athlete.id)}
+                      onChange={(checked) => toggleAthlete(athlete.id, checked)}
                     />
                   ))}
                 </ul>
@@ -300,19 +300,12 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
               {/* startDate */}
               <div>
-                <label
-                  htmlFor="bulk-start-date"
-                  className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Data de início
-                </label>
-                <input
+                <DatePicker
                   id="bulk-start-date"
-                  type="date"
+                  label="Data de início"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={setStartDate}
                   required
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                 />
               </div>
 
@@ -395,7 +388,8 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
 
               {mutation.isSuccess && (
                 <div role="status" aria-live="polite">
-                  {/* success summary */}
+                  {/* success summary — a API real não faz split succeeded/failed:
+                      um erro invalida o lote inteiro (ver mutation.isError acima). */}
                   <div className="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 p-4 dark:border-success-500/30 dark:bg-success-500/10">
                     <svg
                       className="h-5 w-5 shrink-0 text-success-500"
@@ -412,57 +406,9 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                       />
                     </svg>
                     <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
-                      {mutation.data.succeeded.length === 0
-                        ? "Nenhum aluno atribuído."
-                        : `${mutation.data.succeeded.length} aluno${mutation.data.succeeded.length > 1 ? "s" : ""} atribuído${mutation.data.succeeded.length > 1 ? "s" : ""} com sucesso.`}
+                      {`${mutation.data.items.length} aluno${mutation.data.items.length > 1 ? "s" : ""} atribuído${mutation.data.items.length > 1 ? "s" : ""} com sucesso.`}
                     </p>
                   </div>
-
-                  {/* partial failures */}
-                  {mutation.data.failed.length > 0 && (
-                    <div className="mt-4">
-                      <p className="mb-2 text-theme-xs font-semibold text-gray-700 dark:text-gray-300">
-                        {mutation.data.failed.length} falha{mutation.data.failed.length > 1 ? "s" : ""}:
-                      </p>
-                      <ul
-                        className="space-y-2"
-                        aria-label={`${mutation.data.failed.length} falhas na atribuição`}
-                      >
-                        {mutation.data.failed.map((f) => {
-                          const athlete = activeAthletes.find(
-                            (a) => a.athleteId === f.athleteId,
-                          );
-                          const label = athlete?.displayName ?? f.athleteId;
-                          return (
-                            <li
-                              key={f.athleteId}
-                              className="flex items-start gap-2 rounded-lg border border-error-100 bg-error-50 px-3 py-2.5 text-theme-xs dark:border-error-500/20 dark:bg-error-500/10"
-                            >
-                              <svg
-                                className="mt-px h-4 w-4 shrink-0 text-error-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                              <span className="text-error-700 dark:text-error-400">
-                                <span className="font-medium">{label}</span>
-                                {" — "}
-                                {f.reason}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
                 </div>
               )}
             </div>

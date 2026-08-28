@@ -6,80 +6,71 @@ import { renderWithProviders } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlansScreen } from "@/features/plans";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
+import type { Athlete } from "@/entities/athlete";
 
-// Reseta o store de alunos entre testes
 afterEach(() => {
   resetAthletes();
+  resetPlanTemplates();
+  resetAssignments();
 });
+
+function athleteFixture(over: Partial<Athlete> = {}): Athlete {
+  return {
+    id: "ath_1",
+    email: "ana@ironforge.test",
+    displayName: "Ana Personal",
+    avatarUrl: null,
+    status: "active",
+    goal: "hypertrophy",
+    experienceLevel: "intermediate",
+    unitSystem: "kg",
+    bodyweightKg: 62,
+    restrictions: [],
+    startedAt: "2026-05-01T10:00:00.000Z",
+    terminatedAt: null,
+    ...over,
+  };
+}
+
+/** Sobrescreve GET /athletes com um conjunto fixo (ignora o filtro ?status na URL). */
+function mockActiveAthletes(items: Athlete[]) {
+  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+}
 
 describe("BulkAssignModal (integração MSW)", () => {
   it("abre a modal ao clicar em 'Enviar p/ turma'", async () => {
     renderWithProviders(<PlansScreen />);
 
-    // aguarda os templates carregarem
     const enviarBtn = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     expect(enviarBtn.length).toBeGreaterThan(0);
 
     fireEvent.click(enviarBtn[0]);
 
-    // modal deve aparecer com role="dialog"
     const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
     expect(dialog).toBeInTheDocument();
   });
 
-  it("exibe somente alunos ativos na lista", async () => {
-    // Override: inclui um aluno pendente que NÃO deve aparecer
-    server.use(
-      http.get(`${API_BASE}/coach/athletes`, () =>
-        HttpResponse.json({
-          items: [
-            {
-              athleteId: "ath_1",
-              displayName: "Ana Personal",
-              avatarUrl: null,
-              goal: "hypertrophy",
-              experienceLevel: "intermediate",
-              relationStatus: "active",
-              hasActivePlan: true,
-              activePlanId: "t1",
-              lastSessionAt: "2026-05-25T18:30:00.000Z",
-            },
-            {
-              athleteId: "ath_pending",
-              displayName: "Pendente Oculto",
-              avatarUrl: null,
-              goal: "cutting",
-              experienceLevel: "beginner",
-              relationStatus: "pending",
-              hasActivePlan: false,
-              activePlanId: null,
-              lastSessionAt: null,
-            },
-          ],
-          nextCursor: null,
-        }),
-      ),
-    );
-
+  it("exibe somente alunos ativos na lista (Bruno pendente e Carla suspensa ficam de fora)", async () => {
+    // Usa o seed default de resetAthletes(): ath_1 active, ath_2 pending, ath_3 suspended.
+    // O filtro é feito no servidor (?status=active), então o teste cobre client + mock juntos.
     renderWithProviders(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     fireEvent.click(enviarBtns[0]);
 
-    // Ana (active) deve aparecer
     await screen.findByText("Ana Personal");
-
-    // Pendente Oculto NÃO deve aparecer
-    expect(screen.queryByText("Pendente Oculto")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bruno Aluno")).not.toBeInTheDocument();
+    expect(screen.queryByText("Carla Inácio")).not.toBeInTheDocument();
   });
 
   it("'Próximo' está desabilitado com 0 alunos selecionados", async () => {
+    mockActiveAthletes([athleteFixture()]);
     renderWithProviders(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     fireEvent.click(enviarBtns[0]);
 
-    // aguarda carregamento dos alunos
     await screen.findByText("Ana Personal");
 
     const proximoBtn = screen.getByRole("button", { name: /próximo/i });
@@ -88,67 +79,80 @@ describe("BulkAssignModal (integração MSW)", () => {
   });
 
   it("avança para o passo 2 com alunos selecionados", async () => {
+    mockActiveAthletes([athleteFixture()]);
     renderWithProviders(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     fireEvent.click(enviarBtns[0]);
 
-    // aguarda lista
     await screen.findByText("Ana Personal");
 
-    // seleciona Ana Personal
     const anaCheckbox = screen.getByRole("checkbox", { name: /selecionar Ana Personal/i });
     fireEvent.click(anaCheckbox);
 
-    // "Próximo" deve ficar habilitado
     const proximoBtn = screen.getByRole("button", { name: /próximo/i });
     expect(proximoBtn).not.toBeDisabled();
 
-    // avança para step 2
     fireEvent.click(proximoBtn);
 
-    // step 2: campos de configuração devem estar visíveis
     expect(screen.getByLabelText(/data de início/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/observações do coach/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /confirmar/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /voltar/i })).toBeInTheDocument();
   });
 
-  it("confirma e exibe resultado com sucesso parcial (ath_3 falha)", async () => {
+  it("confirma e exibe sucesso ao atribuir vários alunos elegíveis (POST /plan-templates/:id/bulk-assign)", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_2", email: "bruno@ironforge.test", displayName: "Bruno Aluno", goal: "strength" }),
+    ]);
     renderWithProviders(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
     fireEvent.click(enviarBtns[0]);
 
-    // aguarda lista de alunos
     await screen.findByText("Ana Personal");
-
-    // seleciona todos (Ana ath_1, Bruno ath_2, Carla ath_3)
     fireEvent.click(screen.getByRole("button", { name: /selecionar todos/i }));
 
-    // avança para step 2
     fireEvent.click(screen.getByRole("button", { name: /próximo/i }));
 
-    // confirma com data default
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /confirmar/i })).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
 
-    // aguarda resultados (step 3)
-    // ath_1 e ath_2 devem ter sucesso (2 atribuídos)
     await screen.findByText(/2 alunos atribuídos com sucesso/i);
 
-    // ath_3 (Carla Inácio) deve aparecer como falha
-    await screen.findByText(/Carla Inácio/i);
-    await screen.findByText(/Aluno já possui plano ativo/i);
-
-    // "Concluir" disponível
     const concluirBtn = screen.getByRole("button", { name: /concluir/i });
     expect(concluirBtn).toBeInTheDocument();
   });
 
+  it("exibe erro quando um aluno do lote já possui plano ativo (422, sem split succeeded/failed)", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_2", email: "bruno@ironforge.test", displayName: "Bruno Aluno", goal: "strength" }),
+      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio", goal: "cutting" }),
+    ]);
+    renderWithProviders(<PlansScreen />);
+
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+
+    await screen.findByText("Ana Personal");
+    fireEvent.click(screen.getByRole("button", { name: /selecionar todos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /próximo/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /confirmar/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await screen.findByRole("alert");
+    expect(screen.getByText(/já possuem plano ativo/i)).toBeInTheDocument();
+  });
+
   it("fecha a modal ao clicar em 'Concluir' após atribuição", async () => {
+    mockActiveAthletes([athleteFixture()]);
     renderWithProviders(<PlansScreen />);
 
     const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
@@ -156,18 +160,14 @@ describe("BulkAssignModal (integração MSW)", () => {
 
     await screen.findByText("Ana Personal");
 
-    // seleciona apenas Ana (ath_1 — não falha)
     fireEvent.click(screen.getByRole("checkbox", { name: /selecionar Ana Personal/i }));
     fireEvent.click(screen.getByRole("button", { name: /próximo/i }));
     fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
 
-    // aguarda step 3
     await screen.findByText(/1 aluno atribuído com sucesso/i);
 
-    // clica Concluir
     fireEvent.click(screen.getByRole("button", { name: /concluir/i }));
 
-    // dialog some do DOM
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });

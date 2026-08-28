@@ -1,15 +1,70 @@
 import type { z } from "zod";
+import { getAccessToken, getSession } from "@/shared/lib/auth/session";
 
 /**
- * Cliente HTTP mínimo do painel do personal. O contrato real será gerado do
- * OpenAPI do backend (ver docs/adr/0003-api-contract-openapi.md); enquanto o
- * backend é só no papel, este cliente é exercido contra handlers MSW nos
- * testes de integração (docs/frontend-architecture.md §Testes).
+ * Cliente HTTP do painel do personal, contra o backend real (contrato em
+ * ironforge-api/docs/openapi.json). Em teste é exercido contra handlers MSW
+ * (docs/frontend-architecture.md §Testes).
  *
  * Invariante: TODO dado que entra é validado com o schema Zod na borda.
  */
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333";
+
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/** Registrado pelo AuthProvider: derruba a sessão e manda para o login. */
+export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
+  unauthorizedHandler = fn;
+}
+
+type RefreshFn = (refreshToken: string) => Promise<{ accessToken: string }>;
+let refreshFn: RefreshFn | null = null;
+let inFlightRefresh: Promise<string | null> | null = null;
+
+/** Registrado pelo AuthProvider para evitar um ciclo de import com a entidade. */
+export function setRefreshHandler(fn: RefreshFn | null): void {
+  refreshFn = fn;
+}
+
+/**
+ * Rotas que não carregam access token. Um 401 vindo delas é a resposta em si —
+ * senha errada, refresh vencido — e não um token a renovar. Deixá-las no
+ * caminho de renovação faria /auth/refresh chamar a si mesmo e travar de vez,
+ * e faria uma senha errada contar duas tentativas no bloqueio do servidor.
+ * /auth/me fica de fora da lista de propósito: essa é autenticada.
+ */
+const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+]);
+
+/**
+ * Uma renovação por vez enquanto houver requisições esperando: o backend
+ * rotaciona o par e revoga a família inteira ao detectar reuso, então duas
+ * renovações concorrentes derrubariam a sessão que a renovação existe para
+ * preservar. Ondas sequenciais renovam de novo, e devem — a segunda já parte
+ * do token que a primeira gravou.
+ */
+function refreshOnce(): Promise<string | null> {
+  if (inFlightRefresh) return inFlightRefresh;
+
+  const refreshToken = getSession()?.refreshToken;
+  if (!refreshToken || !refreshFn) return Promise.resolve(null);
+
+  inFlightRefresh = refreshFn(refreshToken)
+    .then((session) => session.accessToken)
+    .catch(() => null)
+    .finally(() => {
+      inFlightRefresh = null;
+    });
+
+  return inFlightRefresh;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -27,8 +82,36 @@ export class ApiError extends Error {
 
 type RequestOpts = { token?: string; signal?: AbortSignal };
 
+/**
+ * Runs the request, and on 401 renews the session once and runs it again. Only
+ * when the renewal itself fails does the session drop — an expired access token
+ * is routine, not a reason to sign the coach out mid-task.
+ */
+async function fetchWithRenewal(
+  path: string,
+  run: (token?: string) => Promise<Response>,
+  explicitToken: string | undefined,
+): Promise<Response> {
+  const first = await run(explicitToken);
+  if (first.status !== 401 || explicitToken || ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
+    return first;
+  }
+
+  const renewed = await refreshOnce();
+  if (!renewed) {
+    unauthorizedHandler?.();
+    return first;
+  }
+
+  const second = await run(renewed);
+  if (second.status === 401) unauthorizedHandler?.();
+
+  return second;
+}
+
 function authHeaders(token?: string): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const resolved = token ?? getAccessToken();
+  return resolved ? { Authorization: `Bearer ${resolved}` } : {};
 }
 
 async function toApiError(method: string, path: string, res: Response): Promise<ApiError> {
@@ -56,10 +139,15 @@ export async function apiGet<T>(
   schema: z.ZodType<T>,
   opts: RequestOpts = {},
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Accept: "application/json", ...authHeaders(opts.token) },
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    path,
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        headers: { Accept: "application/json", ...authHeaders(token ?? opts.token) },
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError("GET", path, res);
   }
@@ -73,18 +161,23 @@ async function writeJson<T>(
   schema: z.ZodType<T>,
   opts: RequestOpts & { idempotencyKey?: string },
 ): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      // idempotência para writes (ver ADR 0006)
-      ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
-      ...authHeaders(opts.token),
-    },
-    body: JSON.stringify(body),
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    path,
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          // idempotência para writes (ver ADR 0006)
+          ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+          ...authHeaders(token ?? opts.token),
+        },
+        body: JSON.stringify(body),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError(method, path, res);
   }
@@ -118,12 +211,39 @@ export function apiPatch<T>(
   return writeJson("PATCH", path, body, schema, opts);
 }
 
+/** POST sem corpo de resposta (204), ex.: /auth/logout. */
+export async function apiPostVoid(
+  path: string,
+  body: unknown,
+  opts: RequestOpts = {},
+): Promise<void> {
+  const res = await fetchWithRenewal(
+    path,
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token ?? opts.token) },
+        body: JSON.stringify(body),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
+  if (!res.ok) {
+    throw await toApiError("POST", path, res);
+  }
+}
+
 export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "DELETE",
-    headers: authHeaders(opts.token),
-    signal: opts.signal,
-  });
+  const res = await fetchWithRenewal(
+    path,
+    (token) =>
+      fetch(`${API_BASE}${path}`, {
+        method: "DELETE",
+        headers: authHeaders(token ?? opts.token),
+        signal: opts.signal,
+      }),
+    opts.token,
+  );
   if (!res.ok) {
     throw await toApiError("DELETE", path, res);
   }

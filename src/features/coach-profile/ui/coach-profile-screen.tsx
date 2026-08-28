@@ -7,12 +7,13 @@ import { z } from "zod";
 import { useCoachProfile } from "../api/use-coach-profile";
 import { useUpdateCoachProfile } from "../api/use-update-coach-profile";
 import { Card } from "@/shared/ui/card";
+import { SpecialtySchema, SPECIALTY_OPTIONS, SPECIALTY_LABELS } from "@/entities/coach-profile";
 
 const FormSchema = z.object({
   displayName: z.string().min(1, "Informe o nome"),
   slug: z.string().min(1, "Informe o endereço da sua vitrine"),
   cref: z.string(),
-  specialties: z.string(),
+  specialties: z.array(SpecialtySchema),
   bio: z.string().max(500, "Máx. 500 caracteres"),
 });
 type FormValues = z.infer<typeof FormSchema>;
@@ -25,10 +26,11 @@ export function CoachProfileScreen() {
     handleSubmit,
     reset,
     control,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
-    defaultValues: { displayName: "", slug: "", cref: "", specialties: "", bio: "" },
+    defaultValues: { displayName: "", slug: "", cref: "", specialties: [], bio: "" },
   });
 
   useEffect(() => {
@@ -37,7 +39,7 @@ export function CoachProfileScreen() {
         displayName: data.displayName,
         slug: data.slug,
         cref: data.cref ?? "",
-        specialties: data.specialties.join(", "),
+        specialties: data.specialties,
         bio: data.bio ?? "",
       });
     }
@@ -46,23 +48,28 @@ export function CoachProfileScreen() {
   const onSubmit = (values: FormValues) => {
     update.mutate({
       displayName: values.displayName,
-      avatarUrl: data?.avatarUrl ?? null,
       slug: values.slug,
       cref: values.cref || null,
-      specialties: values.specialties
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
+      specialties: values.specialties,
       bio: values.bio || null,
       maxAthletes: data?.maxAthletes ?? null,
     });
   };
 
   const name = useWatch({ control, name: "displayName" });
-  const specialty = useWatch({ control, name: "specialties" });
+  const specialties = useWatch({ control, name: "specialties" });
   const bio = useWatch({ control, name: "bio" });
   const cref = useWatch({ control, name: "cref" });
   const slug = useWatch({ control, name: "slug" });
+
+  const toggleSpecialty = (value: (typeof SPECIALTY_OPTIONS)[number][0], checked: boolean) => {
+    const current = specialties ?? [];
+    setValue(
+      "specialties",
+      checked ? [...current, value] : current.filter((s) => s !== value),
+      { shouldDirty: true },
+    );
+  };
 
   const field =
     "w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark dark:bg-gray-900 dark:text-white/90";
@@ -93,6 +100,8 @@ export function CoachProfileScreen() {
     );
   }
 
+  const specialtyLabels = (specialties ?? []).map((s) => SPECIALTY_LABELS[s]);
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -100,6 +109,9 @@ export function CoachProfileScreen() {
           <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Perfil</h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
             Seus dados profissionais e o que o aluno vê antes de treinar com você.
+          </p>
+          <p className="mt-1 text-theme-xs font-medium text-gray-400">
+            {data.activeAthleteCount} {data.activeAthleteCount === 1 ? "aluno ativo" : "alunos ativos"}
           </p>
         </div>
         <button
@@ -139,12 +151,27 @@ export function CoachProfileScreen() {
             </label>
             <input id="cp-cref" {...register("cref")} className={`mt-1 ${field}`} />
           </div>
-          <div>
-            <label htmlFor="cp-spec" className={label}>
-              Especialidades (separadas por vírgula)
-            </label>
-            <input id="cp-spec" {...register("specialties")} className={`mt-1 ${field}`} />
-          </div>
+          <fieldset>
+            <legend className={label}>Especialidades</legend>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {SPECIALTY_OPTIONS.map(([value, text]) => (
+                <label
+                  key={value}
+                  htmlFor={`cp-spec-${value}`}
+                  className="flex items-center gap-2 text-theme-sm text-gray-700 dark:text-gray-200"
+                >
+                  <input
+                    id={`cp-spec-${value}`}
+                    type="checkbox"
+                    checked={(specialties ?? []).includes(value)}
+                    onChange={(e) => toggleSpecialty(value, e.target.checked)}
+                    className="size-4 rounded border-gray-300 text-brand-500 focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark"
+                  />
+                  {text}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div>
             <label htmlFor="cp-slug" className={label}>
               Endereço da sua vitrine
@@ -212,7 +239,7 @@ export function CoachProfileScreen() {
                   {name || "Seu nome"}
                 </h3>
                 <p className="text-theme-sm text-brand-500 dark:text-brand-accent">
-                  {specialty || "Especialidade"}
+                  {specialtyLabels.length > 0 ? specialtyLabels.join(", ") : "Especialidade"}
                 </p>
                 <p className="text-theme-xs text-gray-400">CREF {cref || "—"}</p>
               </div>

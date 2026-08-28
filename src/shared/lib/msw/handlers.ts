@@ -1,248 +1,200 @@
 import { http, HttpResponse } from "msw";
-import { z } from "zod";
 import { API_BASE } from "@/shared/lib/api/client";
-import type { AthleteListItem } from "@/entities/athlete";
-import { InvitationInputSchema } from "@/entities/invitation";
+import type { Athlete } from "@/entities/athlete";
+import { AthleteUpdateInputSchema } from "@/entities/athlete";
+import type { Invitation, CreateInvitationResponse } from "@/entities/invitation";
+import { CreateInvitationInputSchema } from "@/entities/invitation";
 import { planHandlers } from "./plan-handlers";
 import { videoHandlers } from "./video-handlers";
 import { exerciseHandlers } from "./exercise-handlers";
 import { coachProfileHandlers } from "./coach-profile-handlers";
-import { billingHandlers } from "./billing-handlers";
+import { authHandlers } from "./auth-handlers";
 import { publicCoachHandlers } from "./public-coach-handlers";
+import { measurementHandlers } from "./measurement-handlers";
 
-// Handlers canônicos do contrato — reusados pelo dev (browser worker) e pelos
-// testes (node server). Ver docs/superpowers/specs/2026-05-26-students-table-slice1-design.md.
+// Handlers canônicos do contrato real (../ironforge-api/docs/openapi.json) —
+// reusados pelo dev (browser worker) e pelos testes (node server).
 
-export function makeAthlete(over: Partial<AthleteListItem> = {}): AthleteListItem {
+function errorBody(code: string, message: string) {
+  return { error: { code, message, details: {} } };
+}
+
+function unauthorized(request: Request): boolean {
+  return !request.headers.get("Authorization");
+}
+
+export function makeAthlete(over: Partial<Athlete> = {}): Athlete {
   return {
-    athleteId: "ath_1",
+    id: "ath_1",
+    email: "ana@ironforge.test",
     displayName: "Ana Personal",
     avatarUrl: null,
+    status: "active",
     goal: "hypertrophy",
     experienceLevel: "intermediate",
-    relationStatus: "active",
-    hasActivePlan: true,
-    activePlanId: "t1",
-    lastSessionAt: "2026-05-25T18:30:00.000Z",
+    unitSystem: "kg",
+    bodyweightKg: 62,
+    restrictions: [],
+    startedAt: "2026-05-01T10:00:00.000Z",
+    terminatedAt: null,
     ...over,
   };
 }
 
-/** Conjunto de alunos de exemplo para o dev (mock no browser). */
-export function devAthletes(): AthleteListItem[] {
+/** Conjunto de alunos de exemplo para o dev (mock no browser) e seed dos testes. */
+export function devAthletes(): Athlete[] {
   return [
     makeAthlete(),
     makeAthlete({
-      athleteId: "ath_2",
+      id: "ath_2",
+      email: "bruno@ironforge.test",
       displayName: "Bruno Aluno",
+      status: "pending",
       goal: "strength",
-      hasActivePlan: false,
-      activePlanId: null,
-      lastSessionAt: null,
+      bodyweightKg: null,
     }),
     makeAthlete({
-      athleteId: "ath_3",
+      id: "ath_3",
+      email: "carla@ironforge.test",
       displayName: "Carla Inácio",
+      status: "suspended",
       goal: "cutting",
       experienceLevel: "beginner",
-      hasActivePlan: true,
-      activePlanId: "t2",
-      lastSessionAt: "2026-05-01T10:00:00.000Z",
+      bodyweightKg: 58,
     }),
   ];
 }
 
-// Store in-memory mutable — seeded once; reset via resetAthletes().
-// Permite que POST /coach/invitations faça append sem clobberar os testes
-// de contrato (que exigem items[0].displayName === "Ana Personal").
-let store: AthleteListItem[] = devAthletes();
-
+// Stores in-memory mutáveis — reset via resetAthletes() (teardown de teste).
+let athletes: Athlete[] = devAthletes();
+let invites: Invitation[] = [];
 let inviteSeq = 0;
-const inviteUid = () => `inv_${++inviteSeq}`;
 
-/** E-mails já convidados — evita duplicatas no store de desenvolvimento. */
-const invitedEmails = new Set<string>();
-
-/** Reseta o store e contadores para o estado inicial (teardown de teste). */
 export function resetAthletes(): void {
-  store = devAthletes();
+  athletes = devAthletes();
+  invites = [];
   inviteSeq = 0;
-  invitedEmails.clear();
 }
 
-// Zod schema para o body de assign-plan (validação na borda do handler)
-const AssignPlanBodySchema = z.object({
-  templateId: z.string().min(1),
-  startDate: z.string().min(1),
-});
-
 export const handlers = [
-  http.get(`${API_BASE}/coach/athletes`, ({ request }) => {
-    // multi-tenant: sem token = não autorizado (ver docs/adr/0005-multi-tenant-rls.md)
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
+  http.get(`${API_BASE}/athletes`, ({ request }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
-    return HttpResponse.json({ items: store, nextCursor: null });
+
+    const status = new URL(request.url).searchParams.get("status");
+    const filtered = status ? athletes.filter((a) => a.status === status) : athletes;
+    return HttpResponse.json(filtered);
   }),
 
-  http.post(`${API_BASE}/coach/invitations`, async ({ request }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
+  // Rotas /athletes/invites são registradas antes de /athletes/:id — MSW
+  // casa path patterns na ordem declarada e "invites" bateria com :id primeiro.
+  http.get(`${API_BASE}/athletes/invites`, ({ request }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+    }
+    return HttpResponse.json(invites);
+  }),
+
+  http.post(`${API_BASE}/athletes/invites`, async ({ request }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
 
     const body: unknown = await request.json();
-    const parsed = InvitationInputSchema.safeParse(body);
+    const parsed = CreateInvitationInputSchema.safeParse(body);
     if (!parsed.success) {
-      return new HttpResponse(null, { status: 400 });
+      return HttpResponse.json(errorBody("VALIDATION_ERROR", "E-mail inválido"), { status: 422 });
     }
 
-    const token = inviteUid();
-    const athleteId = `ath_inv_${token}`;
-    const email = parsed.data.email;
-
-    // Dedup: se o e-mail já foi convidado, não cria duplicata no store
-    if (email && invitedEmails.has(email)) {
-      const invitation = {
-        id: token,
-        email,
-        inviteUrl: `https://app.ironforge.fit/i/${token}`,
-        status: "pending" as const,
-        createdAt: new Date().toISOString(),
-      };
-      return HttpResponse.json(invitation, { status: 201 });
+    const email = parsed.data.email ?? null;
+    if (email && invites.some((i) => i.email === email)) {
+      return HttpResponse.json(
+        errorBody("CONFLICT", "Já existe um convite pendente para este e-mail"),
+        { status: 409 },
+      );
     }
-    if (email) invitedEmails.add(email);
 
-    // Deriva displayName: local-part do e-mail ou fallback
-    const displayName = email ? email.split("@")[0] : "Convite pendente";
+    const id = `inv_${++inviteSeq}`;
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    // APPEND (não prepend) — mantém items[0] === "Ana Personal" para o contrato
-    store = [
-      ...store,
-      makeAthlete({
-        athleteId,
-        displayName,
-        relationStatus: "pending",
-        hasActivePlan: false,
-        activePlanId: null,
-        lastSessionAt: null,
-      }),
-    ];
+    invites = [...invites, { id, email, expiresAt, createdAt: now.toISOString() }];
 
-    const invitation = {
-      id: token,
-      email: email ?? null,
-      inviteUrl: `https://app.ironforge.fit/i/${token}`,
-      status: "pending" as const,
-      createdAt: new Date().toISOString(),
+    const response: CreateInvitationResponse = {
+      id,
+      token: id,
+      deepLink: `https://app.ironforge.fit/i/${id}`,
+      email,
+      expiresAt,
     };
-
-    return HttpResponse.json(invitation, { status: 201 });
+    return HttpResponse.json(response, { status: 201 });
   }),
 
-  // POST /coach/athletes/:id/assign-plan
-  // 401 sem token; 404 se não encontrado ou se pending; 400 se body inválido
-  // Retorna { ok: true, athlete: AthleteListItem } atualizado
-  http.post(`${API_BASE}/coach/athletes/:id/assign-plan`, async ({ request, params }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
+  http.delete(`${API_BASE}/athletes/invites/:id`, ({ request, params }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
 
-    const athleteId = String(params.id);
-    const idx = store.findIndex((a) => a.athleteId === athleteId);
-
+    const idx = invites.findIndex((i) => i.id === String(params.id));
     if (idx === -1) {
-      return new HttpResponse(null, { status: 404 });
+      return HttpResponse.json(errorBody("NOT_FOUND", "Convite não encontrado"), { status: 404 });
+    }
+    invites = invites.filter((_, i) => i !== idx);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(`${API_BASE}/athletes/:id`, ({ request, params }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
 
-    const athlete = store[idx];
+    const athlete = athletes.find((a) => a.id === String(params.id));
+    if (!athlete) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
+    }
+    return HttpResponse.json(athlete);
+  }),
 
-    // Atletas pendentes não podem receber plano (guardrail do PO)
-    if (athlete.relationStatus === "pending") {
-      return new HttpResponse(null, { status: 404 });
+  http.patch(`${API_BASE}/athletes/:id`, async ({ request, params }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+    }
+
+    const idx = athletes.findIndex((a) => a.id === String(params.id));
+    if (idx === -1) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
     }
 
     const body: unknown = await request.json();
-    const parsed = AssignPlanBodySchema.safeParse(body);
+    const parsed = AthleteUpdateInputSchema.safeParse(body);
     if (!parsed.success) {
-      return new HttpResponse(null, { status: 400 });
+      return HttpResponse.json(errorBody("VALIDATION_ERROR", "Dados inválidos"), { status: 422 });
     }
 
-    const updated: AthleteListItem = {
-      ...athlete,
-      hasActivePlan: true,
-      activePlanId: parsed.data.templateId,
-    };
-
-    store = store.map((a, i) => (i === idx ? updated : a));
-
-    return HttpResponse.json({ ok: true, athlete: updated });
+    const updated: Athlete = { ...athletes[idx], ...parsed.data };
+    athletes = athletes.map((a, i) => (i === idx ? updated : a));
+    return HttpResponse.json(updated);
   }),
 
-  // POST /coach/athletes/:id/resend-invite
-  // 401 sem token; 404 se não encontrado
-  // Retorna { resentAt, email }
-  http.post(`${API_BASE}/coach/athletes/:id/resend-invite`, ({ request, params }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
+  http.delete(`${API_BASE}/athletes/:id`, ({ request, params }) => {
+    if (unauthorized(request)) {
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
 
-    const athleteId = String(params.id);
-    const athlete = store.find((a) => a.athleteId === athleteId);
-
-    if (!athlete) {
-      return new HttpResponse(null, { status: 404 });
+    const idx = athletes.findIndex((a) => a.id === String(params.id));
+    if (idx === -1) {
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
     }
-
-    return HttpResponse.json({
-      resentAt: new Date().toISOString(),
-      email: null,
-    });
-  }),
-
-  // POST /coach/athletes/:id/suspend — suspende acesso do aluno (inadimplência)
-  http.post(`${API_BASE}/coach/athletes/:id/suspend`, ({ request, params }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
-    }
-    const athleteId = String(params.id);
-    const idx = store.findIndex((a) => a.athleteId === athleteId);
-    if (idx === -1) return new HttpResponse(null, { status: 404 });
-    const updated: AthleteListItem = { ...store[idx], relationStatus: "suspended" };
-    store = store.map((a, i) => (i === idx ? updated : a));
-    return HttpResponse.json({ ok: true, athlete: updated });
-  }),
-
-  // POST /coach/athletes/:id/reactivate — reativa aluno suspenso
-  http.post(`${API_BASE}/coach/athletes/:id/reactivate`, ({ request, params }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
-    }
-    const athleteId = String(params.id);
-    const idx = store.findIndex((a) => a.athleteId === athleteId);
-    if (idx === -1) return new HttpResponse(null, { status: 404 });
-    const updated: AthleteListItem = { ...store[idx], relationStatus: "active" };
-    store = store.map((a, i) => (i === idx ? updated : a));
-    return HttpResponse.json({ ok: true, athlete: updated });
-  }),
-
-  // POST /coach/athletes/:id/terminate — encerra acompanhamento (irreversível)
-  http.post(`${API_BASE}/coach/athletes/:id/terminate`, ({ request, params }) => {
-    if (!request.headers.get("Authorization")) {
-      return new HttpResponse(null, { status: 401 });
-    }
-    const athleteId = String(params.id);
-    const idx = store.findIndex((a) => a.athleteId === athleteId);
-    if (idx === -1) return new HttpResponse(null, { status: 404 });
-    const updated: AthleteListItem = { ...store[idx], relationStatus: "terminated" };
-    store = store.map((a, i) => (i === idx ? updated : a));
-    return HttpResponse.json({ ok: true, athlete: updated });
+    athletes = athletes.filter((_, i) => i !== idx);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   ...planHandlers,
   ...videoHandlers,
   ...exerciseHandlers,
   ...coachProfileHandlers,
-  ...billingHandlers,
+  ...authHandlers,
   ...publicCoachHandlers,
+  ...measurementHandlers,
 ];

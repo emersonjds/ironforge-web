@@ -7,9 +7,8 @@ import { API_BASE } from "@/shared/lib/api/client";
 import { StudentsScreen } from "@/features/students";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
 
-const INVITATIONS_PATH = `${API_BASE}/coach/invitations`;
+const INVITES_PATH = `${API_BASE}/athletes/invites`;
 
-// Reseta o store entre testes para evitar bleed de estado.
 afterEach(() => {
   resetAthletes();
 });
@@ -39,7 +38,7 @@ describe("InviteAthleteModal (integração MSW)", () => {
     expect(screen.getByRole("button", { name: /copiar/i })).toBeInTheDocument();
   });
 
-  it("gera convite com e-mail e o aluno aparece como pendente na lista", async () => {
+  it("gera convite com e-mail e ele aparece na lista de convites pendentes", async () => {
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
@@ -49,15 +48,56 @@ describe("InviteAthleteModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    expect(await screen.findByText(/convite enviado para novato@academia\.com/i)).toBeInTheDocument();
-    // query invalidada → o aluno pendente entra na lista (atrás do modal)
-    await waitFor(() => expect(screen.getByText("novato")).toBeInTheDocument());
+    expect(await screen.findByText(/convite criado para novato@academia\.com/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+    expect(await screen.findByText("novato@academia.com")).toBeInTheDocument();
+  });
+
+  it("revoga um convite pendente", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "revogar@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+    await screen.findByText(/convite criado/i);
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+
+    const revokeButton = await screen.findByRole("button", { name: /revogar/i });
+    fireEvent.click(revokeButton);
+
+    await waitFor(() => {
+      expect(screen.queryByText("revogar@academia.com")).not.toBeInTheDocument();
+    });
+  });
+
+  it("exibe conflito quando o e-mail já tem convite pendente", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "duplicado@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+    await screen.findByText(/convite criado/i);
+    fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
+
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "duplicado@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    expect(await screen.findByText(/já existe um convite pendente/i)).toBeInTheDocument();
   });
 
   it("exibe erro de validação para e-mail inválido sem fazer requisição", async () => {
     let requestMade = false;
     server.use(
-      http.post(INVITATIONS_PATH, () => {
+      http.post(INVITES_PATH, () => {
         requestMade = true;
         return HttpResponse.json({}, { status: 201 });
       }),
@@ -78,9 +118,7 @@ describe("InviteAthleteModal (integração MSW)", () => {
   });
 
   it("mostra erro de rede quando a API falha", async () => {
-    server.use(
-      http.post(INVITATIONS_PATH, () => new HttpResponse(null, { status: 500 })),
-    );
+    server.use(http.post(INVITES_PATH, () => new HttpResponse(null, { status: 500 })));
 
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
@@ -90,11 +128,5 @@ describe("InviteAthleteModal (integração MSW)", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByText(/não foi possível criar o convite/i)).toBeInTheDocument();
-  });
-
-  it("contrato: GET /coach/athletes mantém Ana Personal em items[0] após convite", async () => {
-    renderWithProviders(<StudentsScreen />);
-    const firstRow = await screen.findByText("Ana Personal");
-    expect(firstRow).toBeInTheDocument();
   });
 });
