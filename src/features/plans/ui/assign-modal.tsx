@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAthletes } from "@/entities/athlete";
+import DatePicker from "@/components/form/date-picker";
 import { useAssign } from "../api/use-assign";
 
 function todayIso(): string {
@@ -37,11 +38,15 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
     defaultValues: { athleteId: "", startDate: todayIso(), coachNotes: "" },
   });
+
+  const startDate = watch("startDate");
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -171,21 +176,14 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
               </div>
 
               <div>
-                <label htmlFor="assign-start-date" className="mb-1.5 block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-                  Data de início
-                </label>
-                <input
+                <DatePicker
                   id="assign-start-date"
-                  type="date"
-                  {...register("startDate")}
-                  aria-invalid={!!errors.startDate}
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-800 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+                  label="Data de início"
+                  value={startDate}
+                  onChange={(isoDate) => setValue("startDate", isoDate, { shouldValidate: true })}
+                  required
+                  error={errors.startDate?.message}
                 />
-                {errors.startDate && (
-                  <p role="alert" className="mt-1 text-theme-xs text-error-500">
-                    {errors.startDate.message}
-                  </p>
-                )}
               </div>
 
               <div>
