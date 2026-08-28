@@ -3,9 +3,9 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearSession, getSession, type Session } from "@/shared/lib/auth/session";
-import { setUnauthorizedHandler } from "@/shared/lib/api/client";
-import { logout as revokeSession } from "@/entities/session";
+import { clearSession, getSession, saveSession, type Session } from "@/shared/lib/auth/session";
+import { setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
+import { logout as revokeSession, refreshSession } from "@/entities/session";
 
 type AuthContextType = {
   session: Session | null;
@@ -43,7 +43,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refresh();
     setIsLoading(false);
     setUnauthorizedHandler(logout);
-    return () => setUnauthorizedHandler(null);
+    setRefreshHandler(async (refreshToken) => {
+      const renewed = await refreshSession(refreshToken);
+      saveSession(renewed);
+      refresh();
+      return renewed;
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+      setRefreshHandler(null);
+    };
   }, [refresh, logout]);
 
   return (
