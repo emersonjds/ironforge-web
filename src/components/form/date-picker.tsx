@@ -60,7 +60,10 @@ export default function DatePicker({
     // O usuário lê e digita d/m/Y; o valor que sai daqui é sempre ISO, que é o
     // que os formulários e a API esperam.
     const instance = flatpickr(inputRef.current, {
-      static: true,
+      // Sem `static`, o calendário flutua sobre o modal em vez de ser recortado
+      // pelo corpo rolável dele. `disableMobile` evita que o flatpickr troque a si
+      // mesmo pelo seletor nativo e deixe dois campos na tela no celular.
+      disableMobile: true,
       monthSelectorType: "static",
       locale: Portuguese,
       dateFormat: "d/m/Y",
