@@ -17,3 +17,22 @@ export function logout(refreshToken: string): Promise<void> {
 export function getCurrentUser(): Promise<SessionUser> {
   return apiGet("/auth/me", SessionUserSchema);
 }
+
+/** POST /auth/refresh — rotaciona o par de tokens. */
+export function refreshSession(refreshToken: string): Promise<Session> {
+  return apiPost("/auth/refresh", { refreshToken }, SessionSchema);
+}
+
+/**
+ * POST /auth/forgot-password — responde 202 exista ou não a conta. A tela não
+ * pode diferenciar os dois casos, senão desfaz a proteção contra enumeração
+ * que o servidor mantém de propósito.
+ */
+export function requestPasswordReset(email: string): Promise<void> {
+  return apiPostVoid("/auth/forgot-password", { email });
+}
+
+/** POST /auth/reset-password — uso único, e derruba toda sessão aberta. */
+export function resetPassword(token: string, password: string): Promise<void> {
+  return apiPostVoid("/auth/reset-password", { token, password });
+}
