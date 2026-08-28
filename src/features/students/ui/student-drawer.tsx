@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
 import { CurrentPlanCard } from "@/features/plans";
+import { MeasurementsCard } from "@/features/measurements";
 import { useUpdateAthlete } from "../api/use-update-athlete";
 
 const GOAL_LABEL: Record<Goal, string> = {
@@ -147,20 +148,13 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
     );
   }
 
-  const prefersReducedMotion =
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false;
-
-  const transitionClass = prefersReducedMotion ? "" : "transition-transform duration-300 ease-in-out";
+  // Fechado sai do DOM: o conteúdo dispara as consultas do aluno, e mantê-lo
+  // montado buscaria medidas e plano de alguém que ninguém está olhando.
+  if (!isOpen) return null;
 
   return (
-    <>
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className={["fixed inset-0 z-40 bg-black/40", isOpen ? "block" : "hidden"].join(" ")}
-      />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/40" />
 
       <div
         ref={panelRef}
@@ -168,11 +162,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
         aria-modal="true"
         aria-labelledby="student-drawer-title"
         onKeyDown={handleKeyDown}
-        className={[
-          "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-white shadow-xl dark:bg-gray-900 sm:w-[440px]",
-          transitionClass,
-          isOpen ? "translate-x-0" : "translate-x-full",
-        ].join(" ")}
+        className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900"
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 id="student-drawer-title" className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
@@ -182,7 +172,7 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Fechar painel"
+            aria-label="Fechar"
             className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
           >
             <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -218,6 +208,10 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
             <hr className="border-gray-200 dark:border-gray-800" />
 
             <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
 
             <hr className="border-gray-200 dark:border-gray-800" />
 
@@ -335,6 +329,6 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
