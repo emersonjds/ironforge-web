@@ -122,6 +122,14 @@ export default function SignInForm() {
                     <p className="mt-1 text-theme-xs text-error-500">{errors.password.message}</p>
                   ) : null}
                 </div>
+                <div className="flex justify-end">
+                  <Link
+                    href="/forgot-password"
+                    className="text-theme-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
+                  >
+                    Esqueceu a senha?
+                  </Link>
+                </div>
                 <div>
                   <Button className="w-full" size="sm" disabled={isSubmitting}>
                     {isSubmitting ? "Entrando…" : "Entrar"}
