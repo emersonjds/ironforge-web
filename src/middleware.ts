@@ -5,12 +5,19 @@ const apiOrigin = new URL(
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333",
 ).origin;
 
+/**
+ * React Refresh reconstrói stack traces com eval() e o dev server não sobe sem
+ * isso. Só em desenvolvimento: em produção o React nunca chama eval(), e abrir
+ * essa brecha lá desmontaria a defesa contra XSS que o nonce constrói.
+ */
+const scriptSrcExtras = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+
 export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    `script-src 'self' 'nonce-${nonce}'${scriptSrcExtras}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data:",
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
