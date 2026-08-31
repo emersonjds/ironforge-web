@@ -13,6 +13,7 @@ import {
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
 import { CurrentPlanCard } from "@/features/plans";
 import { MeasurementsCard } from "@/features/measurements";
+import { WorkoutSessionsCard } from "@/features/workout-sessions";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -221,6 +222,10 @@ export function StudentDrawer({ athlete, triggerRef, onClose }: StudentDrawerPro
             <hr className="border-gray-200 dark:border-gray-800" />
 
             <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
+
+            <hr className="border-gray-200 dark:border-gray-800" />
+
+            <WorkoutSessionsCard athleteId={athlete.id} />
 
             <hr className="border-gray-200 dark:border-gray-800" />
 
