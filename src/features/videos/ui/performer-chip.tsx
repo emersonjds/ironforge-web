@@ -1,7 +1,5 @@
 import { PERFORMER_LABEL, PERFORMER_LETTER, type PerformerGender } from "@/entities/video";
 
-// Duas silhuetas abstratas e distintas — proporções diferentes, sem qualquer
-// marcador cultural (regra de produto: nunca a palavra gênero na UI).
 function SilhouetteGlyph({ value }: { value: PerformerGender }) {
   if (value === "female") {
     return (
