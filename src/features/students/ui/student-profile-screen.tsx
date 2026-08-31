@@ -1,0 +1,144 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAthlete } from "@/entities/athlete";
+import type { Athlete } from "@/entities/athlete";
+import { ApiError } from "@/shared/lib/api/client";
+import { Card } from "@/shared/ui/card";
+import { TabList, TabPanel } from "@/shared/ui/tabs";
+import { CurrentPlanCard } from "@/features/plans";
+import { MeasurementsCard } from "@/features/measurements";
+import { WorkoutSessionsCard } from "@/features/workout-sessions";
+import { useActiveTab } from "../model/use-active-tab";
+import { StudentProfileHeader } from "./student-profile-header";
+import { StudentProfileForm, useStudentProfileForm } from "./student-profile-form";
+import { RemoveAthleteModal } from "./remove-athlete-modal";
+
+// Dieta (SPA-256) entra aqui quando o backend dela existir: uma linha em
+// TAB_IDS/TAB_LABEL e um bloco `activeTab === "dieta"` abaixo.
+const TAB_IDS = ["treinos", "medidas", "perfil"] as const;
+type TabId = (typeof TAB_IDS)[number];
+
+const TAB_LABEL: Record<TabId, string> = {
+  treinos: "Treinos",
+  medidas: "Medidas",
+  perfil: "Perfil",
+};
+const TABS = TAB_IDS.map((id) => ({ id, label: TAB_LABEL[id] }));
+const ID_PREFIX = "student-tabs";
+
+function isTabId(value: string): value is TabId {
+  return (TAB_IDS as readonly string[]).includes(value);
+}
+
+interface StudentProfileScreenProps {
+  athleteId: string;
+}
+
+export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
+  const { data: athlete, isLoading, isError, error, refetch } = useAthlete(athleteId);
+  const notFound = error instanceof ApiError && error.status === 404;
+
+  if (isLoading) {
+    return (
+      <p role="status" aria-live="polite" className="text-theme-sm text-gray-400">
+        Carregando aluno…
+      </p>
+    );
+  }
+
+  if (notFound) {
+    return (
+      <Card className="p-10 text-center">
+        <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Aluno não encontrado</p>
+        <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+          Esse aluno não existe ou não pertence a você.
+        </p>
+        <Link href="/students" className="btn-primary mt-4 inline-flex px-4 py-2.5 text-theme-sm">
+          Voltar para alunos
+        </Link>
+      </Card>
+    );
+  }
+
+  if (isError || !athlete) {
+    return (
+      <Card variant="alert" role="alert" className="p-6 text-center">
+        <p className="text-theme-sm text-error-600 dark:text-error-400">
+          Não foi possível carregar este aluno.
+        </p>
+        <button type="button" onClick={() => refetch()} className="btn-primary mt-3 px-4 py-2 text-theme-sm">
+          Tentar de novo
+        </button>
+      </Card>
+    );
+  }
+
+  return <StudentProfileContent athlete={athlete} />;
+}
+
+interface StudentProfileContentProps {
+  athlete: Athlete;
+}
+
+function StudentProfileContent({ athlete }: StudentProfileContentProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useActiveTab(athlete.id, TAB_IDS, "treinos");
+  const profileForm = useStudentProfileForm(athlete);
+  const [removeTarget, setRemoveTarget] = useState<Athlete | null>(null);
+
+  function handleTabChange(id: string) {
+    if (isTabId(id)) setActiveTab(id);
+  }
+
+  return (
+    <div className="space-y-5">
+      <StudentProfileHeader athlete={athlete} />
+
+      <TabList idPrefix={ID_PREFIX} label="Seções do aluno" tabs={TABS} activeId={activeTab} onChange={handleTabChange} />
+
+      {activeTab === "treinos" && (
+        <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
+          <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
+          <WorkoutSessionsCard athleteId={athlete.id} />
+        </TabPanel>
+      )}
+
+      {activeTab === "medidas" && (
+        <TabPanel idPrefix={ID_PREFIX} id="medidas">
+          <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
+        </TabPanel>
+      )}
+
+      {activeTab === "perfil" && (
+        <TabPanel idPrefix={ID_PREFIX} id="perfil" className="space-y-6">
+          <StudentProfileForm form={profileForm} />
+
+          <div className="rounded-lg border border-error-200 p-4 dark:border-error-500/30">
+            <h2 className="text-theme-xs font-medium uppercase tracking-wide text-error-600 dark:text-error-400">
+              Zona de risco
+            </h2>
+            <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+              Remover o aluno encerra o acompanhamento e o acesso dele ao app. Essa ação não pode ser desfeita.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRemoveTarget(athlete)}
+              className="mt-3 min-h-11 rounded-lg border border-error-300 px-4 text-theme-sm font-medium text-error-600 transition-colors hover:bg-error-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-error-500/40 dark:text-error-400 dark:hover:bg-error-500/10"
+            >
+              Remover aluno
+            </button>
+          </div>
+
+          <RemoveAthleteModal
+            athlete={removeTarget}
+            onClose={() => setRemoveTarget(null)}
+            onRemoved={() => router.push("/students")}
+          />
+        </TabPanel>
+      )}
+    </div>
+  );
+}

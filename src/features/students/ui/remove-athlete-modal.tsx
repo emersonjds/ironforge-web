@@ -9,9 +9,11 @@ import { useDeleteAthlete } from "../api/use-delete-athlete";
 interface RemoveAthleteModalProps {
   athlete: Athlete | null;
   onClose: () => void;
+  /** Chamado após a remoção ter sucesso — quem chama decide para onde ir. */
+  onRemoved?: () => void;
 }
 
-export function RemoveAthleteModal({ athlete, onClose }: RemoveAthleteModalProps) {
+export function RemoveAthleteModal({ athlete, onClose, onRemoved }: RemoveAthleteModalProps) {
   const mutation = useDeleteAthlete();
   const toast = useToast();
 
@@ -23,6 +25,7 @@ export function RemoveAthleteModal({ athlete, onClose }: RemoveAthleteModalProps
         mutation.reset();
         onClose();
         toast.success("Aluno removido.");
+        onRemoved?.();
       },
     });
   }
