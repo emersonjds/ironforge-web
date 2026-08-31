@@ -12,12 +12,12 @@ function errorBody(code: string, message: string) {
   return { error: { code, message, details: {} } };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+
 /** Timestamp relativo a agora, independente da data em que os testes rodam. */
-function daysAgo(days: number, hour = 7): string {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() - days);
-  d.setUTCHours(hour, 0, 0, 0);
-  return d.toISOString();
+function ago(ms: number): string {
+  return new Date(Date.now() - ms).toISOString();
 }
 
 function makeSet(over: Partial<WorkoutSet> = {}): WorkoutSet {
@@ -33,13 +33,13 @@ function makeSet(over: Partial<WorkoutSet> = {}): WorkoutSet {
     reps: 8,
     rir: 2,
     restTakenSeconds: 90,
-    completedAt: daysAgo(2),
+    completedAt: ago(2 * DAY_MS),
     notes: null,
     editedAt: null,
     originalWeight: null,
     version: 1,
-    createdAt: daysAgo(2),
-    updatedAt: daysAgo(2),
+    createdAt: ago(2 * DAY_MS),
+    updatedAt: ago(2 * DAY_MS),
     ...over,
   };
 }
@@ -50,14 +50,14 @@ function makeSession(over: Partial<WorkoutSession> = {}): WorkoutSession {
     athleteId: ATHLETE_WITH_HISTORY,
     assignedPlanId: null,
     planDayId: null,
-    startedAt: daysAgo(2, 7),
-    endedAt: daysAgo(2, 8),
+    startedAt: ago(2 * DAY_MS + HOUR_MS),
+    endedAt: ago(2 * DAY_MS),
     bodyweightKg: 83,
     perceivedFatigue: 7,
     notes: null,
     version: 1,
-    createdAt: daysAgo(2, 7),
-    updatedAt: daysAgo(2, 8),
+    createdAt: ago(2 * DAY_MS + HOUR_MS),
+    updatedAt: ago(2 * DAY_MS),
     ...over,
   };
 }
@@ -66,14 +66,14 @@ function seedSessions(): WorkoutSession[] {
   return [
     makeSession({
       id: "s1",
-      startedAt: daysAgo(2, 7),
-      endedAt: daysAgo(2, 8),
+      startedAt: ago(2 * DAY_MS + HOUR_MS),
+      endedAt: ago(2 * DAY_MS),
       notes: "Treino puxado, mas consegui bater a carga do peito.",
     }),
     makeSession({
       id: "s2",
       athleteId: ATHLETE_WITH_HISTORY,
-      startedAt: daysAgo(0, 6),
+      startedAt: ago(HOUR_MS),
       endedAt: null,
       notes: null,
       perceivedFatigue: null,
@@ -82,8 +82,8 @@ function seedSessions(): WorkoutSession[] {
     makeSession({
       id: "s3",
       athleteId: ATHLETE_INACTIVE,
-      startedAt: daysAgo(10, 7),
-      endedAt: daysAgo(10, 8),
+      startedAt: ago(10 * DAY_MS + HOUR_MS),
+      endedAt: ago(10 * DAY_MS),
       notes: null,
     }),
   ];
