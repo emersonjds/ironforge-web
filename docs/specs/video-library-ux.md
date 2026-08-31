@@ -106,7 +106,7 @@ O dado é `performerGender: male|female|all`, apresentado com rótulo explícito
 | Bloquear o salvamento sem exercício vinculado | Abandono do envio inteiro; o custo do vínculo faltante se cobra depois, com visibilidade |
 | Modal bloqueante durante o upload | Sequestra minutos da hora mais cara da plataforma |
 | Copiar o vídeo do catálogo para a biblioteca do coach | Confunde propriedade e apaga o "o que ainda preciso gravar" |
-| Qualquer palavra de gênero no rótulo do executante | Anti-escopo explícito do produto |
+| Categorizar o exercício como "de homem" ou "de mulher" | O rótulo qualifica o vídeo de demonstração, nunca o exercício |
 | Barra de "cobertura da biblioteca", selos, streaks, ranking entre coaches | Gamificação e comparação — anti-escopo |
 | Player customizado no MVP | `<iframe>` do YouTube e `<video controls>` nativo resolvem; player próprio é dívida de a11y |
 
@@ -117,7 +117,7 @@ Entidades: `Video`, `ExerciseDemo`, `Exercise`. Endpoints exatamente como a spec
 Ajustes de schema no front (`src/entities/video/schema.ts`):
 - `coachId: z.string().nullable()` — `null` = catálogo da plataforma (hoje o schema exige string e vai quebrar o parse na borda ao listar o catálogo).
 - `source: z.enum(["youtube", "upload"])`, `youtubeVideoId: z.string().nullable()`, `errorReason: z.string().nullable()`.
-- `PERFORMER_LABEL` → silhuetas (§6).
+- `PERFORMER_LABEL` → rótulos explícitos de gênero (§6).
 - `VIDEO_STATUS_LABEL`: `pending` = **"Enviando"** (o personal não sabe o que é "na fila" de um registro pendente); estado local de interrupção = **"Envio interrompido"** (derivado no cliente: `status === "pending"` sem upload ativo na bandeja).
 
 Estado (regra de `frontend-architecture.md`):
@@ -225,7 +225,7 @@ Depois que a via foi escolhida (link colado **ou** arquivo selecionado), o mesmo
 │  └────────────────────────────────────────────────────────┘  │
 │                                                              │
 │  Executante  ⓘ                                               │
-│  ( ⬤ Silhueta A )  ( ⬤ Silhueta B )  ( ⬤ Ambos ← padrão )    │
+│  ( ⬤ Masculino )  ( ⬤ Feminino )  ( ⬤ Ambos ← padrão )       │
 │                                                              │
 ├──────────────────────────────────────────────────────────────┤
 │  Sem exercício este vídeo não aparece   [Cancelar] [ Salvar ] │
@@ -302,7 +302,7 @@ O sheet vira **full-screen** com barra de ação fixa acima do teclado. A bandej
 
 | Camada | Arquivo | Papel |
 |---|---|---|
-| `entities/video` | `schema.ts` | `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos de silhueta |
+| `entities/video` | `schema.ts` | `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos do executante |
 | `entities/video` | `lib/parse-youtube-url.ts` | Aceita `watch?v=`, `youtu.be/`, `/embed/`, `/shorts/` — mesmas formas do backend (+ teste unitário) |
 | `entities/exercise-demo` | `schema.ts` | `ExerciseDemo` |
 | `features/videos/model` | `use-upload-queue-store.ts` | Zustand: fila, progresso, cancelar, reenviar |
@@ -500,7 +500,7 @@ Player customizado, edição/corte no browser, upload resumível multipart, lege
 
 ## Plano (arquivos / tarefas)
 
-- [ ] `src/entities/video/schema.ts` — `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos de silhueta
+- [ ] `src/entities/video/schema.ts` — `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos do executante
 - [ ] `src/entities/video/lib/parse-youtube-url.ts` (+ unit)
 - [ ] `src/entities/exercise-demo/{schema.ts,index.ts}`
 - [ ] `src/features/videos/model/use-upload-queue-store.ts` (+ unit do reducer)
