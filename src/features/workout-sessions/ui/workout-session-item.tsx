@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { WorkoutSession } from "@/entities/workout-session";
 import { formatDuration, formatSessionDate } from "../lib/format";
+import { WorkoutSessionDetail } from "./workout-session-detail";
 
 interface WorkoutSessionItemProps {
   session: WorkoutSession;
@@ -7,6 +9,7 @@ interface WorkoutSessionItemProps {
 }
 
 export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const duration = formatDuration(session.startedAt, session.endedAt);
   const inProgress = session.endedAt === null;
 
@@ -36,6 +39,21 @@ export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProp
           )}
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        aria-expanded={isOpen}
+        className="mt-2 text-theme-xs font-medium text-brand-500 hover:text-brand-600"
+      >
+        {isOpen ? "Ocultar séries" : "Ver séries"}
+      </button>
+
+      {isOpen && (
+        <div className="mt-2">
+          <WorkoutSessionDetail sessionId={session.id} />
+        </div>
+      )}
     </li>
   );
 }
