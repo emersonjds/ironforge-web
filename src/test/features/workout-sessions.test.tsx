@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { renderWithProviders } from "../test-utils";
+import { server } from "../msw/server";
+import { API_BASE } from "@/shared/lib/api/client";
 import { WorkoutSessionsCard } from "@/features/workout-sessions";
-import { clearWorkoutSessions, resetWorkoutSessions } from "@/shared/lib/msw/workout-session-handlers";
+import {
+  clearWorkoutSessions,
+  resetWorkoutSessions,
+  workoutSessionHandlers,
+} from "@/shared/lib/msw/workout-session-handlers";
 
 afterEach(() => {
   resetWorkoutSessions();
@@ -67,5 +74,33 @@ describe("treinos executados do aluno", () => {
 
     await waitFor(() => expect(screen.getByText(/treinos indisponíveis/i)).toBeInTheDocument());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("avisa e deixa tentar de novo quando a listagem falha", async () => {
+    server.use(http.get(`${API_BASE}/sessions`, () => new HttpResponse(null, { status: 500 })));
+    renderCard("ath_1");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível carregar os treinos/i);
+
+    server.use(...workoutSessionHandlers);
+    fireEvent.click(screen.getByRole("button", { name: /tentar de novo/i }));
+
+    expect(await screen.findByText(/2 séries/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("avisa e deixa tentar de novo quando o detalhe da sessão falha", async () => {
+    renderCard("ath_1");
+
+    await screen.findByText(/2 séries/);
+    server.use(http.get(`${API_BASE}/sessions/:id`, () => new HttpResponse(null, { status: 500 })));
+    fireEvent.click(screen.getAllByRole("button", { name: /ver séries/i })[1]!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível carregar as séries/i);
+
+    server.use(...workoutSessionHandlers);
+    fireEvent.click(screen.getByRole("button", { name: /tentar de novo/i }));
+
+    expect(await screen.findByText(/observação do aluno/i)).toBeInTheDocument();
   });
 });
