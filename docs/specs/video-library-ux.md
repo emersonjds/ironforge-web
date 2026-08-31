@@ -86,15 +86,15 @@ Clicar abre o **mesmo sheet**, com o exercício pré-preenchido e travado, e com
 - Ordenação da lista de demos do exercício espelha a regra do backend: principal do coach → demais do coach → catálogo. A UI **não reordena** por conta própria.
 - Zero gamificação. Sem "cobertura da sua biblioteca: 42%", sem selo, sem barra de progresso motivacional, sem comparação com outros personais. O contador "Sem exercício (N)" é um filtro operacional, não uma pontuação.
 
-### 6. Executante: **Silhueta A / Silhueta B / Ambos** — glifo + letra + texto, nunca a palavra gênero
+### 6. Executante: **Masculino / Feminino / Ambos** — glifo + letra + texto
 
-O dado é `performerGender: male|female|all`; a UI **nunca** escreve "masculino", "feminino", "homem" ou "mulher". Isso é regra de produto (`platform-vision.md` §anti-escopo), não preferência de estilo.
+O dado é `performerGender: male|female|all`, apresentado com rótulo explícito: **Masculino / Feminino / Ambos**. Decisão de produto de 2026-08-31, a partir de feedback de cliente real: "Silhueta A/B" não comunicava nada e o valor da feature é justamente o aluno ver a execução em um corpo parecido com o dele (SPA-248). Esta seção substituiu a regra anterior de "nunca a palavra gênero na UI".
 
-- **Chip:** ícone de silhueta neutra (SVG 16×16, dois desenhos abstratos distintos — proporções diferentes, sem saia, sem cabelo longo, sem qualquer marcador cultural) + letra **A** / **B**, e o texto "Silhueta A" / "Silhueta B" / "Ambos".
+- **Chip:** glifo de silhueta (SVG 16×16) + letra **M** / **F** / **M+F**, e o texto "Masculino" / "Feminino" / "Ambos".
 - **Nunca só cor, nunca só ícone.** Forma (glifo) + letra + texto. Cor é `gray-100/brand-100`, informação zero.
 - **Ajuda persistente** ao lado do rótulo do campo (`<details>` ou tooltip acessível por teclado): *"Ajuda o aluno a ver a execução em um corpo parecido com o dele. Não define para quem é o exercício."*
-- Filtro na biblioteca: `Todos` · `Silhueta A` · `Silhueta B` · `Ambos`. Default do formulário: **Ambos** — a opção que não segmenta é a padrão.
-- **Bug atual a corrigir:** `src/entities/video/schema.ts` exporta `PERFORMER_LABEL = { male: "Masculino", female: "Feminino", all: "Universal" }` e `video-library.tsx` renderiza esses rótulos. Viola a regra de produto hoje, em produção. Trocar para `{ male: "Silhueta A", female: "Silhueta B", all: "Ambos" }`.
+- Filtro na biblioteca: `Todos` · `Masculino` · `Feminino` · `Ambos`. Default do formulário: **Ambos** — a opção que não segmenta é a padrão.
+- O rótulo qualifica o **vídeo de demonstração**, nunca o exercício: categorias "exercício de homem/mulher" seguem fora de escopo.
 
 ### O que **NÃO** fazer
 
