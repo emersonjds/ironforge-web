@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 // Réplica do contrato do backend (ironforge-api/src/modules/videos/schema.ts).
-// Zod é a fonte; tipos via z.infer<>. performerGender é a segmentação por
-// executante, apresentada na UI como silhueta A/B/todos — sem rótulo de gênero.
+// Zod é a fonte; tipos via z.infer<>.
 export const PerformerGenderSchema = z.enum(["male", "female", "all"]);
 export const VideoSourceSchema = z.enum(["upload", "youtube"]);
 export const VideoStatusSchema = z.enum(["pending", "processing", "ready", "error"]);
@@ -100,16 +99,15 @@ export const UpdateVideoInputSchema = z
   .partial();
 export type UpdateVideoInput = z.infer<typeof UpdateVideoInputSchema>;
 
-// Silhueta A/B/Ambos — nunca a palavra gênero na UI (platform-vision.md §anti-escopo).
 export const PERFORMER_LABEL: Record<z.infer<typeof PerformerGenderSchema>, string> = {
-  male: "Silhueta A",
-  female: "Silhueta B",
+  male: "Masculino",
+  female: "Feminino",
   all: "Ambos",
 };
 export const PERFORMER_LETTER: Record<z.infer<typeof PerformerGenderSchema>, string> = {
-  male: "A",
-  female: "B",
-  all: "A+B",
+  male: "M",
+  female: "F",
+  all: "M+F",
 };
 export const VIDEO_STATUS_LABEL: Record<z.infer<typeof VideoStatusSchema>, string> = {
   pending: "Enviando",

@@ -8,7 +8,7 @@ O personal quer **mostrar a técnica certa** com vídeo de quem o aluno se ident
 
 ## Decisão
 - **Upload direto e seguro:** `POST /videos` cria `Video{status:pending}` e devolve **pre-signed URL** (resumable) → o browser sobe o binário **direto pro object storage** (a API nunca recebe o arquivo). Transcode assíncrono gera HLS adaptativo + thumbnail/GIF; `status: processing→ready|error`. Entrega via **CDN com signed URL**. Ver [`backend-architecture.md`](../backend-architecture.md) §4.1.
-- **Segmentação por executante, sem rótulo de gênero na UI:** `performerGender: male|female|all` apresentado como **silhueta A / B / todos**. Preferência do aluno (`same|any`) resolve qual entregar.
+- **Segmentação por executante com rótulo explícito:** `performerGender: male|female|all` apresentado como **Masculino / Feminino / Ambos** (decisão 2026-08-31, feedback de cliente — SPA-248). Preferência do aluno (`same|any`) resolve qual entregar. O rótulo é do vídeo, nunca do exercício.
 - **Curadoria:** vídeo entra com checklist técnico (amplitude, ângulo, carga ~60–70%, sem compensação de risco). `verifiedBy`/`verifiedAt`.
 - **Ligação ao exercício:** `ExerciseDemo` (exercício ↔ vídeo, `isPrimary`, `coachNote`).
 - **NÃO** fazer: categorias "exercício de homem/mulher"; passar o binário pela API.
@@ -26,7 +26,7 @@ Player com legendas/controles acessíveis; thumbnails com `alt`. Status comunica
 - [ ] Upload via pre-signed URL (binário não passa pela API).
 - [ ] Estados pending→processing→ready/error refletidos na UI (poll/SSE).
 - [ ] Vincular vídeo a exercício como demo (primary/secundário) com nota.
-- [ ] Seleção de executante como silhueta A/B/todos (sem rótulo de gênero).
+- [ ] Seleção de executante como Masculino/Feminino/Ambos (rótulo explícito, decisão 2026-08-31).
 - [ ] Teste MSW: criar (recebe URL assinada mockada), listar por status, erro de transcode.
 
 ## Fora de escopo
