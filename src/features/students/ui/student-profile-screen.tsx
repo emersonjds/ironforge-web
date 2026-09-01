@@ -14,6 +14,7 @@ import { WorkoutSessionsCard } from "@/features/workout-sessions";
 import { useActiveTab } from "../model/use-active-tab";
 import { StudentProfileHeader } from "./student-profile-header";
 import { StudentProfileForm, useStudentProfileForm } from "./student-profile-form";
+import { StudentContextSummary } from "./student-context-summary";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
 
 // Dieta (SPA-256) entra aqui quando o backend dela existir: uma linha em
@@ -43,12 +44,12 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-5">
+      <div className="mx-auto w-full max-w-[70rem] space-y-5">
         <div className="flex items-center gap-3">
           <div className="size-11 shrink-0 animate-pulse rounded-full bg-gray-100 dark:bg-gray-800" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="h-4 w-40 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
-            <div className="h-3 w-56 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
+            <div className="h-5 w-24 animate-pulse rounded-full bg-gray-100 dark:bg-gray-800" />
           </div>
         </div>
         <div className="h-11 w-full animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
@@ -61,7 +62,7 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
 
   if (notFound) {
     return (
-      <Card className="p-10 text-center">
+      <Card className="mx-auto w-full max-w-[70rem] p-10 text-center">
         <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Aluno não encontrado</p>
         <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
           Esse aluno não existe ou não pertence a você.
@@ -75,7 +76,7 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
 
   if (isError || !athlete) {
     return (
-      <Card variant="alert" role="alert" className="p-6 text-center">
+      <Card variant="alert" role="alert" className="mx-auto w-full max-w-[70rem] p-6 text-center">
         <p className="text-theme-sm text-error-600 dark:text-error-400">
           Não foi possível carregar este aluno.
         </p>
@@ -104,51 +105,61 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-[70rem] space-y-5">
       <StudentProfileHeader athlete={athlete} />
 
-      <TabList idPrefix={ID_PREFIX} label="Seções do aluno" tabs={TABS} activeId={activeTab} onChange={handleTabChange} />
+      <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 lg:space-y-0">
+        <StudentContextSummary athlete={athlete} onEditProfile={() => setActiveTab("perfil")} />
 
-      {activeTab === "treinos" && (
-        <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
-          <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
-          <WorkoutSessionsCard athleteId={athlete.id} />
-        </TabPanel>
-      )}
-
-      {activeTab === "medidas" && (
-        <TabPanel idPrefix={ID_PREFIX} id="medidas">
-          <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
-        </TabPanel>
-      )}
-
-      {activeTab === "perfil" && (
-        <TabPanel idPrefix={ID_PREFIX} id="perfil" className="space-y-6">
-          <StudentProfileForm form={profileForm} />
-
-          <div className="rounded-lg border border-error-200 p-4 dark:border-error-500/30">
-            <h2 className="text-theme-xs font-medium uppercase tracking-wide text-error-600 dark:text-error-400">
-              Zona de risco
-            </h2>
-            <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-              Remover o aluno encerra o acompanhamento e o acesso dele ao app. Essa ação não pode ser desfeita.
-            </p>
-            <button
-              type="button"
-              onClick={() => setRemoveTarget(athlete)}
-              className="mt-3 min-h-11 rounded-lg border border-error-300 px-4 text-theme-sm font-medium text-error-600 transition-colors hover:bg-error-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-error-500/40 dark:text-error-400 dark:hover:bg-error-500/10"
-            >
-              Remover aluno
-            </button>
-          </div>
-
-          <RemoveAthleteModal
-            athlete={removeTarget}
-            onClose={() => setRemoveTarget(null)}
-            onRemoved={() => router.push("/students")}
+        <div className="min-w-0 space-y-5 lg:order-1">
+          <TabList
+            idPrefix={ID_PREFIX}
+            label="Seções do aluno"
+            tabs={TABS}
+            activeId={activeTab}
+            onChange={handleTabChange}
           />
-        </TabPanel>
-      )}
+
+          {activeTab === "treinos" && (
+            <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
+              <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
+              <WorkoutSessionsCard athleteId={athlete.id} />
+            </TabPanel>
+          )}
+
+          {activeTab === "medidas" && (
+            <TabPanel idPrefix={ID_PREFIX} id="medidas">
+              <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
+            </TabPanel>
+          )}
+
+          {activeTab === "perfil" && (
+            <TabPanel idPrefix={ID_PREFIX} id="perfil" className="space-y-6">
+              <StudentProfileForm form={profileForm} />
+
+              <Card className="p-5">
+                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Conta</h2>
+                <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+                  Remover o aluno encerra o acompanhamento e o acesso dele ao app. Essa ação não pode ser desfeita.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRemoveTarget(athlete)}
+                  className="mt-3 min-h-11 rounded-lg border border-error-300 px-4 text-theme-sm font-medium text-error-600 transition-colors hover:bg-error-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-error-500/40 dark:text-error-400 dark:hover:bg-error-500/10"
+                >
+                  Remover aluno
+                </button>
+              </Card>
+
+              <RemoveAthleteModal
+                athlete={removeTarget}
+                onClose={() => setRemoveTarget(null)}
+                onRemoved={() => router.push("/students")}
+              />
+            </TabPanel>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
