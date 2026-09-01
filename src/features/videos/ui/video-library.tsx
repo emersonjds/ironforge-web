@@ -8,6 +8,7 @@ import { Card } from "@/shared/ui/card";
 import Button from "@/components/ui/button/Button";
 import InputField from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
+import { TabList } from "@/shared/ui/tabs";
 import { PlusIcon } from "@/icons";
 import { VideosTable } from "./videos-table";
 import { CatalogGrid } from "./catalog-grid";
@@ -172,30 +173,16 @@ export function VideoLibrary() {
         </Card>
       ) : (
         <>
-          <div role="tablist" aria-label="Origem dos vídeos" className="inline-flex rounded-lg border border-gray-200 p-1 dark:border-stroke-dark">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "mine"}
-              onClick={() => setTab("mine")}
-              className={`rounded-md px-3 py-1.5 text-theme-sm font-medium ${
-                tab === "mine" ? "bg-brand-500 text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text" : "text-gray-600 dark:text-gray-300"
-              }`}
-            >
-              Meus vídeos ({mineItems.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "catalog"}
-              onClick={() => setTab("catalog")}
-              className={`rounded-md px-3 py-1.5 text-theme-sm font-medium ${
-                tab === "catalog" ? "bg-brand-500 text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text" : "text-gray-600 dark:text-gray-300"
-              }`}
-            >
-              Catálogo IronForge ({catalogItems.length})
-            </button>
-          </div>
+          <TabList
+            idPrefix="video-library"
+            label="Origem dos vídeos"
+            activeId={tab}
+            onChange={(id) => setTab(id as Tab)}
+            tabs={[
+              { id: "mine", label: `Meus vídeos (${mineItems.length})` },
+              { id: "catalog", label: `Catálogo IronForge (${catalogItems.length})` },
+            ]}
+          />
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="sr-only" htmlFor="video-search">
