@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Measurement } from "@/entities/measurement";
 import { Card } from "@/shared/ui/card";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/shared/lib/api/client";
 import { useMeasurements } from "../api/use-measurements";
 import { MeasurementItem } from "./measurement-item";
@@ -83,17 +84,36 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
           </button>
         </div>
       ) : (
-        <ul className="space-y-2">
-          {measurements.map((measurement, index) => (
-            <MeasurementItem
-              key={measurement.id}
-              measurement={measurement}
-              previous={measurements[index + 1] ?? null}
-              onEdit={openEdit}
-              onDelete={setDeleting}
-            />
-          ))}
-        </ul>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-y border-gray-100 dark:border-gray-800">
+                {["Data", "Peso", "Gordura", ""].map((label, index) => (
+                  <TableCell
+                    key={label || index}
+                    isHeader
+                    className={`px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${
+                      index === 3 ? "text-right" : "text-left"
+                    }`}
+                  >
+                    {label}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {measurements.map((measurement, index) => (
+                <MeasurementItem
+                  key={measurement.id}
+                  measurement={measurement}
+                  previous={measurements[index + 1] ?? null}
+                  onEdit={openEdit}
+                  onDelete={setDeleting}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       <MeasurementFormModal
