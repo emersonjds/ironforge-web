@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Checkbox from "@/components/form/input/Checkbox";
 import type { PerformerGender, Video } from "@/entities/video";
 import { useUpdateVideo } from "../api/use-update-video";
 import { PerformerField } from "./performer-field";
@@ -41,31 +44,21 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
         <h2 className="mb-6 text-title-sm font-semibold text-gray-800 dark:text-white/90">Editar vídeo</h2>
 
         <div className="mb-5">
-          <label htmlFor={titleId} className="mb-1.5 block text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-            Título
-          </label>
-          <input
-            id={titleId}
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-theme-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-          />
+          <Label htmlFor={titleId}>Título</Label>
+          <Input id={titleId} type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
 
         <div className="mb-5">
           <PerformerField name="editPerformerGender" value={performerGender} onChange={setPerformerGender} />
         </div>
 
-        <label className="mb-6 flex items-center gap-2 text-theme-sm text-gray-700 dark:text-gray-300">
-          <input
-            type="checkbox"
+        <div className="mb-6">
+          <Checkbox
             checked={verified}
-            onChange={(e) => setVerified(e.target.checked)}
-            className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
+            onChange={setVerified}
+            label="Marcar como verificado (checklist técnico ok)"
           />
-          Marcar como verificado (checklist técnico ok)
-        </label>
+        </div>
 
         {mutation.isError && (
           <p role="alert" className="mb-4 text-theme-sm text-error-600 dark:text-error-400">
