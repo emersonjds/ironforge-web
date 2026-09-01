@@ -1,4 +1,4 @@
-import type React from "react";
+import { useEffect, useRef, type FC } from "react";
 
 interface CheckboxProps {
   label?: string;
@@ -7,16 +7,27 @@ interface CheckboxProps {
   id?: string;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  "aria-label"?: string;
+  /** Visual "some selected" state for a select-all header checkbox. Does not affect `checked`. */
+  indeterminate?: boolean;
 }
 
-const Checkbox: React.FC<CheckboxProps> = ({
+const Checkbox: FC<CheckboxProps> = ({
   label,
   checked,
   id,
   onChange,
   className = "",
   disabled = false,
+  "aria-label": ariaLabel,
+  indeterminate = false,
 }) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+
   return (
     <label
       className={`flex items-center space-x-3 group cursor-pointer ${
@@ -25,13 +36,15 @@ const Checkbox: React.FC<CheckboxProps> = ({
     >
       <div className="relative w-5 h-5">
         <input
+          ref={inputRef}
           id={id}
           type="checkbox"
-          className={`w-5 h-5 appearance-none cursor-pointer dark:border-gray-700 border border-gray-300 checked:border-transparent rounded-md checked:bg-brand-500 disabled:opacity-60 
+          className={`w-5 h-5 appearance-none cursor-pointer dark:border-gray-700 border border-gray-300 checked:border-transparent rounded-md checked:bg-brand-500 disabled:opacity-60
           ${className}`}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
           disabled={disabled}
+          aria-label={ariaLabel}
         />
         {checked && (
           <svg
