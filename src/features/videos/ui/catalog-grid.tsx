@@ -2,6 +2,7 @@
 
 import type { Video } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
+import Button from "@/components/ui/button/Button";
 import { PerformerChip } from "./performer-chip";
 
 interface CatalogGridProps {
@@ -46,9 +47,9 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
             <h3 className="line-clamp-2 text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
             <div className="mt-auto flex items-center justify-between gap-2 pt-2">
               <PerformerChip value={video.performerGender} />
-              <button type="button" onClick={() => onUse(video)} className="btn-outline px-3 py-1.5 text-theme-xs">
+              <Button variant="outline" size="sm" onClick={() => onUse(video)}>
                 Usar
-              </button>
+              </Button>
             </div>
           </div>
         </Card>
