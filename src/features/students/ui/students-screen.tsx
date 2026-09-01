@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
 import { InviteAthleteModal } from "./invite-athlete-modal";
-import { StudentDrawer } from "./student-drawer";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
 import { Card } from "@/shared/ui/card";
 
@@ -23,19 +22,7 @@ export function StudentsScreen() {
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-  const [drawerAthlete, setDrawerAthlete] = useState<Athlete | null>(null);
-  const drawerTriggerRef = useRef<HTMLElement | null>(null);
-
   const [removeTarget, setRemoveTarget] = useState<Athlete | null>(null);
-
-  function handleOpenDrawer(athlete: Athlete, triggerEl: HTMLElement) {
-    drawerTriggerRef.current = triggerEl;
-    setDrawerAthlete(athlete);
-  }
-
-  function handleCloseDrawer() {
-    setDrawerAthlete(null);
-  }
 
   return (
     <div className="space-y-5">
@@ -55,12 +42,6 @@ export function StudentsScreen() {
       <InviteAthleteModal
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
-      />
-
-      <StudentDrawer
-        athlete={drawerAthlete}
-        triggerRef={drawerTriggerRef}
-        onClose={handleCloseDrawer}
       />
 
       <RemoveAthleteModal
@@ -99,12 +80,7 @@ export function StudentsScreen() {
               <p role="status" aria-live="polite" className="sr-only">
                 Carregando alunos…
               </p>
-              <StudentsTable
-                items={[]}
-                isLoading
-                onOpenDrawer={() => {}}
-                onRemove={() => {}}
-              />
+              <StudentsTable items={[]} isLoading onRemove={() => {}} />
             </>
           ) : items.length === 0 ? (
             <Card className="p-10 text-center">
@@ -129,11 +105,7 @@ export function StudentsScreen() {
               </button>
             </Card>
           ) : (
-            <StudentsTable
-              items={filtered}
-              onOpenDrawer={handleOpenDrawer}
-              onRemove={(a) => setRemoveTarget(a)}
-            />
+            <StudentsTable items={filtered} onRemove={(a) => setRemoveTarget(a)} />
           )}
         </>
       )}

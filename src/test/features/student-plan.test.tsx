@@ -1,12 +1,19 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
-import { StudentsScreen } from "@/features/students";
+import { StudentProfileScreen } from "@/features/students";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
+
+const ATHLETE_ID = "ath_1";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => ({ get: () => null }),
+}));
 
 afterEach(() => {
   resetAthletes();
@@ -14,16 +21,15 @@ afterEach(() => {
   resetAssignments();
 });
 
-async function openDrawer(render: typeof renderWithProviders = renderWithProviders) {
-  render(<StudentsScreen />);
+async function openStudentPage(render: typeof renderWithProviders = renderWithProviders) {
+  render(<StudentProfileScreen athleteId={ATHLETE_ID} />);
   await screen.findByText("Ana Personal");
-  fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-  await screen.findByRole("dialog", { name: /perfil do aluno/i });
+  await screen.findByText("Plano atual");
 }
 
-describe("Plano do aluno no drawer (integração MSW)", () => {
+describe("Plano do aluno na página do aluno (integração MSW)", () => {
   it("mostra o plano atual do aluno (GET /assignments?athleteId=)", async () => {
-    await openDrawer();
+    await openStudentPage();
 
     await screen.findByText("Hipertrofia ABCD — Intermediário");
     expect(screen.getByText("Ativo")).toBeInTheDocument();
@@ -31,7 +37,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
   });
 
   it("troca o plano do aluno (assign + arquiva o anterior), fecha a modal sozinha e avisa com toast", async () => {
-    await openDrawer(renderWithToasts);
+    await openStudentPage(renderWithToasts);
     await screen.findByText("Hipertrofia ABCD — Intermediário");
 
     fireEvent.click(screen.getByRole("button", { name: /trocar plano/i }));
@@ -58,7 +64,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
   });
 
   it("pede confirmação antes de cancelar, preserva o histórico de treino e avisa com toast", async () => {
-    await openDrawer(renderWithToasts);
+    await openStudentPage(renderWithToasts);
     await screen.findByText("Hipertrofia ABCD — Intermediário");
 
     fireEvent.click(screen.getByRole("button", { name: /cancelar plano hipertrofia abcd/i }));
@@ -81,7 +87,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
   it("mostra erro inline e mantém a modal aberta quando o cancelamento falha", async () => {
     server.use(http.delete(`${API_BASE}/assignments/:id`, () => new HttpResponse(null, { status: 500 })));
 
-    await openDrawer();
+    await openStudentPage();
     await screen.findByText("Hipertrofia ABCD — Intermediário");
 
     fireEvent.click(screen.getByRole("button", { name: /cancelar plano hipertrofia abcd/i }));
@@ -96,7 +102,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
   it("mostra erro inline quando a troca de plano falha", async () => {
     server.use(http.post(`${API_BASE}/plan-templates/:id/assign`, () => new HttpResponse(null, { status: 500 })));
 
-    await openDrawer();
+    await openStudentPage();
     await screen.findByText("Hipertrofia ABCD — Intermediário");
 
     fireEvent.click(screen.getByRole("button", { name: /trocar plano/i }));
@@ -112,7 +118,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
   });
 
   it("cancelar a confirmação mantém o plano atribuído", async () => {
-    await openDrawer();
+    await openStudentPage();
     await screen.findByText("Hipertrofia ABCD — Intermediário");
 
     fireEvent.click(screen.getByRole("button", { name: /cancelar plano hipertrofia abcd/i }));
@@ -126,7 +132,7 @@ describe("Plano do aluno no drawer (integração MSW)", () => {
 
   it("mostra erro com retry quando GET /assignments falha", async () => {
     server.use(http.get(`${API_BASE}/assignments`, () => new HttpResponse(null, { status: 500 })));
-    await openDrawer();
+    await openStudentPage();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível carregar o plano/i);
 
