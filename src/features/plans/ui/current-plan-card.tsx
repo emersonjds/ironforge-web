@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/shared/ui/card";
 import { useState } from "react";
 import type { Assignment } from "@/entities/plan";
 import { useAssignments } from "../api/use-assignments";
@@ -34,11 +35,11 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
   const history = sorted.filter((a) => a.id !== current?.id);
 
   return (
-    <section aria-labelledby="current-plan-heading" className="space-y-3">
+    <Card as="section" aria-labelledby="current-plan-heading" className="space-y-4 p-5">
       <div className="flex items-center justify-between">
         <h3
           id="current-plan-heading"
-          className="text-theme-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400"
+          className="text-theme-sm font-semibold text-gray-800 dark:text-white/90"
         >
           Plano atual
         </h3>
@@ -130,6 +131,6 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
       )}
 
       <CancelAssignmentModal assignment={cancelTarget} onClose={() => setCancelTarget(null)} />
-    </section>
+    </Card>
   );
 }

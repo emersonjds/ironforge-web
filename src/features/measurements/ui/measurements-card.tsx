@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Measurement } from "@/entities/measurement";
+import { Card } from "@/shared/ui/card";
 import { ApiError } from "@/shared/lib/api/client";
 import { useMeasurements } from "../api/use-measurements";
 import { MeasurementItem } from "./measurement-item";
@@ -33,12 +34,9 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
   }
 
   return (
-    <section aria-labelledby="measurements-heading" className="space-y-3">
+    <Card as="section" aria-labelledby="measurements-heading" className="space-y-4 p-5">
       <div className="flex items-center justify-between">
-        <h3
-          id="measurements-heading"
-          className="text-theme-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400"
-        >
+        <h3 id="measurements-heading" className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
           Medidas e fotos
         </h3>
         {!isLoading && !isError && (
@@ -106,6 +104,6 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
       />
 
       <DeleteMeasurementModal athleteId={athleteId} measurement={deleting} onClose={() => setDeleting(null)} />
-    </section>
+    </Card>
   );
 }
