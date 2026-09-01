@@ -53,8 +53,28 @@ describe("StudentProfileForm", () => {
 
     renderWithProviders(<Harness />);
 
+    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "cutting" } });
     fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível salvar\. tente novamente\./i);
+  });
+
+  it("o botão de salvar começa desabilitado e só libera quando algo muda", () => {
+    renderWithProviders(<Harness />);
+
+    expect(screen.getByRole("button", { name: /salvar alterações/i })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "cutting" } });
+    expect(screen.getByRole("button", { name: /salvar alterações/i })).toBeEnabled();
+  });
+
+  it("o rótulo do peso corporal acompanha o sistema de unidades escolhido", () => {
+    renderWithProviders(<Harness />);
+
+    expect(screen.getByLabelText("Peso corporal (kg)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Sistema de unidades"), { target: { value: "lb" } });
+
+    expect(screen.getByLabelText("Peso corporal (lb)")).toBeInTheDocument();
   });
 });
