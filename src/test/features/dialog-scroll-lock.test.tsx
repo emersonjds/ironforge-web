@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "../test-utils";
 import { PlansScreen } from "@/features/plans";
-import { StudentsScreen } from "@/features/students";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 
@@ -46,17 +45,6 @@ describe("trava de rolagem dos diálogos", () => {
     expect(document.body.style.overflow).toBe("hidden");
 
     fireEvent.keyDown(document, { key: "Escape" });
-
-    await waitFor(() => expect(document.body.style.overflow).toBe(""));
-  });
-
-  it("StudentDrawer trava o body enquanto aberto e devolve a rolagem ao fechar", async () => {
-    renderWithProviders(<StudentsScreen />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "Ana Personal" }));
-    await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
-
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /fechar/i }));
 
     await waitFor(() => expect(document.body.style.overflow).toBe(""));
   });

@@ -1,7 +1,6 @@
 import { PERFORMER_LABEL, PERFORMER_LETTER, type PerformerGender } from "@/entities/video";
+import Badge from "@/components/ui/badge/Badge";
 
-// Duas silhuetas abstratas e distintas — proporções diferentes, sem qualquer
-// marcador cultural (regra de produto: nunca a palavra gênero na UI).
 function SilhouetteGlyph({ value }: { value: PerformerGender }) {
   if (value === "female") {
     return (
@@ -28,17 +27,18 @@ interface PerformerChipProps {
 /** Status/executante nunca só por cor — glifo + letra + texto (WCAG 2.2 AA). */
 export function PerformerChip({ value, variant = "full", className }: PerformerChipProps) {
   return (
-    <span
-      className={[
-        "inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+    <Badge
+      size="sm"
+      color="light"
+      startIcon={
+        <>
+          <SilhouetteGlyph value={value} />
+          <span aria-hidden>{PERFORMER_LETTER[value]}</span>
+        </>
+      }
+      className={className}
     >
-      <SilhouetteGlyph value={value} />
-      <span aria-hidden>{PERFORMER_LETTER[value]}</span>
       {variant === "full" ? PERFORMER_LABEL[value] : <span className="sr-only">{PERFORMER_LABEL[value]}</span>}
-    </span>
+    </Badge>
   );
 }

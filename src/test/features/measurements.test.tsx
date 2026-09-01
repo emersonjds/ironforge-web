@@ -21,6 +21,11 @@ function renderCardWithToasts(athleteId = ATHLETE) {
   return renderWithToasts(<MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />);
 }
 
+/** Circunferências, observação e fotos vivem na linha de detalhe da tabela. */
+function openDetail(index = 0) {
+  fireEvent.click(screen.getAllByRole("button", { name: /detalhes/i })[index]!);
+}
+
 describe("medidas do aluno", () => {
   it("lista o histórico com a evolução em relação à medida anterior", async () => {
     renderCard();
@@ -34,6 +39,8 @@ describe("medidas do aluno", () => {
   it("mostra um traço no campo que o personal não preencheu", async () => {
     renderCard();
     await screen.findByText(/83,2 kg|83.2 kg/);
+
+    openDetail();
 
     // hipCm e calfCm vêm null do servidor e não podem virar "0" nem "null".
     expect(screen.queryByText(/null/)).not.toBeInTheDocument();
@@ -189,6 +196,7 @@ describe("medidas do aluno", () => {
     // ninguém vai abrir gasta requisição e espalha link de foto de corpo à toa.
     expect(calls).toBe(0);
 
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     await waitFor(() => expect(calls).toBe(1));
@@ -197,6 +205,7 @@ describe("medidas do aluno", () => {
   it("mostra a foto pronta e trata a pendente como processando", async () => {
     renderCard();
     await screen.findByText(/83,2 kg|83.2 kg/);
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     expect(await screen.findByAltText(/frente/i)).toBeInTheDocument();
@@ -215,6 +224,7 @@ describe("medidas do aluno", () => {
 
     renderCard();
     await screen.findByText(/83,2 kg|83.2 kg/);
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     const input = await screen.findByLabelText(/enviar foto — lateral/i);
@@ -238,6 +248,7 @@ describe("medidas do aluno", () => {
 
     renderCard();
     await screen.findByText(/83,2 kg|83.2 kg/);
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     const input = await screen.findByLabelText(/enviar foto — lateral/i);
@@ -288,6 +299,7 @@ describe("medidas do aluno", () => {
 
     renderCardWithToasts();
     await screen.findByText(/83,2 kg|83.2 kg/);
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     const input = await screen.findByLabelText(/enviar foto — lateral/i);
@@ -309,6 +321,7 @@ describe("medidas do aluno", () => {
 
     renderCard();
     await screen.findByText(/83,2 kg|83.2 kg/);
+    openDetail();
     fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
 
     const input = await screen.findByLabelText(/enviar foto — lateral/i);

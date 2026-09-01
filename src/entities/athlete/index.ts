@@ -12,3 +12,4 @@ export type { Athlete, AthleteUpdateInput, Goal, Experience, AthleteStatus, Unit
 export { filterAthletes } from "./lib/filter";
 export type { QuickFilter, FilterCriteria } from "./lib/filter";
 export { useAthletes } from "./api/use-athletes";
+export { useAthlete } from "./api/use-athlete";
