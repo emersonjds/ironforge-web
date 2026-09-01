@@ -197,7 +197,7 @@ export function VideoLibrary() {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="sr-only" htmlFor="video-search">
               Buscar por título
             </label>
@@ -207,7 +207,7 @@ export function VideoLibrary() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por título…"
-              className="h-auto py-2 sm:w-64"
+              className="w-full sm:w-64"
             />
             <label className="sr-only" htmlFor="video-performer-filter">
               Filtrar por executante
@@ -217,7 +217,7 @@ export function VideoLibrary() {
               placeholder="Executante"
               value={performerFilter}
               onChange={(value) => setPerformerFilter(value as PerformerGender | "")}
-              className="h-auto w-auto py-2 pr-9"
+              className="w-full sm:w-44"
               options={[
                 { value: "male", label: "Masculino" },
                 { value: "female", label: "Feminino" },
@@ -234,7 +234,7 @@ export function VideoLibrary() {
                   placeholder="Status"
                   value={statusFilter}
                   onChange={(value) => setStatusFilter(value as VideoStatus | "")}
-                  className="h-auto w-auto py-2 pr-9"
+                  className="w-full sm:w-44"
                   options={[
                     { value: "pending", label: "Enviando" },
                     { value: "ready", label: "Pronto" },
@@ -249,7 +249,7 @@ export function VideoLibrary() {
                   placeholder="Origem"
                   value={sourceFilter}
                   onChange={(value) => setSourceFilter(value as VideoSource | "")}
-                  className="h-auto w-auto py-2 pr-9"
+                  className="w-full sm:w-44"
                   options={[
                     { value: "upload", label: "Arquivo" },
                     { value: "youtube", label: "YouTube" },
