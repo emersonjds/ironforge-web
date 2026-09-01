@@ -11,6 +11,8 @@ interface ButtonProps {
   disabled?: boolean; // Disabled state
   className?: string; // Disabled state
   href?: string; // When set, renders as a Link instead of a button
+  /** HTML button type, ignored when href is set. Defaults to the native "submit" to keep existing forms working. */
+  type?: "button" | "submit";
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -23,6 +25,7 @@ const Button: React.FC<ButtonProps> = ({
   className = "",
   disabled = false,
   href,
+  type = "submit",
 }) => {
   // Size Classes
   const sizeClasses = {
@@ -65,7 +68,7 @@ const Button: React.FC<ButtonProps> = ({
   }
 
   return (
-    <button className={classes} onClick={onClick} disabled={disabled}>
+    <button type={type} className={classes} onClick={onClick} disabled={disabled} aria-disabled={disabled}>
       {content}
     </button>
   );
