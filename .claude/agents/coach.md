@@ -2,7 +2,7 @@
 name: coach
 description: "Physical Education professional — domain expert for training programming, exercise selection, periodization, hypertrophy/strength science, athlete data modeling. Works alongside SPEC to translate coaching reality into product specs, acceptance criteria, and content. Spawn whenever a feature hinges on training science."
 tools: Read, Glob, Grep, Bash, Edit, Write, mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols, mcp__serena__replace_symbol_body, mcp__serena__insert_after_symbol, mcp__serena__insert_before_symbol, mcp__serena__replace_regex
-model: opus
+model: sonnet
 memory: user
 color: pink
 ---
