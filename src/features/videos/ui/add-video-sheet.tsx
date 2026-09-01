@@ -6,6 +6,8 @@ import { Modal } from "@/components/ui/modal";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import { extractYoutubeVideoId, youtubeThumbnailUrl, type PerformerGender } from "@/entities/video";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useCreateYoutubeVideo } from "../api/use-create-youtube-video";
 import { useLinkExerciseDemo } from "../api/use-link-exercise-demo";
 import { useUploadQueueStore } from "../model/use-upload-queue-store";
@@ -47,6 +49,7 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
   const isYoutubePath = url.trim() !== "" && !queueItemId;
   const isUploadPath = queueItemId !== null;
 
+  const toast = useToast();
   const createYoutube = useCreateYoutubeVideo();
   const linkDemo = useLinkExerciseDemo();
   const enqueue = useUploadQueueStore((s) => s.enqueue);
@@ -79,6 +82,7 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
     setQueueItemId(null);
     setFileError(null);
     createYoutube.reset();
+    linkDemo.reset();
   }
 
   function handleClose() {
@@ -139,20 +143,37 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
     }
   }
 
-  async function handleSave() {
+  function handleSave() {
     if (isUploadPath) {
       handleClose();
       return;
     }
     if (!youtubeVideoId) return;
-    const created = await createYoutube.mutateAsync({ url, title, performerGender });
-    if (link.exerciseId) {
-      await linkDemo.mutateAsync({
-        exerciseId: link.exerciseId,
-        input: { videoId: created.id, isPrimary: link.isPrimary, coachNote: link.coachNote },
-      });
-    }
-    handleClose();
+
+    createYoutube.mutate(
+      { url, title, performerGender },
+      {
+        onSuccess: (created) => {
+          if (!link.exerciseId) {
+            toast.success("Vídeo adicionado.");
+            handleClose();
+            return;
+          }
+          linkDemo.mutate(
+            {
+              exerciseId: link.exerciseId,
+              input: { videoId: created.id, isPrimary: link.isPrimary, coachNote: link.coachNote },
+            },
+            {
+              onSuccess: () => {
+                toast.success("Vídeo adicionado.");
+                handleClose();
+              },
+            },
+          );
+        },
+      },
+    );
   }
 
   const showMetadata = isYoutubePath ? Boolean(youtubeVideoId) : isUploadPath;
@@ -282,9 +303,7 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
               <PerformerField name="performerGender" value={performerGender} onChange={handlePerformerChange} />
 
               {(createYoutube.isError || linkDemo.isError) && (
-                <p role="alert" className="text-theme-sm text-error-600 dark:text-error-400">
-                  Não foi possível salvar o vídeo. Tente novamente.
-                </p>
+                <InlineError>Não foi possível salvar o vídeo. Tente novamente.</InlineError>
               )}
             </div>
           )}

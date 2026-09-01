@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import type { Video } from "@/entities/video";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useLinkExerciseDemo } from "../api/use-link-exercise-demo";
 import { LinkExerciseField, type LinkExerciseValue } from "./link-exercise-field";
 
@@ -18,6 +20,7 @@ interface BulkLinkModalProps {
 export function BulkLinkModal({ videos, onClose, onDone }: BulkLinkModalProps) {
   const [link, setLink] = useState<LinkExerciseValue>(EMPTY_LINK);
   const [failed, setFailed] = useState(0);
+  const toast = useToast();
   const mutation = useLinkExerciseDemo();
 
   async function handleSave() {
@@ -34,7 +37,13 @@ export function BulkLinkModal({ videos, onClose, onDone }: BulkLinkModalProps) {
       }
     }
     setFailed(failures);
-    if (failures === 0) onDone();
+    const succeeded = videos.length - failures;
+    if (failures === 0) {
+      toast.success(succeeded > 1 ? `${succeeded} vídeos vinculados.` : "Vídeo vinculado.");
+      onDone();
+      return;
+    }
+    toast.warning(`${succeeded} de ${videos.length} vídeos vinculados.`);
   }
 
   return (
@@ -48,9 +57,9 @@ export function BulkLinkModal({ videos, onClose, onDone }: BulkLinkModalProps) {
         <LinkExerciseField value={link} onChange={setLink} showPrimaryOption={false} />
 
         {failed > 0 && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
+          <InlineError>
             {failed} de {videos.length} não puderam ser vinculados. Tente novamente.
-          </p>
+          </InlineError>
         )}
 
         <div className="mt-6 flex items-center justify-end gap-3">
