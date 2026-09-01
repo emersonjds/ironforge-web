@@ -43,12 +43,19 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
               )}
             </div>
           </button>
-          <div className="flex flex-1 flex-col p-4">
-            <h3 className="line-clamp-2 text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
-            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-              <PerformerChip value={video.performerGender} />
-              <Button variant="outline" size="sm" onClick={() => onUse(video)}>
-                Usar
+          <div className="flex flex-1 flex-col gap-3 p-4">
+            {/* Altura fixa de duas linhas: sem isso, título curto encurta o card
+                e os rodapés da grade deixam de alinhar. */}
+            <h3
+              title={video.title}
+              className="line-clamp-2 min-h-10 text-theme-sm font-medium text-gray-800 dark:text-white/90"
+            >
+              {video.title}
+            </h3>
+            <div className="mt-auto flex flex-col gap-2">
+              <PerformerChip value={video.performerGender} className="self-start" />
+              <Button variant="outline" size="sm" className="w-full" onClick={() => onUse(video)}>
+                Usar no treino
               </Button>
             </div>
           </div>
