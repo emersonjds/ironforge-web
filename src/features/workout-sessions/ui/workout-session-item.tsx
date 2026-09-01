@@ -52,7 +52,7 @@ export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProp
 
       {isOpen && (
         <TableRow>
-          <TableCell className="px-4 pb-4">
+          <TableCell colSpan={5} className="px-4 pb-4">
             <WorkoutSessionDetail sessionId={session.id} />
           </TableCell>
         </TableRow>
