@@ -84,9 +84,7 @@ describe("RowMenu — posição dentro da viewport", () => {
 
 describe("Tabelas com colunas secundárias ocultas no mobile", () => {
   it("StudentsTable resume objetivo e peso na linha do aluno", () => {
-    render(
-      <StudentsTable items={[athlete]} onOpenDrawer={vi.fn()} onRemove={vi.fn()} />,
-    );
+    render(<StudentsTable items={[athlete]} onRemove={vi.fn()} />);
 
     expect(screen.getByText("Hipertrofia · 62 kg")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Objetivo" })).toHaveClass("hidden");

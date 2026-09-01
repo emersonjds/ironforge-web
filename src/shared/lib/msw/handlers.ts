@@ -11,6 +11,7 @@ import { coachProfileHandlers } from "./coach-profile-handlers";
 import { authHandlers } from "./auth-handlers";
 import { publicCoachHandlers } from "./public-coach-handlers";
 import { measurementHandlers } from "./measurement-handlers";
+import { workoutSessionHandlers } from "./workout-session-handlers";
 
 // Handlers canônicos do contrato real (../ironforge-api/docs/openapi.json) —
 // reusados pelo dev (browser worker) e pelos testes (node server).
@@ -197,4 +198,5 @@ export const handlers = [
   ...authHandlers,
   ...publicCoachHandlers,
   ...measurementHandlers,
+  ...workoutSessionHandlers,
 ];

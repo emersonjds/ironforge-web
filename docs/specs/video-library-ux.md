@@ -86,15 +86,15 @@ Clicar abre o **mesmo sheet**, com o exercício pré-preenchido e travado, e com
 - Ordenação da lista de demos do exercício espelha a regra do backend: principal do coach → demais do coach → catálogo. A UI **não reordena** por conta própria.
 - Zero gamificação. Sem "cobertura da sua biblioteca: 42%", sem selo, sem barra de progresso motivacional, sem comparação com outros personais. O contador "Sem exercício (N)" é um filtro operacional, não uma pontuação.
 
-### 6. Executante: **Silhueta A / Silhueta B / Ambos** — glifo + letra + texto, nunca a palavra gênero
+### 6. Executante: **Masculino / Feminino / Ambos** — glifo + letra + texto
 
-O dado é `performerGender: male|female|all`; a UI **nunca** escreve "masculino", "feminino", "homem" ou "mulher". Isso é regra de produto (`platform-vision.md` §anti-escopo), não preferência de estilo.
+O dado é `performerGender: male|female|all`, apresentado com rótulo explícito: **Masculino / Feminino / Ambos**. Decisão de produto de 2026-08-31, a partir de feedback de cliente real: "Silhueta A/B" não comunicava nada e o valor da feature é justamente o aluno ver a execução em um corpo parecido com o dele (SPA-248). Esta seção substituiu a regra anterior de "nunca a palavra gênero na UI".
 
-- **Chip:** ícone de silhueta neutra (SVG 16×16, dois desenhos abstratos distintos — proporções diferentes, sem saia, sem cabelo longo, sem qualquer marcador cultural) + letra **A** / **B**, e o texto "Silhueta A" / "Silhueta B" / "Ambos".
+- **Chip:** glifo de silhueta (SVG 16×16) + letra **M** / **F** / **M+F**, e o texto "Masculino" / "Feminino" / "Ambos".
 - **Nunca só cor, nunca só ícone.** Forma (glifo) + letra + texto. Cor é `gray-100/brand-100`, informação zero.
 - **Ajuda persistente** ao lado do rótulo do campo (`<details>` ou tooltip acessível por teclado): *"Ajuda o aluno a ver a execução em um corpo parecido com o dele. Não define para quem é o exercício."*
-- Filtro na biblioteca: `Todos` · `Silhueta A` · `Silhueta B` · `Ambos`. Default do formulário: **Ambos** — a opção que não segmenta é a padrão.
-- **Bug atual a corrigir:** `src/entities/video/schema.ts` exporta `PERFORMER_LABEL = { male: "Masculino", female: "Feminino", all: "Universal" }` e `video-library.tsx` renderiza esses rótulos. Viola a regra de produto hoje, em produção. Trocar para `{ male: "Silhueta A", female: "Silhueta B", all: "Ambos" }`.
+- Filtro na biblioteca: `Todos` · `Masculino` · `Feminino` · `Ambos`. Default do formulário: **Ambos** — a opção que não segmenta é a padrão.
+- O rótulo qualifica o **vídeo de demonstração**, nunca o exercício: categorias "exercício de homem/mulher" seguem fora de escopo.
 
 ### O que **NÃO** fazer
 
@@ -106,7 +106,7 @@ O dado é `performerGender: male|female|all`; a UI **nunca** escreve "masculino"
 | Bloquear o salvamento sem exercício vinculado | Abandono do envio inteiro; o custo do vínculo faltante se cobra depois, com visibilidade |
 | Modal bloqueante durante o upload | Sequestra minutos da hora mais cara da plataforma |
 | Copiar o vídeo do catálogo para a biblioteca do coach | Confunde propriedade e apaga o "o que ainda preciso gravar" |
-| Qualquer palavra de gênero no rótulo do executante | Anti-escopo explícito do produto |
+| Categorizar o exercício como "de homem" ou "de mulher" | O rótulo qualifica o vídeo de demonstração, nunca o exercício |
 | Barra de "cobertura da biblioteca", selos, streaks, ranking entre coaches | Gamificação e comparação — anti-escopo |
 | Player customizado no MVP | `<iframe>` do YouTube e `<video controls>` nativo resolvem; player próprio é dívida de a11y |
 
@@ -117,7 +117,7 @@ Entidades: `Video`, `ExerciseDemo`, `Exercise`. Endpoints exatamente como a spec
 Ajustes de schema no front (`src/entities/video/schema.ts`):
 - `coachId: z.string().nullable()` — `null` = catálogo da plataforma (hoje o schema exige string e vai quebrar o parse na borda ao listar o catálogo).
 - `source: z.enum(["youtube", "upload"])`, `youtubeVideoId: z.string().nullable()`, `errorReason: z.string().nullable()`.
-- `PERFORMER_LABEL` → silhuetas (§6).
+- `PERFORMER_LABEL` → rótulos explícitos de gênero (§6).
 - `VIDEO_STATUS_LABEL`: `pending` = **"Enviando"** (o personal não sabe o que é "na fila" de um registro pendente); estado local de interrupção = **"Envio interrompido"** (derivado no cliente: `status === "pending"` sem upload ativo na bandeja).
 
 Estado (regra de `frontend-architecture.md`):
@@ -225,7 +225,7 @@ Depois que a via foi escolhida (link colado **ou** arquivo selecionado), o mesmo
 │  └────────────────────────────────────────────────────────┘  │
 │                                                              │
 │  Executante  ⓘ                                               │
-│  ( ⬤ Silhueta A )  ( ⬤ Silhueta B )  ( ⬤ Ambos ← padrão )    │
+│  ( ⬤ Masculino )  ( ⬤ Feminino )  ( ⬤ Ambos ← padrão )       │
 │                                                              │
 ├──────────────────────────────────────────────────────────────┤
 │  Sem exercício este vídeo não aparece   [Cancelar] [ Salvar ] │
@@ -302,7 +302,7 @@ O sheet vira **full-screen** com barra de ação fixa acima do teclado. A bandej
 
 | Camada | Arquivo | Papel |
 |---|---|---|
-| `entities/video` | `schema.ts` | `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos de silhueta |
+| `entities/video` | `schema.ts` | `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos do executante |
 | `entities/video` | `lib/parse-youtube-url.ts` | Aceita `watch?v=`, `youtu.be/`, `/embed/`, `/shorts/` — mesmas formas do backend (+ teste unitário) |
 | `entities/exercise-demo` | `schema.ts` | `ExerciseDemo` |
 | `features/videos/model` | `use-upload-queue-store.ts` | Zustand: fila, progresso, cancelar, reenviar |
@@ -500,7 +500,7 @@ Player customizado, edição/corte no browser, upload resumível multipart, lege
 
 ## Plano (arquivos / tarefas)
 
-- [ ] `src/entities/video/schema.ts` — `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos de silhueta
+- [ ] `src/entities/video/schema.ts` — `coachId` nullable, `source`, `youtubeVideoId`, `errorReason`, rótulos do executante
 - [ ] `src/entities/video/lib/parse-youtube-url.ts` (+ unit)
 - [ ] `src/entities/exercise-demo/{schema.ts,index.ts}`
 - [ ] `src/features/videos/model/use-upload-queue-store.ts` (+ unit do reducer)

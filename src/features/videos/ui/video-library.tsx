@@ -212,8 +212,8 @@ export function VideoLibrary() {
               className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             >
               <option value="">Executante</option>
-              <option value="male">Silhueta A</option>
-              <option value="female">Silhueta B</option>
+              <option value="male">Masculino</option>
+              <option value="female">Feminino</option>
               <option value="all">Ambos</option>
             </select>
             {tab === "mine" && (
