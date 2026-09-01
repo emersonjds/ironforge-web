@@ -5,6 +5,11 @@ import { useVideos } from "../api/use-videos";
 import type { PerformerGender, Video, VideoSource, VideoStatus } from "@/entities/video";
 import { extractYoutubeVideoId } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
+import Button from "@/components/ui/button/Button";
+import InputField from "@/components/form/input/InputField";
+import Select from "@/components/form/Select";
+import { TabList } from "@/shared/ui/tabs";
+import { PlusIcon } from "@/icons";
 import { VideosTable } from "./videos-table";
 import { CatalogGrid } from "./catalog-grid";
 import { AddVideoSheet } from "./add-video-sheet";
@@ -118,9 +123,9 @@ export function VideoLibrary() {
             Demonstrações que seus alunos veem dentro do treino.
           </p>
         </div>
-        <button type="button" onClick={() => setIsAddOpen(true)} className="btn-primary px-4 py-2.5 text-theme-sm">
-          + Adicionar vídeo
-        </button>
+        <Button size="sm" startIcon={<PlusIcon className="size-4" />} onClick={() => setIsAddOpen(true)}>
+          Adicionar vídeo
+        </Button>
       </header>
 
       {!isOnline && (
@@ -146,9 +151,9 @@ export function VideoLibrary() {
       {isError ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar seus vídeos.</p>
-          <button type="button" onClick={() => refetch()} className="btn-primary mt-3 px-4 py-2 text-theme-sm">
+          <Button size="sm" className="mt-3" onClick={() => refetch()}>
             Tentar de novo
-          </button>
+          </Button>
         </Card>
       ) : isTrulyEmpty ? (
         <Card className="p-10 text-center">
@@ -158,87 +163,85 @@ export function VideoLibrary() {
             trabalho.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={() => setIsAddOpen(true)} className="btn-primary px-4 py-2.5 text-theme-sm">
-              + Adicionar vídeo
-            </button>
-            <button type="button" onClick={() => setTab("catalog")} className="btn-outline px-4 py-2.5 text-theme-sm">
+            <Button size="sm" startIcon={<PlusIcon className="size-4" />} onClick={() => setIsAddOpen(true)}>
+              Adicionar vídeo
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setTab("catalog")}>
               Ver o catálogo
-            </button>
+            </Button>
           </div>
         </Card>
       ) : (
         <>
-          <div role="tablist" aria-label="Origem dos vídeos" className="inline-flex rounded-lg border border-gray-200 p-1 dark:border-stroke-dark">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "mine"}
-              onClick={() => setTab("mine")}
-              className={`rounded-md px-3 py-1.5 text-theme-sm font-medium ${
-                tab === "mine" ? "bg-brand-500 text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text" : "text-gray-600 dark:text-gray-300"
-              }`}
-            >
-              Meus vídeos ({mineItems.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "catalog"}
-              onClick={() => setTab("catalog")}
-              className={`rounded-md px-3 py-1.5 text-theme-sm font-medium ${
-                tab === "catalog" ? "bg-brand-500 text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text" : "text-gray-600 dark:text-gray-300"
-              }`}
-            >
-              Catálogo IronForge ({catalogItems.length})
-            </button>
-          </div>
+          <TabList
+            idPrefix="video-library"
+            label="Origem dos vídeos"
+            activeId={tab}
+            onChange={(id) => setTab(id as Tab)}
+            tabs={[
+              { id: "mine", label: `Meus vídeos (${mineItems.length})` },
+              { id: "catalog", label: `Catálogo IronForge (${catalogItems.length})` },
+            ]}
+          />
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <label className="sr-only" htmlFor="video-search">
               Buscar por título
             </label>
-            <input
+            <InputField
               id="video-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por título…"
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 placeholder:text-gray-400 sm:w-64 sm:text-theme-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+              className="w-full sm:w-64"
             />
-            <select
-              aria-label="Filtrar por executante"
+            <label className="sr-only" htmlFor="video-performer-filter">
+              Filtrar por executante
+            </label>
+            <Select
+              id="video-performer-filter"
+              placeholder="Executante"
               value={performerFilter}
-              onChange={(e) => setPerformerFilter(e.target.value as PerformerGender | "")}
-              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-            >
-              <option value="">Executante</option>
-              <option value="male">Masculino</option>
-              <option value="female">Feminino</option>
-              <option value="all">Ambos</option>
-            </select>
+              onChange={(value) => setPerformerFilter(value as PerformerGender | "")}
+              className="w-full sm:w-44"
+              options={[
+                { value: "male", label: "Masculino" },
+                { value: "female", label: "Feminino" },
+                { value: "all", label: "Ambos" },
+              ]}
+            />
             {tab === "mine" && (
               <>
-                <select
-                  aria-label="Filtrar por status"
+                <label className="sr-only" htmlFor="video-status-filter">
+                  Filtrar por status
+                </label>
+                <Select
+                  id="video-status-filter"
+                  placeholder="Status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as VideoStatus | "")}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-                >
-                  <option value="">Status</option>
-                  <option value="pending">Enviando</option>
-                  <option value="ready">Pronto</option>
-                  <option value="error">Erro</option>
-                </select>
-                <select
-                  aria-label="Filtrar por origem"
+                  onChange={(value) => setStatusFilter(value as VideoStatus | "")}
+                  className="w-full sm:w-44"
+                  options={[
+                    { value: "pending", label: "Enviando" },
+                    { value: "ready", label: "Pronto" },
+                    { value: "error", label: "Erro" },
+                  ]}
+                />
+                <label className="sr-only" htmlFor="video-source-filter">
+                  Filtrar por origem
+                </label>
+                <Select
+                  id="video-source-filter"
+                  placeholder="Origem"
                   value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value as VideoSource | "")}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-theme-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-                >
-                  <option value="">Origem</option>
-                  <option value="upload">Arquivo</option>
-                  <option value="youtube">YouTube</option>
-                </select>
+                  onChange={(value) => setSourceFilter(value as VideoSource | "")}
+                  className="w-full sm:w-44"
+                  options={[
+                    { value: "upload", label: "Arquivo" },
+                    { value: "youtube", label: "YouTube" },
+                  ]}
+                />
               </>
             )}
           </div>
@@ -249,14 +252,10 @@ export function VideoLibrary() {
                 {selectedIds.size} selecionado{selectedIds.size > 1 ? "s" : ""}
               </span>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBulkLinkVideos(selectedVideos)}
-                  className="btn-outline px-3 py-1.5 text-theme-xs"
-                >
+                <Button variant="outline" size="sm" onClick={() => setBulkLinkVideos(selectedVideos)}>
                   Vincular a exercício
-                </button>
-                <button type="button" onClick={() => setSelectedIds(new Set())} aria-label="Cancelar seleção" className="rounded-full p-1.5 text-gray-500 hover:bg-white/60 dark:hover:bg-white/10">
+                </Button>
+                <button type="button" onClick={() => setSelectedIds(new Set())} aria-label="Cancelar seleção" title="Cancelar seleção" className="rounded-full p-1.5 text-gray-500 hover:bg-white/60 dark:hover:bg-white/10">
                   ✕
                 </button>
               </div>
@@ -289,22 +288,23 @@ export function VideoLibrary() {
               {hasAnyFilter ? (
                 <>
                   <p className="text-theme-sm text-gray-600 dark:text-gray-300">Nenhum vídeo corresponde aos filtros.</p>
-                  <button type="button" onClick={clearFilters} className="btn-outline mt-3 px-4 py-2 text-theme-sm">
+                  <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>
                     Limpar filtros
-                  </button>
+                  </Button>
                 </>
               ) : tab === "mine" ? (
                 <>
                   <p className="text-theme-sm text-gray-600 dark:text-gray-300">
                     Você ainda não adicionou nenhum vídeo.
                   </p>
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
+                    className="mt-3"
+                    startIcon={<PlusIcon className="size-4" />}
                     onClick={() => setIsAddOpen(true)}
-                    className="btn-primary mt-3 px-4 py-2 text-theme-sm"
                   >
-                    + Adicionar vídeo
-                  </button>
+                    Adicionar vídeo
+                  </Button>
                 </>
               ) : (
                 <p className="text-theme-sm text-gray-600 dark:text-gray-300">

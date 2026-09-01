@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import type { Measurement } from "@/entities/measurement";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { ChevronDownIcon, PencilIcon, TrashBinIcon } from "@/icons";
 import { formatDate, formatDelta, formatMetric } from "../lib/format";
 import { MeasurementPhotos } from "./measurement-photos";
 
@@ -23,80 +25,120 @@ const CIRCUMFERENCE_FIELDS: { key: keyof Measurement; label: string }[] = [
   { key: "calfCm", label: "Panturrilha" },
 ];
 
+const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
+const ACTION =
+  "inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+
 export function MeasurementItem({ measurement, previous, onEdit, onDelete }: MeasurementItemProps) {
+  const [showDetail, setShowDetail] = useState(false);
   const [showPhotos, setShowPhotos] = useState(false);
 
   const weightDelta = formatDelta(measurement.weightKg, previous?.weightKg ?? null, "kg");
   const waistDelta = formatDelta(measurement.waistCm, previous?.waistCm ?? null, "cm");
+  const measuredAt = formatDate(measurement.measuredAt);
 
   return (
-    <li className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
-            {formatDate(measurement.measuredAt)}
-          </p>
-          <p className="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
-            {formatMetric(measurement.weightKg, "kg")}
-            {weightDelta && <span className="ml-1 text-gray-400 dark:text-gray-500">({weightDelta})</span>}
-            {" · "}
-            {formatMetric(measurement.bodyFatPercent, "% gordura")}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onEdit(measurement)}
-            aria-label={`Editar medida de ${formatDate(measurement.measuredAt)}`}
-            title="Editar medida"
-            className="inline-flex min-h-11 items-center rounded-lg px-2 text-theme-xs font-medium text-brand-500 hover:text-brand-600"
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(measurement)}
-            aria-label={`Apagar medida de ${formatDate(measurement.measuredAt)}`}
-            title="Apagar medida"
-            className="inline-flex min-h-11 items-center rounded-lg px-2 text-theme-xs font-medium text-error-500 hover:text-error-600"
-          >
-            Apagar
-          </button>
-        </div>
-      </div>
-
-      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-theme-xs text-gray-500 dark:text-gray-400">
-        {CIRCUMFERENCE_FIELDS.map((field) => (
-          <div key={field.key} className="flex items-center justify-between">
-            <dt>{field.label}</dt>
-            <dd>
-              {formatMetric(measurement[field.key] as number | null, "cm")}
-              {field.key === "waistCm" && waistDelta && (
-                <span className="ml-1 text-gray-400 dark:text-gray-500">({waistDelta})</span>
-              )}
-            </dd>
+    <>
+      <TableRow className="border-t border-gray-100 dark:border-gray-800">
+        <TableCell className={`${CELL} font-medium text-gray-800 dark:text-white/90`}>{measuredAt}</TableCell>
+        <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>
+          {formatMetric(measurement.weightKg, "kg")}
+          {weightDelta && <span className="ml-1 text-gray-400 dark:text-gray-500">({weightDelta})</span>}
+        </TableCell>
+        <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>
+          {formatMetric(measurement.bodyFatPercent, "% gordura")}
+        </TableCell>
+        <TableCell className={`${CELL} whitespace-nowrap text-right`}>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowDetail((v) => !v)}
+              aria-expanded={showDetail}
+              aria-label={showDetail ? "Ocultar detalhes" : "Detalhes"}
+              title={showDetail ? "Ocultar detalhes" : "Detalhes"}
+              className={`${ACTION} text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200`}
+            >
+              <ChevronDownIcon className={`size-5 transition-transform ${showDetail ? "rotate-180" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onEdit(measurement)}
+              aria-label={`Editar medida de ${measuredAt}`}
+              title="Editar medida"
+              className={`${ACTION} text-gray-500 hover:text-brand-500 dark:text-gray-400`}
+            >
+              <PencilIcon className="size-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(measurement)}
+              aria-label={`Apagar medida de ${measuredAt}`}
+              title="Apagar medida"
+              className={`${ACTION} text-gray-500 hover:text-error-500 dark:text-gray-400`}
+            >
+              <TrashBinIcon className="size-5" />
+            </button>
           </div>
-        ))}
-      </dl>
+        </TableCell>
+      </TableRow>
 
-      {measurement.notes && (
-        <p className="mt-2 text-theme-xs text-gray-500 dark:text-gray-400">{measurement.notes}</p>
+      {showDetail && (
+        <TableRow>
+          <TableCell colSpan={4} className="px-4 pb-4">
+            <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-stroke-dark">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-50 dark:bg-white/[0.03]">
+                    {["Medida", "Valor"].map((label) => (
+                      <TableCell
+                        key={label}
+                        isHeader
+                        className="px-3 py-2 text-left text-theme-xs font-medium text-gray-500 dark:text-gray-400"
+                      >
+                        {label}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {CIRCUMFERENCE_FIELDS.map((field) => (
+                    <TableRow key={field.key} className="border-t border-gray-100 dark:border-gray-800">
+                      <TableCell className="px-3 py-2 text-theme-xs text-gray-500 dark:text-gray-400">
+                        {field.label}
+                      </TableCell>
+                      <TableCell className="px-3 py-2 text-theme-xs tabular-nums text-gray-700 dark:text-gray-300">
+                        {formatMetric(measurement[field.key] as number | null, "cm")}
+                        {field.key === "waistCm" && waistDelta && (
+                          <span className="ml-1 text-gray-400 dark:text-gray-500">({waistDelta})</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {measurement.notes && (
+              <p className="mt-3 text-theme-xs text-gray-500 dark:text-gray-400">{measurement.notes}</p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowPhotos((v) => !v)}
+              aria-expanded={showPhotos}
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg text-theme-xs font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            >
+              {showPhotos ? "Ocultar fotos" : "Ver fotos"}
+            </button>
+
+            {showPhotos && (
+              <div className="mt-3">
+                <MeasurementPhotos measurementId={measurement.id} />
+              </div>
+            )}
+          </TableCell>
+        </TableRow>
       )}
-
-      <button
-        type="button"
-        onClick={() => setShowPhotos((v) => !v)}
-        aria-expanded={showPhotos}
-        className="mt-3 text-theme-xs font-medium text-brand-500 hover:text-brand-600"
-      >
-        {showPhotos ? "Ocultar fotos" : "Ver fotos"}
-      </button>
-
-      {showPhotos && (
-        <div className="mt-3">
-          <MeasurementPhotos measurementId={measurement.id} />
-        </div>
-      )}
-    </li>
+    </>
   );
 }

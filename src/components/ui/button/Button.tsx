@@ -1,4 +1,5 @@
 import React, { ReactNode } from "react";
+import Link from "next/link";
 
 interface ButtonProps {
   children: ReactNode; // Button text or content
@@ -9,6 +10,11 @@ interface ButtonProps {
   onClick?: () => void; // Click handler
   disabled?: boolean; // Disabled state
   className?: string; // Disabled state
+  href?: string; // When set, renders as a Link instead of a button
+  /** HTML button type, ignored when href is set. Defaults to the native "submit" to keep existing forms working. */
+  type?: "button" | "submit";
+  /** Announces a pending async action to assistive tech. */
+  "aria-busy"?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -20,6 +26,9 @@ const Button: React.FC<ButtonProps> = ({
   onClick,
   className = "",
   disabled = false,
+  href,
+  type = "submit",
+  "aria-busy": ariaBusy,
 }) => {
   // Size Classes
   const sizeClasses = {
@@ -41,19 +50,36 @@ const Button: React.FC<ButtonProps> = ({
       "dark:bg-gray-800 dark:text-gray-300 dark:ring-stroke-dark dark:hover:bg-white/[0.04] dark:hover:text-white/90",
   };
 
-  return (
-    <button
-      className={`inline-flex items-center justify-center font-medium gap-2 rounded-lg transition ${className} ${
-        sizeClasses[size]
-      } ${variantClasses[variant]} ${
-        disabled ? "cursor-not-allowed opacity-50" : ""
-      }`}
-      onClick={onClick}
-      disabled={disabled}
-    >
+  const classes = `inline-flex items-center justify-center font-medium gap-2 rounded-lg transition ${className} ${
+    sizeClasses[size]
+  } ${variantClasses[variant]} ${disabled ? "cursor-not-allowed opacity-50" : ""}`;
+
+  const content = (
+    <>
       {startIcon && <span className="flex items-center">{startIcon}</span>}
       {children}
       {endIcon && <span className="flex items-center">{endIcon}</span>}
+    </>
+  );
+
+  if (href && !disabled) {
+    return (
+      <Link href={href} className={classes}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      className={classes}
+      onClick={onClick}
+      disabled={disabled}
+      aria-disabled={disabled}
+      aria-busy={ariaBusy}
+    >
+      {content}
     </button>
   );
 };

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Athlete } from "@/entities/athlete";
 import { useWorkoutSessions, daysSince } from "@/features/workout-sessions";
 import { ChevronLeftIcon } from "@/icons";
+import Badge from "@/components/ui/badge/Badge";
 
 const STATUS_LABEL: Record<Athlete["status"], string> = {
   pending: "Convite pendente",
@@ -21,17 +22,29 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function useLastWorkoutLabel(athleteId: string): string {
+type RecencyTone = "success" | "light" | "warning";
+
+interface LastWorkoutInfo {
+  label: string;
+  tone: RecencyTone;
+}
+
+/**
+ * Nunca "error": aluno sumido é um sinal de acompanhamento, não uma falha do
+ * sistema, e o vermelho precisa sobrar para quando algo realmente quebra.
+ */
+function useLastWorkoutInfo(athleteId: string): LastWorkoutInfo {
   const { data, isLoading } = useWorkoutSessions(athleteId);
-  if (isLoading) return "Carregando treinos…";
+  if (isLoading) return { label: "Carregando treinos…", tone: "light" };
 
   const sessions = data?.items ?? [];
-  if (sessions.length === 0) return "Ainda não treinou";
+  if (sessions.length === 0) return { label: "Ainda não treinou", tone: "light" };
 
   const lastStartedAt = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0].startedAt;
   const days = daysSince(lastStartedAt);
-  if (days === 0) return "Treinou hoje";
-  return `${days} ${days === 1 ? "dia" : "dias"} sem treinar`;
+  const label = days === 0 ? "Treinou hoje" : `${days} ${days === 1 ? "dia" : "dias"} sem treinar`;
+  const tone: RecencyTone = days <= 3 ? "success" : days <= 7 ? "light" : "warning";
+  return { label, tone };
 }
 
 interface StudentProfileHeaderProps {
@@ -39,7 +52,7 @@ interface StudentProfileHeaderProps {
 }
 
 export function StudentProfileHeader({ athlete }: StudentProfileHeaderProps) {
-  const lastWorkoutLabel = useLastWorkoutLabel(athlete.id);
+  const lastWorkout = useLastWorkoutInfo(athlete.id);
 
   return (
     <header className="space-y-3">
@@ -59,18 +72,21 @@ export function StudentProfileHeader({ athlete }: StudentProfileHeaderProps) {
           {initials(athlete.displayName)}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="truncate text-theme-sm font-semibold text-gray-800 dark:text-white/90">
-              {athlete.displayName}
-            </p>
+          <h1 className="truncate text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            {athlete.displayName}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {athlete.status !== "active" && (
-              <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+              <Badge size="sm" color="light">
                 {STATUS_LABEL[athlete.status]}
-              </span>
+              </Badge>
             )}
+            <span aria-live="polite">
+              <Badge size="sm" color={lastWorkout.tone}>
+                {lastWorkout.label}
+              </Badge>
+            </span>
           </div>
-          <p className="truncate text-theme-xs text-gray-500 dark:text-gray-400">{athlete.email}</p>
-          <p className="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">{lastWorkoutLabel}</p>
         </div>
       </div>
     </header>

@@ -1,6 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Checkbox from "@/components/form/input/Checkbox";
+import TextArea from "@/components/form/input/TextArea";
 import { useExercises } from "../api/use-exercises";
 import { useExerciseDemos } from "../api/use-exercise-demos";
 
@@ -75,11 +79,9 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
   return (
     <div className="space-y-3" ref={containerRef}>
       <div>
-        <label htmlFor={inputId} className="mb-1.5 block text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-          Exercício
-        </label>
+        <Label htmlFor={inputId}>Exercício</Label>
         <div className="relative">
-          <input
+          <Input
             id={inputId}
             type="text"
             role="combobox"
@@ -98,7 +100,6 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
               if (value.exerciseId) onChange({ ...value, exerciseId: null, exerciseName: null });
             }}
             onKeyDown={handleKeyDown}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-theme-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 dark:placeholder:text-gray-500"
           />
           {value.exerciseId && (
             <button
@@ -154,15 +155,11 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
         <>
           {showPrimaryOption && (
             <>
-              <label className="flex items-start gap-2 text-theme-sm text-gray-700 dark:text-gray-300">
-                <input
-                  type="checkbox"
-                  checked={value.isPrimary}
-                  onChange={(e) => onChange({ ...value, isPrimary: e.target.checked })}
-                  className="mt-0.5 size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30 dark:border-gray-600"
-                />
-                Usar como demonstração principal deste exercício
-              </label>
+              <Checkbox
+                checked={value.isPrimary}
+                onChange={(checked) => onChange({ ...value, isPrimary: checked })}
+                label="Usar como demonstração principal deste exercício"
+              />
               {value.isPrimary && currentPrimary && (
                 <p role="status" className="text-theme-xs text-gray-500 dark:text-gray-400">
                   ⓘ Substitui «{currentPrimary.title}» como principal.
@@ -172,16 +169,15 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
           )}
 
           <div>
-            <label htmlFor={noteId} className="mb-1.5 block text-theme-sm font-medium text-gray-700 dark:text-gray-300">
+            <Label htmlFor={noteId}>
               Nota para o aluno <span className="font-normal text-gray-400">(opcional)</span>
-            </label>
-            <textarea
+            </Label>
+            <TextArea
               id={noteId}
               rows={2}
               maxLength={NOTE_MAX}
               value={value.coachNote ?? ""}
-              onChange={(e) => onChange({ ...value, coachNote: e.target.value || null })}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-theme-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
+              onChange={(note) => onChange({ ...value, coachNote: note || null })}
             />
             <p className="mt-1 text-right text-theme-xs text-gray-400">
               {(value.coachNote ?? "").length}/{NOTE_MAX}

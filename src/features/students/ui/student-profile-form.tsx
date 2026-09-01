@@ -2,22 +2,56 @@
 
 import { useId, useState, type FormEvent } from "react";
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
+import Label from "@/components/form/Label";
+import Select from "@/components/form/Select";
+import InputField from "@/components/form/input/InputField";
+import { Card } from "@/shared/ui/card";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useUpdateAthlete } from "../api/use-update-athlete";
 
-const GOAL_LABEL: Record<Goal, string> = {
+export const GOAL_LABEL: Record<Goal, string> = {
   hypertrophy: "Hipertrofia",
   strength: "Força",
   cutting: "Cutting",
   recomp: "Recomp",
 };
 
-const LEVEL_LABEL: Record<Experience, string> = {
+export const LEVEL_LABEL: Record<Experience, string> = {
   beginner: "Iniciante",
   intermediate: "Intermediário",
   advanced: "Avançado",
 };
+
+const WEIGHT_UNIT_LABEL: Record<UnitSystem, string> = {
+  kg: "kg",
+  lb: "lb",
+};
+
+const GOAL_OPTIONS = Object.entries(GOAL_LABEL).map(([value, label]) => ({ value, label }));
+const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([value, label]) => ({ value, label }));
+const UNIT_OPTIONS = [
+  { value: "kg", label: "Quilos (kg)" },
+  { value: "lb", label: "Libras (lb)" },
+];
+
+interface FormSnapshot {
+  goal: Goal;
+  experienceLevel: Experience;
+  unitSystem: UnitSystem;
+  bodyweight: string;
+  restrictions: string;
+}
+
+function snapshotFromAthlete(athlete: Athlete): FormSnapshot {
+  return {
+    goal: athlete.goal,
+    experienceLevel: athlete.experienceLevel,
+    unitSystem: athlete.unitSystem,
+    bodyweight: athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "",
+    restrictions: athlete.restrictions.join(", "),
+  };
+}
 
 export interface StudentProfileFormState {
   goal: Goal;
@@ -30,6 +64,7 @@ export interface StudentProfileFormState {
   setBodyweight: (value: string) => void;
   restrictions: string;
   setRestrictions: (value: string) => void;
+  isDirty: boolean;
   errorMessage: string | null;
   isPending: boolean;
   handleSubmit: (e: FormEvent) => void;
@@ -41,20 +76,30 @@ export interface StudentProfileFormState {
  * não o componente de aba que monta e desmonta.
  */
 export function useStudentProfileForm(athlete: Athlete): StudentProfileFormState {
-  const [goal, setGoal] = useState<Goal>(athlete.goal);
-  const [experienceLevel, setExperienceLevel] = useState<Experience>(athlete.experienceLevel);
-  const [unitSystem, setUnitSystem] = useState<UnitSystem>(athlete.unitSystem);
-  const [bodyweight, setBodyweight] = useState(
-    athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "",
-  );
-  const [restrictions, setRestrictions] = useState(athlete.restrictions.join(", "));
+  const [initial] = useState(() => snapshotFromAthlete(athlete));
+
+  const [goal, setGoal] = useState<Goal>(initial.goal);
+  const [experienceLevel, setExperienceLevel] = useState<Experience>(initial.experienceLevel);
+  const [unitSystem, setUnitSystem] = useState<UnitSystem>(initial.unitSystem);
+  const [bodyweight, setBodyweight] = useState(initial.bodyweight);
+  const [restrictions, setRestrictions] = useState(initial.restrictions);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<FormSnapshot>(initial);
 
   const toast = useToast();
   const { mutate, isPending } = useUpdateAthlete(athlete.id);
 
+  const isDirty =
+    goal !== savedSnapshot.goal ||
+    experienceLevel !== savedSnapshot.experienceLevel ||
+    unitSystem !== savedSnapshot.unitSystem ||
+    bodyweight !== savedSnapshot.bodyweight ||
+    restrictions !== savedSnapshot.restrictions;
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!isDirty) return;
+
     const parsedWeight = bodyweight.trim() === "" ? null : Number(bodyweight);
     setErrorMessage(null);
     mutate(
@@ -69,7 +114,10 @@ export function useStudentProfileForm(athlete: Athlete): StudentProfileFormState
           .filter((r) => r !== ""),
       },
       {
-        onSuccess: () => toast.success("Alterações salvas."),
+        onSuccess: () => {
+          setSavedSnapshot({ goal, experienceLevel, unitSystem, bodyweight, restrictions });
+          toast.success("Alterações salvas.");
+        },
         onError: () => setErrorMessage("Não foi possível salvar. Tente novamente."),
       },
     );
@@ -86,6 +134,7 @@ export function useStudentProfileForm(athlete: Athlete): StudentProfileFormState
     setBodyweight,
     restrictions,
     setRestrictions,
+    isDirty,
     errorMessage,
     isPending,
     handleSubmit,
@@ -102,6 +151,8 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
   const unitId = useId();
   const weightId = useId();
   const restrictionsId = useId();
+  const restrictionsHeadingId = useId();
+  const restrictionsHintId = useId();
 
   const {
     goal,
@@ -114,112 +165,107 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
     setBodyweight,
     restrictions,
     setRestrictions,
+    isDirty,
     errorMessage,
     isPending,
     handleSubmit,
   } = form;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div>
-        <label htmlFor={goalId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Objetivo
-        </label>
-        <select
-          id={goalId}
-          value={goal}
-          onChange={(e) => setGoal(e.target.value as Goal)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          {Object.entries(GOAL_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+    <form onSubmit={handleSubmit} noValidate>
+      <Card className="space-y-6 p-5">
+        <section>
+          <h3 className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            Direção do treino
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="max-w-xs">
+              <Label htmlFor={goalId}>Objetivo</Label>
+              <Select
+                id={goalId}
+                options={GOAL_OPTIONS}
+                value={goal}
+                onChange={(value) => setGoal(value as Goal)}
+                disabled={isPending}
+              />
+            </div>
+            <div className="max-w-xs">
+              <Label htmlFor={levelId}>Nível de experiência</Label>
+              <Select
+                id={levelId}
+                options={LEVEL_OPTIONS}
+                value={experienceLevel}
+                onChange={(value) => setExperienceLevel(value as Experience)}
+                disabled={isPending}
+              />
+            </div>
+          </div>
+        </section>
 
-      <div>
-        <label htmlFor={levelId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Nível de experiência
-        </label>
-        <select
-          id={levelId}
-          value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value as Experience)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          {Object.entries(LEVEL_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+        <section className="border-t border-gray-200 pt-6 dark:border-stroke-dark">
+          <h3 className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            Corpo e unidades
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="max-w-xs">
+              <Label htmlFor={unitId}>Sistema de unidades</Label>
+              <Select
+                id={unitId}
+                options={UNIT_OPTIONS}
+                value={unitSystem}
+                onChange={(value) => setUnitSystem(value as UnitSystem)}
+                disabled={isPending}
+              />
+            </div>
+            <div className="max-w-[10rem]">
+              <Label htmlFor={weightId}>{`Peso corporal (${WEIGHT_UNIT_LABEL[unitSystem]})`}</Label>
+              <InputField
+                id={weightId}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step={0.1}
+                value={bodyweight}
+                onChange={(e) => setBodyweight(e.target.value)}
+                disabled={isPending}
+                className="tabular-nums"
+              />
+            </div>
+          </div>
+        </section>
 
-      <div>
-        <label htmlFor={unitId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Sistema de unidades
-        </label>
-        <select
-          id={unitId}
-          value={unitSystem}
-          onChange={(e) => setUnitSystem(e.target.value as UnitSystem)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          <option value="kg">Quilos (kg)</option>
-          <option value="lb">Libras (lb)</option>
-        </select>
-      </div>
+        <section className="border-t border-gray-200 pt-6 dark:border-stroke-dark">
+          <h3 id={restrictionsHeadingId} className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            Restrições
+          </h3>
+          <InputField
+            id={restrictionsId}
+            type="text"
+            value={restrictions}
+            onChange={(e) => setRestrictions(e.target.value)}
+            placeholder="ex.: lesão no ombro, hérnia de disco"
+            disabled={isPending}
+            aria-labelledby={restrictionsHeadingId}
+            aria-describedby={restrictionsHintId}
+          />
+          <p id={restrictionsHintId} className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
+            Separe várias restrições por vírgula.
+          </p>
+        </section>
 
-      <div>
-        <label htmlFor={weightId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Peso corporal (kg)
-        </label>
-        <input
-          id={weightId}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.1"
-          value={bodyweight}
-          onChange={(e) => setBodyweight(e.target.value)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        />
-      </div>
+        {errorMessage && <InlineError>{errorMessage}</InlineError>}
 
-      <div>
-        <label
-          htmlFor={restrictionsId}
-          className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
-        >
-          Restrições (separadas por vírgula)
-        </label>
-        <input
-          id={restrictionsId}
-          type="text"
-          value={restrictions}
-          onChange={(e) => setRestrictions(e.target.value)}
-          placeholder="ex.: lesão no ombro, hérnia de disco"
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm placeholder:text-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        />
-      </div>
-
-      {errorMessage && <InlineError>{errorMessage}</InlineError>}
-
-      <button
-        type="submit"
-        disabled={isPending}
-        aria-busy={isPending}
-        className="w-full min-h-11 rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isPending ? "Salvando…" : "Salvar alterações"}
-      </button>
+        <div className="flex border-t border-gray-200 pt-6 dark:border-stroke-dark sm:justify-end">
+          <button
+            type="submit"
+            disabled={isPending || !isDirty}
+            aria-busy={isPending}
+            className="btn-primary min-h-11 w-full px-4 py-2.5 text-theme-sm sm:w-auto"
+          >
+            {isPending ? "Salvando…" : "Salvar alterações"}
+          </button>
+        </div>
+      </Card>
     </form>
   );
 }
