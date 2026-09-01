@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import type { Video } from "@/entities/video";
 import { VIDEO_STATUS_LABEL, VIDEO_SOURCE_LABEL } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
 import Badge from "@/components/ui/badge/Badge";
+import Checkbox from "@/components/form/input/Checkbox";
 import { PerformerChip } from "./performer-chip";
 import { RowMenu } from "./row-menu";
 
@@ -54,15 +54,8 @@ export function VideosTable({
   onDelete,
   onPreview,
 }: VideosTableProps) {
-  const headerCheckboxRef = useRef<HTMLInputElement>(null);
   const allSelected = items.length > 0 && items.every((v) => selectedIds.has(v.id));
   const someSelected = items.some((v) => selectedIds.has(v.id));
-
-  useEffect(() => {
-    if (headerCheckboxRef.current) {
-      headerCheckboxRef.current.indeterminate = someSelected && !allSelected;
-    }
-  }, [someSelected, allSelected]);
 
   return (
     <Card className="overflow-x-auto rounded-xl">
@@ -77,16 +70,12 @@ export function VideosTable({
                 className={`px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${c.secondary ? SECONDARY_CELL : ""}`}
               >
                 {i === 0 ? (
-                  <>
-                    <input
-                      ref={headerCheckboxRef}
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={onToggleSelectAll}
-                      aria-label="Selecionar todos os vídeos"
-                      className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
-                    />
-                  </>
+                  <Checkbox
+                    checked={allSelected}
+                    indeterminate={someSelected && !allSelected}
+                    onChange={onToggleSelectAll}
+                    aria-label="Selecionar todos os vídeos"
+                  />
                 ) : c.label === "Ações" ? (
                   <span className="sr-only">Ações</span>
                 ) : (
@@ -110,15 +99,10 @@ export function VideosTable({
             : items.map((video, index) => (
                 <tr key={video.id} aria-rowindex={index + 1} className="h-16 hover:bg-gray-50 dark:hover:bg-white/[0.02]">
                   <td className="px-4 py-3">
-                    <label className="sr-only" htmlFor={`select-${video.id}`}>
-                      Selecionar {video.title}
-                    </label>
-                    <input
-                      id={`select-${video.id}`}
-                      type="checkbox"
+                    <Checkbox
                       checked={selectedIds.has(video.id)}
                       onChange={() => onToggleSelect(video.id)}
-                      className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500/30"
+                      aria-label={`Selecionar ${video.title}`}
                     />
                   </td>
                   <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
