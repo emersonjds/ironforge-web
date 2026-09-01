@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
 import { ApiError } from "@/shared/lib/api/client";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -129,13 +131,15 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                 Link de convite
               </p>
               <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={invitation.deepLink}
-                  aria-label="Link de convite para copiar"
-                  className="min-w-0 flex-1 select-all rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-theme-sm text-gray-600 focus:outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
-                />
+                <div className="min-w-0 flex-1">
+                  <Input
+                    type="text"
+                    readOnly
+                    value={invitation.deepLink}
+                    aria-label="Link de convite para copiar"
+                    className="select-all"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => handleCopyLink(invitation.deepLink)}
@@ -172,32 +176,19 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
             </p>
 
             <div className="mb-6">
-              <label
-                htmlFor={emailId}
-                className="mb-1.5 block text-theme-sm font-medium text-gray-700 dark:text-gray-300"
-              >
+              <Label htmlFor={emailId}>
                 E-mail{" "}
                 <span className="font-normal text-gray-400 dark:text-gray-500">(opcional)</span>
-              </label>
-              <input
-                ref={emailRef}
+              </Label>
+              <Input
                 id={emailId}
                 type="email"
                 name="email"
                 value={email}
                 onChange={(e) => handleEmailChange(e.target.value)}
                 placeholder="aluno@exemplo.com"
-                autoComplete="email"
-                aria-invalid={emailError !== null}
+                error={emailError !== null}
                 aria-describedby={emailError ? emailErrorId : undefined}
-                className={[
-                  "w-full rounded-lg border px-3 py-2.5 text-theme-sm text-gray-800 placeholder:text-gray-400",
-                  "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-                  "dark:text-white/90 dark:placeholder:text-gray-500",
-                  emailError
-                    ? "border-error-400 bg-error-50 dark:border-error-500 dark:bg-error-500/10"
-                    : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800",
-                ].join(" ")}
               />
               {emailError && (
                 <p

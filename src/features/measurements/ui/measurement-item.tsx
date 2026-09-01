@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Measurement } from "@/entities/measurement";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { ChevronDownIcon, PencilIcon, TrashBinIcon } from "@/icons";
 import { formatDate, formatDelta, formatMetric } from "../lib/format";
 import { MeasurementPhotos } from "./measurement-photos";
 
@@ -25,7 +26,8 @@ const CIRCUMFERENCE_FIELDS: { key: keyof Measurement; label: string }[] = [
 ];
 
 const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
-const ACTION = "min-h-11 px-2 text-theme-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+const ACTION =
+  "inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 export function MeasurementItem({ measurement, previous, onEdit, onDelete }: MeasurementItemProps) {
   const [showDetail, setShowDetail] = useState(false);
@@ -46,31 +48,37 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
         <TableCell className={`${CELL} tabular-nums`}>
           {formatMetric(measurement.bodyFatPercent, "% gordura")}
         </TableCell>
-        <TableCell className={`${CELL} text-right whitespace-nowrap`}>
-          <button
-            type="button"
-            onClick={() => setShowDetail((v) => !v)}
-            aria-expanded={showDetail}
-            className={`${ACTION} text-brand-500 hover:text-brand-600`}
-          >
-            {showDetail ? "Ocultar" : "Detalhes"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onEdit(measurement)}
-            aria-label={`Editar medida de ${measuredAt}`}
-            className={`${ACTION} text-brand-500 hover:text-brand-600`}
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(measurement)}
-            aria-label={`Apagar medida de ${measuredAt}`}
-            className={`${ACTION} text-error-500 hover:text-error-600`}
-          >
-            Apagar
-          </button>
+        <TableCell className={`${CELL} whitespace-nowrap text-right`}>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowDetail((v) => !v)}
+              aria-expanded={showDetail}
+              aria-label={showDetail ? "Ocultar detalhes" : "Detalhes"}
+              title={showDetail ? "Ocultar detalhes" : "Detalhes"}
+              className={`${ACTION} text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200`}
+            >
+              <ChevronDownIcon className={`size-5 transition-transform ${showDetail ? "rotate-180" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onEdit(measurement)}
+              aria-label={`Editar medida de ${measuredAt}`}
+              title="Editar medida"
+              className={`${ACTION} text-gray-500 hover:text-brand-500 dark:text-gray-400`}
+            >
+              <PencilIcon className="size-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(measurement)}
+              aria-label={`Apagar medida de ${measuredAt}`}
+              title="Apagar medida"
+              className={`${ACTION} text-gray-500 hover:text-error-500 dark:text-gray-400`}
+            >
+              <TrashBinIcon className="size-5" />
+            </button>
+          </div>
         </TableCell>
       </TableRow>
 
@@ -99,7 +107,7 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
               type="button"
               onClick={() => setShowPhotos((v) => !v)}
               aria-expanded={showPhotos}
-              className={`mt-3 ${ACTION} -ml-2 text-brand-500 hover:text-brand-600`}
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg text-theme-xs font-medium text-brand-500 transition-colors hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
               {showPhotos ? "Ocultar fotos" : "Ver fotos"}
             </button>

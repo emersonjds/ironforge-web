@@ -14,12 +14,15 @@ interface InputProps {
   max?: string;
   step?: number;
   disabled?: boolean;
+  /** Read-only field (e.g. a value the user can copy but not edit). Keeps normal styling, unlike `disabled`. */
+  readOnly?: boolean;
   success?: boolean;
   error?: boolean;
   hint?: string; // Optional hint text
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   "aria-describedby"?: string;
   "aria-labelledby"?: string;
+  "aria-label"?: string;
 }
 
 const Input: FC<InputProps> = ({
@@ -35,17 +38,21 @@ const Input: FC<InputProps> = ({
   max,
   step,
   disabled = false,
+  readOnly = false,
   success = false,
   error = false,
   hint,
   inputMode,
   "aria-describedby": ariaDescribedBy,
   "aria-labelledby": ariaLabelledBy,
+  "aria-label": ariaLabel,
 }) => {
   const isControlled = value !== undefined;
   const valueProps = isControlled ? { value } : { defaultValue };
   // Determine input styles based on state (disabled, success, error)
-  let inputClasses = `h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-base shadow-theme-xs sm:text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 ${className}`;
+  // Largura vem do consumidor quando ele passa uma classe `w-`; caso contrário
+  // ocupa a linha, que é o comportamento esperado dentro de formulário.
+  let inputClasses = `h-11 ${className.includes("w-") ? "" : "w-full"} rounded-lg border appearance-none px-4 py-2.5 text-base shadow-theme-xs sm:text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800 ${className}`;
 
   // Add styles for the different states
   if (disabled) {
@@ -71,9 +78,12 @@ const Input: FC<InputProps> = ({
         max={max}
         step={step}
         inputMode={inputMode}
+        aria-invalid={error || undefined}
         disabled={disabled}
+        readOnly={readOnly}
         aria-describedby={ariaDescribedBy}
         aria-labelledby={ariaLabelledBy}
+        aria-label={ariaLabel}
         className={inputClasses}
       />
 
