@@ -12,75 +12,24 @@ afterEach(() => {
 });
 
 describe("Students row operations (integração MSW)", () => {
-  it("abre o modal ao clicar no nome do aluno", async () => {
+  it("o nome do aluno linka para a página do aluno", async () => {
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
 
-    fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-
-    expect(screen.getByRole("dialog", { name: /perfil do aluno/i })).toBeVisible();
-  });
-
-  it("abre o modal pelo lápis da coluna de ações", async () => {
-    renderWithProviders(<StudentsScreen />);
-    await screen.findByText("Ana Personal");
-
-    fireEvent.click(screen.getByRole("button", { name: /ver e editar ana personal/i }));
-
-    expect(screen.getByRole("dialog", { name: /perfil do aluno/i })).toBeVisible();
-  });
-
-  it("fecha o modal com o botão fechar", async () => {
-    renderWithProviders(<StudentsScreen />);
-    await screen.findByText("Ana Personal");
-
-    fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-    expect(screen.getByRole("dialog")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: /^fechar$/i }));
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("edita o objetivo de um aluno via PATCH e a tabela reflete a mudança", async () => {
-    renderWithToasts(<StudentsScreen />);
-    await screen.findByText("Ana Personal");
-
-    fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-
-    const goalSelect = await screen.findByLabelText("Objetivo");
-    fireEvent.change(goalSelect, { target: { value: "cutting" } });
-
-    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
-
-    const toastRegion = await screen.findByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText(/alterações salvas/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /^fechar$/i }));
-
-    await waitFor(() => {
-      const row = screen.getByText("Ana Personal").closest("tr");
-      expect(row).toHaveTextContent("Cutting");
-    });
-  });
-
-  it("mostra erro inline e mantém o drawer aberto quando o PATCH falha", async () => {
-    server.use(http.patch(`${API_BASE}/athletes/:id`, () => new HttpResponse(null, { status: 500 })));
-
-    renderWithToasts(<StudentsScreen />);
-    await screen.findByText("Ana Personal");
-
-    fireEvent.click(screen.getByRole("button", { name: "Ana Personal" }));
-    await screen.findByLabelText("Objetivo");
-
-    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
-
-    const drawer = await screen.findByRole("dialog", { name: /perfil do aluno/i });
-    expect(await within(drawer).findByRole("alert")).toHaveTextContent(
-      /não foi possível salvar\. tente novamente\./i,
+    expect(screen.getByRole("link", { name: "Ana Personal" })).toHaveAttribute(
+      "href",
+      "/students/ath_1",
     );
-    expect(drawer).toBeVisible();
-    expect(screen.getByRole("status", { name: "Notificações" })).toBeEmptyDOMElement();
+  });
+
+  it("o lápis da coluna de ações linka para a página do aluno", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    expect(screen.getByRole("link", { name: /ver e editar ana personal/i })).toHaveAttribute(
+      "href",
+      "/students/ath_1",
+    );
   });
 
   it("remove um aluno via DELETE após confirmação e mostra um toast de sucesso", async () => {
@@ -115,7 +64,7 @@ describe("Students row operations (integração MSW)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível remover\. tente novamente\./i);
     expect(screen.getByRole("heading", { name: /remover aluno/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ana Personal" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ana Personal" })).toBeInTheDocument();
   });
 
   it("cancelar a remoção mantém o aluno na lista", async () => {
