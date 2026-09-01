@@ -13,6 +13,8 @@ interface ButtonProps {
   href?: string; // When set, renders as a Link instead of a button
   /** HTML button type, ignored when href is set. Defaults to the native "submit" to keep existing forms working. */
   type?: "button" | "submit";
+  /** Announces a pending async action to assistive tech. */
+  "aria-busy"?: boolean;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -26,6 +28,7 @@ const Button: React.FC<ButtonProps> = ({
   disabled = false,
   href,
   type = "submit",
+  "aria-busy": ariaBusy,
 }) => {
   // Size Classes
   const sizeClasses = {
@@ -68,7 +71,14 @@ const Button: React.FC<ButtonProps> = ({
   }
 
   return (
-    <button type={type} className={classes} onClick={onClick} disabled={disabled} aria-disabled={disabled}>
+    <button
+      type={type}
+      className={classes}
+      onClick={onClick}
+      disabled={disabled}
+      aria-disabled={disabled}
+      aria-busy={ariaBusy}
+    >
       {content}
     </button>
   );
