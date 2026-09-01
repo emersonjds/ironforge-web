@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
+import { Card } from "@/shared/ui/card";
+import Badge from "@/components/ui/badge/Badge";
+import Button from "@/components/ui/button/Button";
+import { PlusIcon } from "@/icons";
 import { BulkAssignModal } from "./bulk-assign-modal";
 import { AssignModal } from "./assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
@@ -35,21 +38,18 @@ export function PlansScreen() {
             Monte uma ficha uma vez e envie para um aluno ou para uma turma inteira.
           </p>
         </div>
-        <Link
-          href="/plans/builder"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-brand-500 px-4 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
-        >
-          + Nova ficha
-        </Link>
+        <Button href="/plans/builder" size="sm" startIcon={<PlusIcon className="size-4" />} className="shrink-0 whitespace-nowrap">
+          Nova ficha
+        </Button>
       </header>
 
       {isError ? (
-        <div role="alert" className="rounded-xl border border-error-200 bg-error-50 p-6 text-center dark:border-error-500/30 dark:bg-error-500/10">
+        <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar suas fichas.</p>
-          <button type="button" onClick={() => refetch()} className="mt-3 rounded-lg bg-brand-500 px-4 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover">
+          <Button size="sm" className="mt-3" onClick={() => refetch()}>
             Tentar de novo
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -57,14 +57,14 @@ export function PlansScreen() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-white p-10 text-center dark:border-stroke-dark dark:bg-gray-800">
+        <Card className="p-10 text-center">
           <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Nenhuma ficha ainda</p>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">Crie sua primeira ficha para enviar aos alunos.</p>
-        </div>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((t) => (
-            <article key={t.id} className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-stroke-dark dark:bg-gray-800">
+            <Card key={t.id} as="article" className="flex h-full flex-col p-5">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t.name}</h2>
                 <PlanCardMenu
@@ -72,37 +72,38 @@ export function PlansScreen() {
                   onDelete={() => setDeleteTarget({ id: t.id, name: t.name })}
                 />
               </div>
-              <dl className="mt-3 flex flex-wrap gap-2 text-theme-xs">
-                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">{GOAL_LABEL[t.targetGoal]}</span>
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{LEVEL_LABEL[t.targetLevel]}</span>
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">{t.weeks} semanas</span>
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+              <dl className="mt-3 flex flex-wrap gap-2">
+                <Badge size="sm" color="primary">{GOAL_LABEL[t.targetGoal]}</Badge>
+                <Badge size="sm" color="light">{LEVEL_LABEL[t.targetLevel]}</Badge>
+                <Badge size="sm" color="light">{t.weeks} semanas</Badge>
+                <Badge size="sm" color="light">
                   {t.days.length} {t.days.length === 1 ? "dia" : "dias"}
-                </span>
+                </Badge>
               </dl>
 
               <div className="mt-auto space-y-2 pt-5">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  className="w-full"
                   onClick={() => setBulkTarget({ templateId: t.id, templateName: t.name })}
-                  className="w-full rounded-lg bg-brand-500 px-3 py-2 text-theme-sm font-medium text-white hover:bg-brand-600 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover"
                 >
                   Enviar p/ turma
-                </button>
+                </Button>
                 <div className="flex gap-2">
-                  <Link href={`/plans/builder?id=${t.id}`} className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-center text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-stroke-dark dark:text-brand-accent dark:hover:bg-white/[0.04]">
+                  <Button href={`/plans/builder?id=${t.id}`} variant="outline" size="sm" className="flex-1">
                     Editar
-                  </Link>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
                     onClick={() => setAssignTarget({ templateId: t.id, templateName: t.name })}
-                    className="flex-1 rounded-lg border border-gray-200 px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-gray-50 dark:border-stroke-dark dark:text-brand-accent dark:hover:bg-white/[0.04]"
                   >
                     Atribuir a um aluno
-                  </button>
+                  </Button>
                 </div>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}

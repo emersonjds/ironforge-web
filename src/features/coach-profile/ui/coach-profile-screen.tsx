@@ -9,6 +9,11 @@ import { useUpdateCoachProfile } from "../api/use-update-coach-profile";
 import { Card } from "@/shared/ui/card";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
+import Button from "@/components/ui/button/Button";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import TextArea from "@/components/form/input/TextArea";
+import Checkbox from "@/components/form/input/Checkbox";
 import { SpecialtySchema, SPECIALTY_OPTIONS, SPECIALTY_LABELS } from "@/entities/coach-profile";
 
 const FormSchema = z.object({
@@ -26,7 +31,6 @@ export function CoachProfileScreen() {
   const toast = useToast();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const {
-    register,
     handleSubmit,
     reset,
     control,
@@ -82,23 +86,15 @@ export function CoachProfileScreen() {
     );
   };
 
-  const field =
-    "w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-theme-sm text-gray-800 shadow-theme-xs focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark dark:bg-gray-900 dark:text-white/90";
-  const label = "text-theme-sm font-medium text-gray-700 dark:text-gray-200";
-
   if (isError) {
     return (
       <Card variant="alert" role="alert" className="p-6 text-center">
         <p className="text-theme-sm text-error-600 dark:text-error-400">
           Não foi possível carregar seu perfil.
         </p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="btn-primary mt-3 px-4 py-2 text-theme-sm"
-        >
+        <Button size="sm" className="mt-3" onClick={() => refetch()}>
           Tentar de novo
-        </button>
+        </Button>
       </Card>
     );
   }
@@ -125,13 +121,9 @@ export function CoachProfileScreen() {
             {data.activeAthleteCount} {data.activeAthleteCount === 1 ? "aluno ativo" : "alunos ativos"}
           </p>
         </div>
-        <button
-          type="submit"
-          disabled={update.isPending || !isDirty}
-          className="btn-primary px-4 py-2.5 text-theme-sm"
-        >
-          {update.isPending ? "Salvando…" : "Salvar"}
-        </button>
+        <Button type="submit" size="sm" disabled={update.isPending || !isDirty}>
+          {update.isPending ? "Salvando…" : update.isSuccess && !isDirty ? "Salvo ✓" : "Salvar"}
+        </Button>
       </header>
 
       {errorMessage && <InlineError>{errorMessage}</InlineError>}
@@ -142,15 +134,13 @@ export function CoachProfileScreen() {
             Seus dados
           </h2>
           <div>
-            <label htmlFor="cp-name" className={label}>
-              Nome
-            </label>
-            <input
+            <Label htmlFor="cp-name">Nome</Label>
+            <Input
               id="cp-name"
-              aria-invalid={errors.displayName ? true : undefined}
+              value={name}
+              onChange={(e) => setValue("displayName", e.target.value, { shouldDirty: true, shouldValidate: true })}
+              error={!!errors.displayName}
               aria-describedby={errors.displayName ? "cp-name-error" : undefined}
-              {...register("displayName")}
-              className={`mt-1 ${field}`}
             />
             {errors.displayName ? (
               <p id="cp-name-error" className="mt-1 text-theme-xs text-error-500">
@@ -159,44 +149,39 @@ export function CoachProfileScreen() {
             ) : null}
           </div>
           <div>
-            <label htmlFor="cp-cref" className={label}>
-              CREF
-            </label>
-            <input id="cp-cref" {...register("cref")} className={`mt-1 ${field}`} />
+            <Label htmlFor="cp-cref">CREF</Label>
+            <Input
+              id="cp-cref"
+              value={cref}
+              onChange={(e) => setValue("cref", e.target.value, { shouldDirty: true })}
+            />
           </div>
           <fieldset>
-            <legend className={label}>Especialidades</legend>
+            <legend className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Especialidades
+            </legend>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {SPECIALTY_OPTIONS.map(([value, text]) => (
-                <label
+                <Checkbox
                   key={value}
-                  htmlFor={`cp-spec-${value}`}
-                  className="flex items-center gap-2 text-theme-sm text-gray-700 dark:text-gray-200"
-                >
-                  <input
-                    id={`cp-spec-${value}`}
-                    type="checkbox"
-                    checked={(specialties ?? []).includes(value)}
-                    onChange={(e) => toggleSpecialty(value, e.target.checked)}
-                    className="size-4 rounded border-gray-300 text-brand-500 focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark"
-                  />
-                  {text}
-                </label>
+                  id={`cp-spec-${value}`}
+                  label={text}
+                  checked={(specialties ?? []).includes(value)}
+                  onChange={(checked) => toggleSpecialty(value, checked)}
+                />
               ))}
             </div>
           </fieldset>
           <div>
-            <label htmlFor="cp-slug" className={label}>
-              Endereço da sua vitrine
-            </label>
-            <div className="mt-1 flex items-center gap-2">
+            <Label htmlFor="cp-slug">Endereço da sua vitrine</Label>
+            <div className="flex items-center gap-2">
               <span className="text-theme-sm text-gray-400">/p/</span>
-              <input
+              <Input
                 id="cp-slug"
-                aria-invalid={errors.slug ? true : undefined}
+                value={slug}
+                onChange={(e) => setValue("slug", e.target.value, { shouldDirty: true, shouldValidate: true })}
+                error={!!errors.slug}
                 aria-describedby={errors.slug ? "cp-slug-error" : undefined}
-                {...register("slug")}
-                className={field}
               />
             </div>
             {errors.slug ? (
@@ -206,16 +191,13 @@ export function CoachProfileScreen() {
             ) : null}
           </div>
           <div>
-            <label htmlFor="cp-bio" className={label}>
-              Bio
-            </label>
-            <textarea
+            <Label htmlFor="cp-bio">Bio</Label>
+            <TextArea
               id="cp-bio"
               rows={4}
-              aria-invalid={errors.bio ? true : undefined}
-              aria-describedby={errors.bio ? "cp-bio-error" : undefined}
-              {...register("bio")}
-              className={`mt-1 ${field}`}
+              value={bio}
+              onChange={(value) => setValue("bio", value, { shouldDirty: true, shouldValidate: true })}
+              error={!!errors.bio}
             />
             {errors.bio ? (
               <p id="cp-bio-error" className="mt-1 text-theme-xs text-error-500">
@@ -260,9 +242,9 @@ export function CoachProfileScreen() {
             <p className="mt-4 text-theme-sm leading-relaxed text-gray-600 dark:text-gray-300">
               {bio || "Sua bio aparece aqui."}
             </p>
-            <button type="button" disabled className="btn-primary mt-5 w-full px-4 py-2.5 text-theme-sm">
+            <Button type="button" className="mt-5 w-full" disabled>
               Treinar com {(name || "—").split(" ")[0]}
-            </button>
+            </Button>
           </div>
         </section>
       </div>

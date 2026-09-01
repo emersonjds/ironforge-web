@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { MouseEvent } from "react";
+import Link from "next/link";
 import type { Athlete } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
 
@@ -97,15 +97,10 @@ const COLS: readonly { label: string; secondary?: boolean; trailing?: boolean }[
 export interface StudentsTableProps {
   items: Athlete[];
   isLoading?: boolean;
-  onOpenDrawer: (athlete: Athlete, triggerEl: HTMLElement) => void;
   onRemove: (athlete: Athlete) => void;
 }
 
-export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: StudentsTableProps) {
-  function handleOpenDrawer(athlete: Athlete, e: MouseEvent<HTMLButtonElement>) {
-    onOpenDrawer(athlete, e.currentTarget);
-  }
-
+export function StudentsTable({ items, isLoading, onRemove }: StudentsTableProps) {
   return (
     <Card className="overflow-x-auto rounded-xl">
       <table className="min-w-full text-left" aria-busy={isLoading ? true : undefined}>
@@ -143,13 +138,12 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                         <Avatar athlete={a} />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={(e) => handleOpenDrawer(a, e)}
+                            <Link
+                              href={`/students/${a.id}`}
                               className="text-theme-sm font-medium text-brand-500 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-accent"
                             >
                               {a.displayName}
-                            </button>
+                            </Link>
                             {isSuspended && (
                               <span
                                 title="Acesso ao app bloqueado"
@@ -184,14 +178,13 @@ export function StudentsTable({ items, isLoading, onOpenDrawer, onRemove }: Stud
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenDrawer(a, e)}
+                      <Link
+                        href={`/students/${a.id}`}
                         aria-label={`Ver e editar ${a.displayName}`}
                         className="flex size-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
                       >
                         <EditIcon />
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => onRemove(a)}
