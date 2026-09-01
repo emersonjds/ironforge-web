@@ -19,6 +19,7 @@ interface InputProps {
   hint?: string; // Optional hint text
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   "aria-describedby"?: string;
+  "aria-labelledby"?: string;
 }
 
 const Input: FC<InputProps> = ({
@@ -39,6 +40,7 @@ const Input: FC<InputProps> = ({
   hint,
   inputMode,
   "aria-describedby": ariaDescribedBy,
+  "aria-labelledby": ariaLabelledBy,
 }) => {
   const isControlled = value !== undefined;
   const valueProps = isControlled ? { value } : { defaultValue };
@@ -71,6 +73,7 @@ const Input: FC<InputProps> = ({
         inputMode={inputMode}
         disabled={disabled}
         aria-describedby={ariaDescribedBy}
+        aria-labelledby={ariaLabelledBy}
         className={inputClasses}
       />
 
