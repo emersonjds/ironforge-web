@@ -4,14 +4,15 @@ import { useEffect, useRef } from "react";
 import type { Video } from "@/entities/video";
 import { VIDEO_STATUS_LABEL, VIDEO_SOURCE_LABEL } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
+import Badge from "@/components/ui/badge/Badge";
 import { PerformerChip } from "./performer-chip";
 import { RowMenu } from "./row-menu";
 
-const STATUS_CLS: Record<Video["status"], string> = {
-  ready: "bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent",
-  processing: "bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-warning-400",
-  pending: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
-  error: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400",
+const STATUS_COLOR: Record<Video["status"], "primary" | "warning" | "light" | "error"> = {
+  ready: "primary",
+  processing: "warning",
+  pending: "light",
+  error: "error",
 };
 
 function duration(seconds: number | null): string {
@@ -139,9 +140,9 @@ export function VideosTable({
                       {video.title}
                     </button>
                     {video.coachId === null && (
-                      <span className="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-theme-xs font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                      <Badge size="sm" color="light" className="ml-2">
                         Catálogo
-                      </span>
+                      </Badge>
                     )}
                     <p className="mt-0.5 text-theme-xs text-gray-500 sm:hidden dark:text-gray-400">
                       {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
@@ -159,10 +160,10 @@ export function VideosTable({
                     {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-theme-xs font-medium ${STATUS_CLS[video.status]}`}>
-                      {video.status === "error" ? <span aria-hidden>(!)</span> : null}
+                    <Badge size="sm" color={STATUS_COLOR[video.status]}>
+                      {video.status === "error" ? <span aria-hidden>(!) </span> : null}
                       {VIDEO_STATUS_LABEL[video.status]}
-                    </span>
+                    </Badge>
                   </td>
                   <td className="px-4 py-3">
                     <RowMenu
