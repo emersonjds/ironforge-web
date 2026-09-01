@@ -2,6 +2,9 @@
 
 import { useId, useState, type FormEvent } from "react";
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
+import Label from "@/components/form/Label";
+import Select from "@/components/form/Select";
+import InputField from "@/components/form/input/InputField";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useUpdateAthlete } from "../api/use-update-athlete";
@@ -18,6 +21,13 @@ const LEVEL_LABEL: Record<Experience, string> = {
   intermediate: "Intermediário",
   advanced: "Avançado",
 };
+
+const GOAL_OPTIONS = Object.entries(GOAL_LABEL).map(([value, label]) => ({ value, label }));
+const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([value, label]) => ({ value, label }));
+const UNIT_OPTIONS = [
+  { value: "kg", label: "Quilos (kg)" },
+  { value: "lb", label: "Libras (lb)" },
+];
 
 export interface StudentProfileFormState {
   goal: Goal;
@@ -122,91 +132,61 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div>
-        <label htmlFor={goalId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Objetivo
-        </label>
-        <select
+        <Label htmlFor={goalId}>Objetivo</Label>
+        <Select
           id={goalId}
+          options={GOAL_OPTIONS}
           value={goal}
-          onChange={(e) => setGoal(e.target.value as Goal)}
+          onChange={(value) => setGoal(value as Goal)}
           disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          {Object.entries(GOAL_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor={levelId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Nível de experiência
-        </label>
-        <select
-          id={levelId}
-          value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value as Experience)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          {Object.entries(LEVEL_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor={unitId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Sistema de unidades
-        </label>
-        <select
-          id={unitId}
-          value={unitSystem}
-          onChange={(e) => setUnitSystem(e.target.value as UnitSystem)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-        >
-          <option value="kg">Quilos (kg)</option>
-          <option value="lb">Libras (lb)</option>
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor={weightId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-          Peso corporal (kg)
-        </label>
-        <input
-          id={weightId}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.1"
-          value={bodyweight}
-          onChange={(e) => setBodyweight(e.target.value)}
-          disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
         />
       </div>
 
       <div>
-        <label
-          htmlFor={restrictionsId}
-          className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300"
-        >
-          Restrições (separadas por vírgula)
-        </label>
-        <input
+        <Label htmlFor={levelId}>Nível de experiência</Label>
+        <Select
+          id={levelId}
+          options={LEVEL_OPTIONS}
+          value={experienceLevel}
+          onChange={(value) => setExperienceLevel(value as Experience)}
+          disabled={isPending}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor={unitId}>Sistema de unidades</Label>
+        <Select
+          id={unitId}
+          options={UNIT_OPTIONS}
+          value={unitSystem}
+          onChange={(value) => setUnitSystem(value as UnitSystem)}
+          disabled={isPending}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor={weightId}>Peso corporal (kg)</Label>
+        <InputField
+          id={weightId}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step={0.1}
+          value={bodyweight}
+          onChange={(e) => setBodyweight(e.target.value)}
+          disabled={isPending}
+        />
+      </div>
+
+      <div>
+        <Label htmlFor={restrictionsId}>Restrições (separadas por vírgula)</Label>
+        <InputField
           id={restrictionsId}
           type="text"
           value={restrictions}
           onChange={(e) => setRestrictions(e.target.value)}
           placeholder="ex.: lesão no ombro, hérnia de disco"
           disabled={isPending}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm placeholder:text-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
         />
       </div>
 
