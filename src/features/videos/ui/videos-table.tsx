@@ -138,7 +138,7 @@ export function VideosTable({
                     )}
                   </td>
                   <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
-                    <PerformerChip value={video.performerGender} variant="compact" />
+                    <PerformerChip value={video.performerGender} />
                   </td>
                   <td className={`px-4 py-3 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
                     {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
