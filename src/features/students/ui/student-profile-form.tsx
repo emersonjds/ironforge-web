@@ -216,7 +216,7 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
         type="submit"
         disabled={isPending}
         aria-busy={isPending}
-        className="w-full min-h-11 rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-primary min-h-11 w-full px-4 py-2.5 text-theme-sm"
       >
         {isPending ? "Salvando…" : "Salvar alterações"}
       </button>

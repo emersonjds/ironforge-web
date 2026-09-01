@@ -70,7 +70,9 @@ export function StudentProfileHeader({ athlete }: StudentProfileHeaderProps) {
             )}
           </div>
           <p className="truncate text-theme-xs text-gray-500 dark:text-gray-400">{athlete.email}</p>
-          <p className="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">{lastWorkoutLabel}</p>
+          <p aria-live="polite" className="mt-0.5 text-theme-xs tabular-nums text-gray-500 dark:text-gray-400">
+            {lastWorkoutLabel}
+          </p>
         </div>
       </div>
     </header>

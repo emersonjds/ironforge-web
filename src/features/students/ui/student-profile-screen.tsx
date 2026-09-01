@@ -43,9 +43,19 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
 
   if (isLoading) {
     return (
-      <p role="status" aria-live="polite" className="text-theme-sm text-gray-400">
-        Carregando aluno…
-      </p>
+      <div className="space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="size-11 shrink-0 animate-pulse rounded-full bg-gray-100 dark:bg-gray-800" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-4 w-40 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
+            <div className="h-3 w-56 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
+          </div>
+        </div>
+        <div className="h-11 w-full animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
+        <p role="status" aria-live="polite" className="sr-only">
+          Carregando aluno…
+        </p>
+      </div>
     );
   }
 
