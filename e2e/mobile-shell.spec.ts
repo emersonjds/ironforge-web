@@ -53,24 +53,25 @@ test.describe("Shell no celular", () => {
     await expect(drawer(page)).toBeHidden();
   });
 
-  test("o modal do aluno cobre o header inteiro", async ({ page }) => {
+  test("o aluno abre em página própria, sem modal sobre o header", async ({ page }) => {
     await page.goto("/students");
     await page.getByText("Bruno Aluno").first().click();
 
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}/);
+    await expect(page.getByRole("tablist")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
 
-    // O header é `z-99999`: se o overlay não passar disso, o topo do modal
-    // aparece cortado e o avatar continua clicável por trás.
-    const headerIsCovered = await page.evaluate(() => {
-      const header = document.querySelector("header");
-      if (!header) return false;
-      const box = header.getBoundingClientRect();
-      const hit = document.elementFromPoint(box.width / 2, box.height / 2);
-      return hit !== null && hit.closest("header") === null;
-    });
+  test("a régua de abas do aluno não rola a página na horizontal", async ({ page }) => {
+    await page.goto("/students");
+    await page.getByText("Bruno Aluno").first().click();
+    await expect(page.getByRole("tablist")).toBeVisible();
 
-    expect(headerIsCovered).toBe(true);
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+
+    expect(overflows).toBe(false);
   });
 
   test("a faixa de tablet não deixa o menu preso aberto", async ({ page }) => {
