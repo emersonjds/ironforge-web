@@ -13,8 +13,8 @@ import { MeasurementsCard } from "@/features/measurements";
 import { WorkoutSessionsCard } from "@/features/workout-sessions";
 import { useActiveTab } from "../model/use-active-tab";
 import { StudentProfileHeader } from "./student-profile-header";
-import { StudentProfileForm, useStudentProfileForm } from "./student-profile-form";
-import { StudentContextSummary } from "./student-context-summary";
+import { StudentProfileForm, useStudentProfileForm, GOAL_LABEL, LEVEL_LABEL } from "./student-profile-form";
+import UserInfoCard, { type UserInfoField } from "@/components/user-profile/UserInfoCard";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
 
 // Dieta (SPA-256) entra aqui quando o backend dela existir: uma linha em
@@ -32,6 +32,32 @@ const ID_PREFIX = "student-tabs";
 
 function isTabId(value: string): value is TabId {
   return (TAB_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * Restrição fica visível fora da aba Perfil de propósito: quem monta treino
+ * precisa dela sem trocar de aba, senão vira risco de prescrição.
+ */
+function contextFields(athlete: Athlete): UserInfoField[] {
+  const weight =
+    athlete.bodyweightKg == null ? "—" : `${athlete.bodyweightKg} ${athlete.unitSystem}`;
+
+  return [
+    { label: "Objetivo", value: GOAL_LABEL[athlete.goal] },
+    { label: "Nível", value: LEVEL_LABEL[athlete.experienceLevel] },
+    { label: "Peso atual", value: <span className="tabular-nums">{weight}</span> },
+    { label: "E-mail", value: athlete.email },
+    {
+      label: "Restrições",
+      wide: true,
+      value:
+        athlete.restrictions.length > 0 ? (
+          athlete.restrictions.join(", ")
+        ) : (
+          <span className="text-gray-400 dark:text-gray-500">Sem restrições registradas</span>
+        ),
+    },
+  ];
 }
 
 interface StudentProfileScreenProps {
@@ -109,7 +135,12 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
       <StudentProfileHeader athlete={athlete} />
 
       <div className="space-y-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 lg:space-y-0">
-        <StudentContextSummary athlete={athlete} onEditProfile={() => setActiveTab("perfil")} />
+        <UserInfoCard
+          title="Contexto do aluno"
+          fields={contextFields(athlete)}
+          onEdit={() => setActiveTab("perfil")}
+          className="lg:order-2 lg:w-80 lg:shrink-0"
+        />
 
         <div className="min-w-0 space-y-5 lg:order-1">
           <TabList
