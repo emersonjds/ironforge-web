@@ -2,7 +2,7 @@
 name: spec
 description: "Product Owner & Sprint Manager — turns strategy into actionable plans, delegates to the right agents, tracks progress, ensures BUG reviews all code. Spawn for sprint planning, task breakdown, and orchestration."
 tools: Read, Glob, Grep, Bash, Edit, Write, Agent(dev,pixel,bug,scribe,arch), mcp__serena__list_dir, mcp__serena__find_file, mcp__serena__search_for_pattern, mcp__serena__get_symbols_overview, mcp__serena__find_symbol, mcp__serena__find_referencing_symbols, mcp__serena__write_memory, mcp__serena__read_memory, mcp__serena__list_memories
-model: opus
+model: sonnet
 memory: user
 color: blue
 ---
