@@ -2,6 +2,7 @@
 
 import type { Video } from "@/entities/video";
 import { Card } from "@/shared/ui/card";
+import { EyeIcon, PlusIcon } from "@/icons";
 import Button from "@/components/ui/button/Button";
 import { PerformerChip } from "./performer-chip";
 
@@ -32,25 +33,47 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
             type="button"
             onClick={() => onPreview(video)}
             aria-label={`Pré-visualizar ${video.title}`}
-            className="block w-full"
+            className="group relative block w-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500"
           >
-            <div className="flex aspect-video items-center justify-center bg-gray-100 dark:bg-gray-700">
+            <div className="flex aspect-video items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-700">
               {video.thumbnailUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={video.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={video.thumbnailUrl}
+                  alt=""
+                  className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                />
               ) : (
                 <span aria-hidden className="text-3xl text-gray-300">▶</span>
               )}
             </div>
+            {/* Só aparece no hover: a grade é para escanear, não para poluir. */}
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gray-900/0 opacity-0 transition group-hover:bg-gray-900/40 group-hover:opacity-100">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-theme-xs font-medium text-gray-800">
+                <EyeIcon className="size-4" />
+                Pré-visualizar
+              </span>
+            </span>
+            <PerformerChip value={video.performerGender} className="absolute left-2 top-2" />
           </button>
-          <div className="flex flex-1 flex-col p-4">
-            <h3 className="line-clamp-2 text-theme-sm font-medium text-gray-800 dark:text-white/90">{video.title}</h3>
-            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-              <PerformerChip value={video.performerGender} />
-              <Button variant="outline" size="sm" onClick={() => onUse(video)}>
-                Usar
-              </Button>
-            </div>
+          <div className="flex flex-1 flex-col gap-3 p-4">
+            {/* Altura fixa de duas linhas: sem isso, título curto encurta o card
+                e os rodapés da grade deixam de alinhar. */}
+            <h3
+              title={video.title}
+              className="line-clamp-2 min-h-10 text-theme-sm font-medium text-gray-800 dark:text-white/90"
+            >
+              {video.title}
+            </h3>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-auto w-full"
+              startIcon={<PlusIcon className="size-4" />}
+              onClick={() => onUse(video)}
+            >
+              Usar no treino
+            </Button>
           </div>
         </Card>
       ))}
