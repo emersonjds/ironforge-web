@@ -1,6 +1,9 @@
 "use client";
 
 import { ApiError } from "@/shared/lib/api/client";
+import { Card } from "@/shared/ui/card";
+import Badge from "@/components/ui/badge/Badge";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { useWorkoutSessions } from "../api/use-workout-sessions";
 import { useSessionSetCounts } from "../api/use-session-set-counts";
 import { daysSince } from "../lib/format";
@@ -23,13 +26,19 @@ export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
   const isInactive = inactiveDays != null && inactiveDays > INACTIVITY_THRESHOLD_DAYS;
 
   return (
-    <section aria-labelledby="workout-sessions-heading" className="space-y-3">
-      <h3
-        id="workout-sessions-heading"
-        className="text-theme-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400"
-      >
-        Treinos executados
-      </h3>
+    <Card as="section" aria-labelledby="workout-sessions-heading" className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-5 py-4">
+        <h3 id="workout-sessions-heading" className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+          Treinos executados
+        </h3>
+        {inactiveDays != null && (
+          <Badge size="sm" color={isInactive ? "warning" : "light"}>
+            {inactiveDays === 0 ? "Treinou hoje" : `${inactiveDays} ${inactiveDays === 1 ? "dia" : "dias"} sem treinar`}
+          </Badge>
+        )}
+      </div>
+
+      <div className="px-5 pb-5">
 
       {isLoading ? (
         <p role="status" aria-live="polite" className="text-theme-sm text-gray-400">
@@ -57,26 +66,32 @@ export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
           <p className="text-theme-sm text-gray-500 dark:text-gray-400">Este aluno ainda não treinou.</p>
         </div>
       ) : (
-        <>
-          {inactiveDays != null && (
-            <p
-              className={
-                isInactive
-                  ? "inline-flex items-center rounded-full bg-warning-50 px-2.5 py-1 text-theme-xs font-medium text-warning-700 dark:bg-warning-500/15 dark:text-warning-400"
-                  : "text-theme-xs text-gray-500 dark:text-gray-400"
-              }
-            >
-              {inactiveDays === 0 ? "Treinou hoje" : `${inactiveDays} ${inactiveDays === 1 ? "dia" : "dias"} sem treinar`}
-            </p>
-          )}
-
-          <ul className="space-y-2">
-            {sessions.map((session) => (
-              <WorkoutSessionItem key={session.id} session={session} setCount={setCounts.get(session.id) ?? null} />
-            ))}
-          </ul>
-        </>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-y border-gray-100 dark:border-gray-800">
+                {["Data", "Duração", "Séries", "Observação", ""].map((label, index) => (
+                  <TableCell
+                    key={label || index}
+                    isHeader
+                    className={`px-4 py-3 text-theme-xs font-medium text-gray-500 dark:text-gray-400 ${
+                      index === 4 ? "text-right" : "text-left"
+                    }`}
+                  >
+                    {label}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sessions.map((session) => (
+                <WorkoutSessionItem key={session.id} session={session} setCount={setCounts.get(session.id) ?? null} />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
-    </section>
+      </div>
+    </Card>
   );
 }

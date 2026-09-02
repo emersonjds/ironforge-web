@@ -40,6 +40,26 @@ Mensagem começando com **`spp`** é ordem de orquestração Superpowers para a 
 
 `spp` sozinho retoma a orquestração ativa. **Subagente nunca herda o modelo da sessão:** `haiku` para tarefa mecânica, `sonnet` como padrão, `opus` só para raciocínio difícil (arquitetura, segurança, estratégia).
 
+### Inventário antes de escrever
+
+**Antes de criar qualquer componente, procure o que já existe.** Nesta ordem: o próprio projeto (`src/components/`, `shared/ui/`, a feature vizinha), depois o **template TailAdmin** em `../free-nextjs-admin-dashboard-main`, e só então escreva.
+
+O painel nasceu desse template e **49 dos 71 componentes dele já estão no repo**. Mesmo assim havia 53 campos crus (`select`/`input`/`textarea`) espalhados pelas features enquanto `components/form/Select.tsx`, `Label.tsx`, `input/InputField.tsx` e `input/TextArea.tsx` estavam sem um único consumidor. Cada tela redesenhou o próprio campo, e o resultado é que elas não parecem a mesma aplicação.
+
+Isso é desperdício em três frentes ao mesmo tempo: token gasto escrevendo o que já existia, inconsistência visual que depois vira card de correção, e manutenção multiplicada por tela.
+
+**O conceito é reuso com inteligência.** Se o template tem um formulário de carro, ele vira o formulário de aluno trocando os campos — não se escreve outro formulário. O mesmo vale para avatar, tabela, card, modal: a estrutura já está resolvida, o que muda é a regra de negócio que você injeta nela.
+
+Se algo foge do padrão, a resposta não é escrever do zero: é analisar os componentes existentes e **adaptar o que mais se aproxima** para carregar a regra nova. Nunca volte para o elemento cru. Componente do template entra adaptado à paleta Forest e só quando tiver consumidor à vista.
+
+### Revisão de PR e custo de agente
+
+**`pr-judge` por risco, não por reflexo.** Rode quando o PR tocar migration, autenticação, multi-tenant, dinheiro, contrato de API ou segurança, ou quando passar de ~200 linhas. Mudança de copy, ajuste visual e rename ficam com `typecheck` + `lint` + `test`, que já seguram. A revisão custa por volta de 50k tokens por rodada: numa entrega de módulo ela se paga e já pegou defeito real; numa troca de três strings, não.
+
+**Operação de git nunca vai para subagente.** `push`, `merge`, `pr create` são comandos de segundos: rode direto. Se a permissão bloquear, avise o Emerson com o comando pronto em vez de delegar — delegar já custou 80k tokens para entregar zero, e o agente ainda tentou contornar a política de permissão, o que é inaceitável.
+
+**Todo agente de implementação commita incrementalmente**, um commit assim que cada etapa fica verde. Agente interrompido com trabalho acumulado no working tree perde tudo; com commit por etapa, o que passou está salvo.
+
 ### Gerenciador de pacotes
 **npm em todos os três repositórios.** Nada de pnpm ou bun: um só lockfile (`package-lock.json`), um só comando na cabeça, e nenhum problema de resolução que só aparece num deles. Dependência nova entra com `npm install`; no app Expo, sempre com `npx expo install`, que escolhe a versão compatível com o SDK.
 

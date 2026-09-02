@@ -1,6 +1,9 @@
 "use client";
 
 import type { QuickFilter } from "@/entities/athlete";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Select from "@/components/form/Select";
 
 const CHIPS: { label: string; value: QuickFilter }[] = [
   { label: "Todos", value: { kind: "all" } },
@@ -35,16 +38,15 @@ export function StudentsFilters({
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="w-full sm:max-w-xs">
-        <label htmlFor="student-search" className="sr-only">
+        <Label htmlFor="student-search" className="sr-only">
           Buscar aluno por nome
-        </label>
-        <input
+        </Label>
+        <Input
           id="student-search"
           type="search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Buscar por nome"
-          className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-800 shadow-theme-xs sm:text-theme-sm focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-placeholder-dark"
         />
       </div>
 
@@ -68,28 +70,21 @@ export function StudentsFilters({
           );
         })}
 
-        <label htmlFor="goal-filter" className="sr-only">
+        <Label htmlFor="goal-filter" className="sr-only">
           Filtrar por objetivo
-        </label>
-        <select
+        </Label>
+        <Select
           id="goal-filter"
+          placeholder="Objetivo"
           value={quickFilter.kind === "goal" ? quickFilter.goal : ""}
-          onChange={(e) =>
+          onChange={(value) =>
             onQuickFilter(
-              e.target.value
-                ? { kind: "goal", goal: e.target.value as (typeof GOALS)[number]["goal"] }
-                : { kind: "all" },
+              value ? { kind: "goal", goal: value as (typeof GOALS)[number]["goal"] } : { kind: "all" },
             )
           }
-          className="min-h-11 rounded-full border border-gray-200 bg-white px-3 text-base font-medium text-gray-600 focus:border-brand-500 sm:text-theme-sm focus:outline-hidden dark:border-stroke-dark dark:bg-gray-900 dark:text-gray-300"
-        >
-          <option value="">Objetivo</option>
-          {GOALS.map((g) => (
-            <option key={g.goal} value={g.goal}>
-              {g.label}
-            </option>
-          ))}
-        </select>
+          options={GOALS.map((g) => ({ value: g.goal, label: g.label }))}
+          className="h-11 min-h-11 w-auto rounded-full py-0"
+        />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { PerformerGender } from "@/entities/video";
+import Radio from "@/components/form/input/Radio";
 import { PerformerChip } from "./performer-chip";
 import { HelpDisclosure } from "./help-disclosure";
 
@@ -19,8 +20,13 @@ export function PerformerField({ value, onChange, name }: PerformerFieldProps) {
       </legend>
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => (
-          <label
+          <Radio
             key={option}
+            id={`${name}-${option}`}
+            name={name}
+            value={option}
+            checked={value === option}
+            onChange={(v) => onChange(v as PerformerGender)}
             className={[
               "cursor-pointer rounded-full border px-1 py-1 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-brand-500",
               value === option
@@ -28,16 +34,8 @@ export function PerformerField({ value, onChange, name }: PerformerFieldProps) {
                 : "border-gray-200 hover:bg-gray-50 dark:border-stroke-dark dark:hover:bg-white/[0.04]",
             ].join(" ")}
           >
-            <input
-              type="radio"
-              name={name}
-              value={option}
-              checked={value === option}
-              onChange={() => onChange(option)}
-              className="sr-only"
-            />
             <PerformerChip value={option} />
-          </label>
+          </Radio>
         ))}
       </div>
     </fieldset>

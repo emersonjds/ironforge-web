@@ -13,6 +13,17 @@ import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 
+// Só existe em `next dev`: o build de produção elimina o ramo inteiro, então as
+// credenciais nunca chegam ao bundle publicado. Preencha em .env.development.local,
+// que é gitignored.
+const devCredentials =
+  process.env.NODE_ENV === "development"
+    ? {
+        email: process.env.NEXT_PUBLIC_DEV_EMAIL ?? "",
+        password: process.env.NEXT_PUBLIC_DEV_PASSWORD ?? "",
+      }
+    : { email: "", password: "" };
+
 export default function SignInForm() {
   const router = useRouter();
   const { refresh } = useAuth();
@@ -22,7 +33,10 @@ export default function SignInForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginInput>({ resolver: zodResolver(LoginInputSchema) });
+  } = useForm<LoginInput>({
+    resolver: zodResolver(LoginInputSchema),
+    defaultValues: devCredentials,
+  });
 
   const field =
     "h-11 w-full rounded-lg border appearance-none px-4 py-2.5 text-base shadow-theme-xs sm:text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3 bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800";

@@ -2,8 +2,14 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/modal";
+import Button from "@/components/ui/button/Button";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import TextArea from "@/components/form/input/TextArea";
 import DatePicker from "@/components/form/date-picker";
 import type { CreateMeasurementInput, Measurement } from "@/entities/measurement";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useCreateMeasurement } from "../api/use-create-measurement";
 import { useUpdateMeasurement } from "../api/use-update-measurement";
 
@@ -63,6 +69,7 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
   const create = useCreateMeasurement(athleteId);
   const update = useUpdateMeasurement(athleteId);
   const mutation = editing ? update : create;
+  const toast = useToast();
 
   function resetAndClose() {
     mutation.reset();
@@ -83,9 +90,22 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
     if (notes.trim() !== "") payload.notes = notes.trim();
 
     if (editing) {
-      update.mutate({ id: editing.id, input: payload }, { onSuccess: resetAndClose });
+      update.mutate(
+        { id: editing.id, input: payload },
+        {
+          onSuccess: () => {
+            resetAndClose();
+            toast.success("Medida atualizada.");
+          },
+        },
+      );
     } else {
-      create.mutate(payload, { onSuccess: resetAndClose });
+      create.mutate(payload, {
+        onSuccess: () => {
+          resetAndClose();
+          toast.success("Medida registrada.");
+        },
+      });
     }
   }
 
@@ -121,19 +141,16 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
               const fieldId = `${dateId}-${field.key}`;
               return (
                 <div key={field.key}>
-                  <label htmlFor={fieldId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-                    {field.label}
-                  </label>
-                  <input
+                  <Label htmlFor={fieldId}>{field.label}</Label>
+                  <Input
                     id={fieldId}
                     type="number"
                     inputMode="decimal"
-                    min={0}
+                    min="0"
                     step={field.step}
                     value={values[field.key] ?? ""}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                     disabled={mutation.isPending}
-                    className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
                   />
                 </div>
               );
@@ -141,42 +158,19 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
           </div>
 
           <div>
-            <label htmlFor={notesId} className="block text-theme-xs font-medium text-gray-700 dark:text-gray-300">
-              Observações
-            </label>
-            <textarea
-              id={notesId}
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={mutation.isPending}
-              className="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90"
-            />
+            <Label htmlFor={notesId}>Observações</Label>
+            <TextArea id={notesId} rows={2} value={notes} onChange={setNotes} disabled={mutation.isPending} />
           </div>
 
-          {mutation.isError && (
-            <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
-              Não foi possível salvar. Tente novamente.
-            </p>
-          )}
+          {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
 
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={resetAndClose}
-              disabled={mutation.isPending}
-              className="btn-outline px-4 py-2.5 text-theme-sm disabled:opacity-50"
-            >
+            <Button type="button" size="sm" variant="outline" onClick={resetAndClose} disabled={mutation.isPending}>
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              aria-busy={mutation.isPending}
-              className="rounded-lg bg-brand-500 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" size="sm" disabled={mutation.isPending} aria-busy={mutation.isPending}>
               {mutation.isPending ? "Salvando…" : "Salvar"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
