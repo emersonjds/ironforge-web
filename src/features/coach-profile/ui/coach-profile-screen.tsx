@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useCoachProfile } from "../api/use-coach-profile";
 import { useUpdateCoachProfile } from "../api/use-update-coach-profile";
 import { Card } from "@/shared/ui/card";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
@@ -26,6 +28,8 @@ type FormValues = z.infer<typeof FormSchema>;
 export function CoachProfileScreen() {
   const { data, isLoading, isError, refetch } = useCoachProfile();
   const update = useUpdateCoachProfile();
+  const toast = useToast();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const {
     handleSubmit,
     reset,
@@ -50,14 +54,21 @@ export function CoachProfileScreen() {
   }, [data, reset]);
 
   const onSubmit = (values: FormValues) => {
-    update.mutate({
-      displayName: values.displayName,
-      slug: values.slug,
-      cref: values.cref || null,
-      specialties: values.specialties,
-      bio: values.bio || null,
-      maxAthletes: data?.maxAthletes ?? null,
-    });
+    setErrorMessage(null);
+    update.mutate(
+      {
+        displayName: values.displayName,
+        slug: values.slug,
+        cref: values.cref || null,
+        specialties: values.specialties,
+        bio: values.bio || null,
+        maxAthletes: data?.maxAthletes ?? null,
+      },
+      {
+        onSuccess: () => toast.success("Perfil atualizado."),
+        onError: () => setErrorMessage("Não foi possível salvar o perfil. Tente novamente."),
+      },
+    );
   };
 
   const name = useWatch({ control, name: "displayName" });
@@ -114,6 +125,8 @@ export function CoachProfileScreen() {
           {update.isPending ? "Salvando…" : update.isSuccess && !isDirty ? "Salvo ✓" : "Salvar"}
         </Button>
       </header>
+
+      {errorMessage && <InlineError>{errorMessage}</InlineError>}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card as="section" className="space-y-4 p-6">
