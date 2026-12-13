@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import AppHeader from "@/layout/AppHeader";
 import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
+import Button from "@/components/ui/button/Button";
 import { UploadTray } from "@/widgets/upload-tray";
 import React from "react";
 
@@ -16,12 +17,12 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const { isExpanded, isHovered, isMobileOpen } = useSidebar();
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, restoreFailed, retryRestore } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !session) router.replace("/signin");
-  }, [isLoading, session, router]);
+    if (!isLoading && !session && !restoreFailed) router.replace("/signin");
+  }, [isLoading, session, restoreFailed, router]);
 
   // Dynamic class for main content margin based on sidebar state
   const mainContentMargin = isMobileOpen
@@ -29,6 +30,19 @@ export default function AdminLayout({
     : isExpanded || isHovered
     ? "lg:ml-[290px]"
     : "lg:ml-[90px]";
+
+  if (!isLoading && !session && restoreFailed) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <p role="alert" className="text-theme-sm text-error-600 dark:text-error-400">
+          Não foi possível retomar sua sessão. Verifique a conexão e tente de novo.
+        </p>
+        <Button size="sm" onClick={retryRestore}>
+          Tentar de novo
+        </Button>
+      </div>
+    );
+  }
 
   if (isLoading || !session) return null;
 
