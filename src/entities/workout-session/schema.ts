@@ -25,7 +25,7 @@ export const WorkoutSetSchema = z.object({
 });
 export type WorkoutSet = z.infer<typeof WorkoutSetSchema>;
 
-/** GET /sessions — item da lista, sem as séries. */
+/** Sessão sem as séries. */
 export const WorkoutSessionSchema = z.object({
   id: z.string(),
   athleteId: z.string(),
@@ -42,9 +42,15 @@ export const WorkoutSessionSchema = z.object({
 });
 export type WorkoutSession = z.infer<typeof WorkoutSessionSchema>;
 
+/** GET /sessions — item da lista com o número de séries não excluídas. */
+export const WorkoutSessionListItemSchema = WorkoutSessionSchema.extend({
+  setCount: z.number().int().min(0),
+});
+export type WorkoutSessionListItem = z.infer<typeof WorkoutSessionListItemSchema>;
+
 /** GET /sessions — resposta paginada. */
 export const WorkoutSessionListResponseSchema = z.object({
-  items: z.array(WorkoutSessionSchema),
+  items: z.array(WorkoutSessionListItemSchema),
   total: z.number().int(),
   limit: z.number().int(),
   offset: z.number().int(),
