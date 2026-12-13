@@ -21,6 +21,10 @@ export const TEST_SESSION: ApiSession = {
 
 let mockSignedIn = true;
 
+export const resetMockSession = () => {
+  mockSignedIn = true;
+};
+
 function errorBody(code: string, message: string) {
   return { error: { code, message, details: {} } };
 }

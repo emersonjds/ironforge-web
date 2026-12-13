@@ -23,6 +23,8 @@ type RefreshFn = () => Promise<{ accessToken: string }>;
 let refreshFn: RefreshFn | null = null;
 let inFlightRefresh: Promise<{ accessToken: string }> | null = null;
 
+export const REFRESH_TIMEOUT_MS = 10_000;
+
 /** Registrado pelo AuthProvider para evitar um ciclo de import com a entidade. */
 export function setRefreshHandler(fn: RefreshFn | null): void {
   refreshFn = fn;
@@ -56,10 +58,18 @@ export function refreshOnce(): Promise<{ accessToken: string }> {
   const run = refreshFn;
   if (!run) return Promise.reject(new ApiError(401, "No session to renew"));
 
+  const signal = AbortSignal.timeout(REFRESH_TIMEOUT_MS);
+  const runWithTimeout = () =>
+    Promise.race([
+      run(),
+      new Promise<never>((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    ]);
   const locked =
     typeof navigator !== "undefined" && navigator.locks
-      ? navigator.locks.request("ironforge-refresh", run)
-      : run();
+      ? navigator.locks.request("ironforge-refresh", { signal }, runWithTimeout)
+      : runWithTimeout();
 
   inFlightRefresh = locked.finally(() => {
     inFlightRefresh = null;
@@ -99,11 +109,11 @@ async function fetchWithRenewal(
     return first;
   }
 
-  const renewed = await refreshOnce().then(
-    (session) => session.accessToken,
-    () => null,
-  );
-  if (!renewed) {
+  let renewed: string;
+  try {
+    renewed = (await refreshOnce()).accessToken;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
     unauthorizedHandler?.();
     return first;
   }
