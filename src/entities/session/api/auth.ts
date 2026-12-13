@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPostVoid, sessionPost, sessionPostVoid } from "@/shared/lib/api/client";
+import { REFRESH_TIMEOUT_MS, apiGet, apiPost, apiPostVoid, sessionPost, sessionPostVoid } from "@/shared/lib/api/client";
 import {
   ApiSessionSchema,
   SessionSchema,
@@ -9,7 +9,10 @@ import {
 } from "@/shared/lib/auth/session";
 import { LoginInputSchema, type LoginInput } from "../schema";
 
-const forwardedFor = (clientIp?: string) => (clientIp ? { headers: { "X-Forwarded-For": clientIp } } : {});
+const forwardedFor = (clientIp?: string) => ({
+  signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+  ...(clientIp ? { headers: { "X-Forwarded-For": clientIp } } : {}),
+});
 
 /** POST /auth/login, server side only: the answer carries the refresh token. */
 export function login(input: LoginInput, clientIp?: string): Promise<ApiSession> {
