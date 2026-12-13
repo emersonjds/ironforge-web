@@ -1,10 +1,10 @@
 "use client";
 
 import type React from "react";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearSession, getSession, saveSession, type Session } from "@/shared/lib/auth/session";
-import { setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
+import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
 import { logout as revokeSession, refreshSession } from "@/entities/session";
 
 type AuthContextType = {
@@ -21,17 +21,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const isSigningOut = useRef(false);
 
   const refresh = useCallback(() => {
     setSession(getSession());
   }, []);
 
   const logout = useCallback(() => {
+    if (isSigningOut.current) return;
+    isSigningOut.current = true;
     const refreshToken = getSession()?.refreshToken;
     const revoke = refreshToken ? revokeSession(refreshToken).catch(() => {}) : Promise.resolve();
     void revoke.then(() => {
       clearSession();
       setSession(null);
+      isSigningOut.current = false;
       router.push("/signin");
     });
   }, [router]);
@@ -44,7 +48,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(false);
     setUnauthorizedHandler(logout);
     setRefreshHandler(async (refreshToken) => {
-      const renewed = await refreshSession(refreshToken);
+      const renewed = await refreshSession(refreshToken).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) clearSession();
+        throw error;
+      });
       saveSession(renewed);
       refresh();
       return renewed;
