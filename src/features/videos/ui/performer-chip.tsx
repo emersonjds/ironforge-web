@@ -1,44 +1,22 @@
-import { PERFORMER_LABEL, PERFORMER_LETTER, type PerformerGender } from "@/entities/video";
+import { PERFORMER_LABEL, type PerformerGender } from "@/entities/video";
 import Badge from "@/components/ui/badge/Badge";
-
-function SilhouetteGlyph({ value }: { value: PerformerGender }) {
-  if (value === "female") {
-    return (
-      <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
-        <circle cx="8" cy="4" r="2.4" />
-        <path d="M8 7.2c-2.4 0-4.2 1.8-4.2 4.4V14h8.4v-2.4c0-2.6-1.8-4.4-4.2-4.4Z" />
-      </svg>
-    );
-  }
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
-      <circle cx="8" cy="3.6" r="2.2" />
-      <path d="M4.4 14 5.6 7.6h4.8L11.6 14h-2L9 9.6 8 14 7 9.6 6.4 14Z" />
-    </svg>
-  );
-}
 
 interface PerformerChipProps {
   value: PerformerGender;
-  variant?: "compact" | "full";
   className?: string;
 }
 
-/** Status/executante nunca só por cor — glifo + letra + texto (WCAG 2.2 AA). */
-export function PerformerChip({ value, variant = "full", className }: PerformerChipProps) {
+/** Cor nunca é o único sinal: o rótulo diz o executante por extenso. */
+const COLOR: Record<PerformerGender, "info" | "primary" | "light"> = {
+  male: "info",
+  female: "primary",
+  all: "light",
+};
+
+export function PerformerChip({ value, className }: PerformerChipProps) {
   return (
-    <Badge
-      size="sm"
-      color="light"
-      startIcon={
-        <>
-          <SilhouetteGlyph value={value} />
-          <span aria-hidden>{PERFORMER_LETTER[value]}</span>
-        </>
-      }
-      className={className}
-    >
-      {variant === "full" ? PERFORMER_LABEL[value] : <span className="sr-only">{PERFORMER_LABEL[value]}</span>}
+    <Badge size="sm" color={COLOR[value]} className={className}>
+      {PERFORMER_LABEL[value]}
     </Badge>
   );
 }

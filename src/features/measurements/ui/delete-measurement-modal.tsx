@@ -2,6 +2,8 @@
 
 import { Modal } from "@/components/ui/modal";
 import type { Measurement } from "@/entities/measurement";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
 import { useDeleteMeasurement } from "../api/use-delete-measurement";
 import { formatDate } from "../lib/format";
 
@@ -13,6 +15,7 @@ interface DeleteMeasurementModalProps {
 
 export function DeleteMeasurementModal({ athleteId, measurement, onClose }: DeleteMeasurementModalProps) {
   const mutation = useDeleteMeasurement(athleteId);
+  const toast = useToast();
 
   function handleClose() {
     mutation.reset();
@@ -21,7 +24,12 @@ export function DeleteMeasurementModal({ athleteId, measurement, onClose }: Dele
 
   function handleConfirm() {
     if (!measurement) return;
-    mutation.mutate(measurement.id, { onSuccess: handleClose });
+    mutation.mutate(measurement.id, {
+      onSuccess: () => {
+        handleClose();
+        toast.success("Medida apagada.");
+      },
+    });
   }
 
   return (
@@ -46,11 +54,7 @@ export function DeleteMeasurementModal({ athleteId, measurement, onClose }: Dele
           ? Essa ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && (
-          <p role="alert" className="mt-4 text-theme-sm text-error-600 dark:text-error-400">
-            Não foi possível apagar. Tente novamente.
-          </p>
-        )}
+        {mutation.isError && <InlineError>Não foi possível apagar. Tente novamente.</InlineError>}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

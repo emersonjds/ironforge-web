@@ -7,6 +7,7 @@ import { Logo } from "@/shared/ui/logo";
 import {
   BoxCubeIcon,
   ChevronDownIcon,
+  DocsIcon,
   GridIcon,
   HorizontaLDots,
   ListIcon,
@@ -25,6 +26,7 @@ const navItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard", path: "/" },
   { icon: <UserCircleIcon />, name: "Alunos", path: "/students" },
   { icon: <ListIcon />, name: "Treinos", path: "/plans" },
+  { icon: <DocsIcon />, name: "Dietas", path: "/diets" },
   { icon: <BoxCubeIcon />, name: "Vídeos", path: "/videos" },
 ];
 
