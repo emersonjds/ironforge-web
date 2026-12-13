@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -330,5 +330,49 @@ describe("medidas do aluno", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/falha no envio/i);
+  });
+
+  describe("estado pendente", () => {
+    const neverResolves = async () => {
+      await delay("infinite");
+    };
+
+    it("salvar medida trava o botão com 'Salvando…'", async () => {
+      server.use(http.patch(`${API_BASE}/measurements/:id`, neverResolves));
+      renderCard();
+      fireEvent.click((await screen.findAllByRole("button", { name: /editar medida/i }))[0]!);
+
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.change(within(dialog).getByLabelText(/peso/i), { target: { value: "85" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
+
+      expect(await within(dialog).findByRole("button", { name: "Salvando…" })).toBeDisabled();
+    });
+
+    it("apagar medida trava o botão com 'Apagando…'", async () => {
+      server.use(http.delete(`${API_BASE}/measurements/:id`, neverResolves));
+      renderCard();
+      fireEvent.click((await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!);
+
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: /apagar medida/i }));
+
+      expect(await within(dialog).findByRole("button", { name: "Apagando…" })).toBeDisabled();
+    });
+
+    it("enviar foto mostra 'Enviando…' enquanto a reserva não responde", async () => {
+      server.use(http.post(`${API_BASE}/measurements/:id/photos/uploads`, neverResolves));
+      renderCard();
+      await screen.findByText(/83,2 kg|83.2 kg/);
+      openDetail();
+      fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+
+      const input = await screen.findByLabelText(/enviar foto — lateral/i);
+      const file = new File(["conteudo"], "lateral.jpg", { type: "image/jpeg" });
+      Object.defineProperty(file, "size", { value: 8 });
+      fireEvent.change(input, { target: { files: [file] } });
+
+      expect(await screen.findByText("Enviando…")).toBeInTheDocument();
+    });
   });
 });
