@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { Instance } from "flatpickr/dist/types/instance";
 import DatePicker from "@/components/form/date-picker";
 
-function pickerOf(input: HTMLElement) {
+function pickerOf(input: HTMLElement & { _flatpickr?: Instance }) {
   const instance = input._flatpickr;
   if (!instance) throw new Error("flatpickr not attached");
   return instance;
