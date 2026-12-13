@@ -3,14 +3,13 @@ import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { server } from "@/test/msw/server";
 import { API_BASE, apiGet, apiPost, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
-import { login, refreshSession } from "@/entities/session";
+import { login, restoreSession } from "@/entities/session";
 import { clearSession, saveSession } from "@/shared/lib/auth/session";
 
 const Payload = z.object({ ok: z.boolean() });
 
 const SESSION = {
   accessToken: "expired-token",
-  refreshToken: "refresh-token",
   user: {
     id: "coach-1",
     email: "coach@ironforge.test",
@@ -90,17 +89,12 @@ describe("renovação de sessão", () => {
     expect(signOut).toHaveBeenCalledOnce();
   });
 
-  it("não tenta renovar quando não há refresh token guardado", async () => {
-    clearSession();
-    saveSession({ ...SESSION, refreshToken: null });
-    const refresh = vi.fn(async () => ({ accessToken: "renewed-token" }));
+  it("derruba a sessão sem tentar renovar quando não há renovação registrada", async () => {
     const signOut = vi.fn();
-    setRefreshHandler(refresh);
     setUnauthorizedHandler(signOut);
     server.use(protectedRouteThatExpired("/coaches/me"));
 
     await expect(apiGet("/coaches/me", Payload)).rejects.toThrow();
-    expect(refresh).not.toHaveBeenCalled();
     expect(signOut).toHaveBeenCalledOnce();
   });
 
@@ -110,8 +104,8 @@ describe("renovação de sessão", () => {
    * handlers above never touch HTTP and cannot see what that composition does.
    */
   function realRefreshHandler() {
-    return async (refreshToken: string) => {
-      const renewed = await refreshSession(refreshToken);
+    return async () => {
+      const renewed = await restoreSession();
       saveSession(renewed);
       return renewed;
     };
@@ -123,7 +117,7 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post(`${API_BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
     );
 
     const settled = await Promise.race([
@@ -143,7 +137,7 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post(`${API_BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
     );
 
     await apiGet("/coaches/me", Payload).catch(() => null);

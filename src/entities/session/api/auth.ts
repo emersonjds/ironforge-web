@@ -1,11 +1,18 @@
-import { apiGet, apiPost, apiPostVoid } from "@/shared/lib/api/client";
-import { SessionSchema, SessionUserSchema, type Session, type SessionUser } from "@/shared/lib/auth/session";
+import { apiGet, apiPost, apiPostVoid, sessionPost, sessionPostVoid } from "@/shared/lib/api/client";
+import {
+  ApiSessionSchema,
+  SessionSchema,
+  SessionUserSchema,
+  type ApiSession,
+  type Session,
+  type SessionUser,
+} from "@/shared/lib/auth/session";
 import { LoginInputSchema, type LoginInput } from "../schema";
 
-/** POST /auth/login */
-export function login(input: LoginInput): Promise<Session> {
+/** POST /auth/login, server side only: the answer carries the refresh token. */
+export function login(input: LoginInput): Promise<ApiSession> {
   const body = LoginInputSchema.parse(input);
-  return apiPost("/auth/login", body, SessionSchema);
+  return apiPost("/auth/login", body, ApiSessionSchema);
 }
 
 /** POST /auth/logout — best-effort, a sessão local já cai independente do resultado. */
@@ -18,9 +25,24 @@ export function getCurrentUser(): Promise<SessionUser> {
   return apiGet("/auth/me", SessionUserSchema);
 }
 
-/** POST /auth/refresh — rotaciona o par de tokens. */
-export function refreshSession(refreshToken: string): Promise<Session> {
-  return apiPost("/auth/refresh", { refreshToken }, SessionSchema);
+/** POST /auth/refresh, server side only — rotaciona o par de tokens. */
+export function refreshSession(refreshToken: string): Promise<ApiSession> {
+  return apiPost("/auth/refresh", { refreshToken }, ApiSessionSchema);
+}
+
+/** Browser sign-in through the panel, which keeps the refresh token in an HttpOnly cookie. */
+export function signIn(input: LoginInput): Promise<Session> {
+  return sessionPost("/login", LoginInputSchema.parse(input), SessionSchema);
+}
+
+/** Renews the access token from the refresh cookie; 401 when there is no session to restore. */
+export function restoreSession(): Promise<Session> {
+  return sessionPost("/refresh", {}, SessionSchema);
+}
+
+/** Revokes the refresh token and clears the cookie. */
+export function endSession(): Promise<void> {
+  return sessionPostVoid("/logout");
 }
 
 /**
