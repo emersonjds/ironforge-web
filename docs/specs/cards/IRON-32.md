@@ -40,11 +40,12 @@ Every session route requires an `Origin` header equal to the full configured `PA
 
 ## Caller IP
 
-The API rate-limits `/auth/login` and `/auth/refresh` at 20/min per `request.ip`. Every panel call now comes from the Next server, so the handlers forward the caller IP as `X-Forwarded-For`: the first hop of the incoming `x-forwarded-for`, else `x-real-ip`, else no header. The panel never makes one up.
+The API rate-limits `/auth/login` and `/auth/refresh` at 20/min per `request.ip`. Every panel call now comes from the Next server, so the handlers forward the caller IP as `X-Forwarded-For`. The leftmost `x-forwarded-for` entry is written by the client and never trusted. `PANEL_TRUSTED_PROXY_HOPS` (integer, default 0) is the number of proxies in front of the panel; the client IP is the entry at index `length - hops` of the comma-split list, the one appended by the outermost trusted proxy. With hops 0, or fewer entries than hops, no header is forwarded. `x-real-ip` is not read. The panel never makes one up. Every upstream call (login, refresh, logout) aborts after 10 s, and so does the browser's refresh under its Web Lock; a timeout on restore shows the retry screen, and a non-401 refresh failure mid-session keeps the session.
 
 ## Deployment requirements
 
 - `PANEL_ORIGIN` on the panel: the public origin, for example `https://painel.ironforge.app`. Without it, production rejects every session request.
+- `PANEL_TRUSTED_PROXY_HOPS` on the panel: production must set it to the number of proxies in front of the panel. Left at 0, no IP is forwarded and every coach shares one rate-limit bucket.
 - `TRUSTED_PROXIES` on the API (`ironforge-api/src/shared/config/env.ts`, passed to Fastify `trustProxy`): it must include the panel server's address or subnet. Otherwise the API ignores the forwarded IP and every coach shares one rate-limit bucket. Never set it to trust every proxy.
 
 ## Limits

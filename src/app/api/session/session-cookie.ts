@@ -25,8 +25,12 @@ export const isSameOrigin = (request: NextRequest): boolean => {
   return Boolean(origin && allowed && URL.canParse(allowed) && origin === new URL(allowed).origin);
 };
 
-export const clientIp = (request: NextRequest): string | undefined =>
-  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || undefined;
+export const clientIp = (request: NextRequest): string | undefined => {
+  const hops = Number(process.env.PANEL_TRUSTED_PROXY_HOPS ?? 0);
+  const entries = request.headers.get("x-forwarded-for")?.split(",").map((entry) => entry.trim()) ?? [];
+  if (!Number.isInteger(hops) || hops < 1 || entries.length < hops) return undefined;
+  return entries[entries.length - hops] || undefined;
+};
 
 export const forbidden = () => errorResponse(403, "FORBIDDEN", "Origem não permitida");
 
