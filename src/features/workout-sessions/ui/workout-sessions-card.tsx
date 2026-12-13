@@ -5,7 +5,6 @@ import { Card } from "@/shared/ui/card";
 import Badge from "@/components/ui/badge/Badge";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { useWorkoutSessions } from "../api/use-workout-sessions";
-import { useSessionSetCounts } from "../api/use-session-set-counts";
 import { daysSince } from "../lib/format";
 import { WorkoutSessionItem } from "./workout-session-item";
 
@@ -18,7 +17,6 @@ const INACTIVITY_THRESHOLD_DAYS = 7;
 export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
   const { data, isLoading, isError, error, refetch } = useWorkoutSessions(athleteId);
   const sessions = data?.items ?? [];
-  const setCounts = useSessionSetCounts(sessions.map((session) => session.id));
   const notFound = error instanceof ApiError && error.status === 404;
 
   const lastSession = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
@@ -85,7 +83,7 @@ export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
             </TableHeader>
             <TableBody>
               {sessions.map((session) => (
-                <WorkoutSessionItem key={session.id} session={session} setCount={setCounts.get(session.id) ?? null} />
+                <WorkoutSessionItem key={session.id} session={session} />
               ))}
             </TableBody>
           </Table>

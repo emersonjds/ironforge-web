@@ -130,7 +130,8 @@ export const workoutSessionHandlers = [
 
     const items = sessions
       .filter((session) => session.athleteId === athleteId)
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .map((session) => ({ ...session, setCount: (sets[session.id] ?? []).length }));
 
     return HttpResponse.json({ items, total: items.length, limit: 20, offset: 0 });
   }),

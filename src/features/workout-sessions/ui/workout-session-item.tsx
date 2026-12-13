@@ -1,18 +1,18 @@
 import { useState } from "react";
-import type { WorkoutSession } from "@/entities/workout-session";
+import type { WorkoutSessionListItem } from "@/entities/workout-session";
 import { TableCell, TableRow } from "@/components/ui/table";
 import Badge from "@/components/ui/badge/Badge";
 import { formatDuration, formatSessionDate } from "../lib/format";
 import { WorkoutSessionDetail } from "./workout-session-detail";
 
 interface WorkoutSessionItemProps {
-  session: WorkoutSession;
-  setCount: number | null;
+  session: WorkoutSessionListItem;
 }
 
 const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
 
-export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProps) {
+export function WorkoutSessionItem({ session }: WorkoutSessionItemProps) {
+  const { setCount } = session;
   const [isOpen, setIsOpen] = useState(false);
   const duration = formatDuration(session.startedAt, session.endedAt);
   const inProgress = session.endedAt === null;
@@ -27,7 +27,7 @@ export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProp
           {inProgress ? <Badge size="sm" color="warning">Em andamento</Badge> : (duration ?? "—")}
         </TableCell>
         <TableCell className={`${CELL} tabular-nums`}>
-          {setCount == null ? "…" : `${setCount} ${setCount === 1 ? "série" : "séries"}`}
+          {`${setCount} ${setCount === 1 ? "série" : "séries"}`}
         </TableCell>
         <TableCell className={CELL}>
           {session.notes ? (
