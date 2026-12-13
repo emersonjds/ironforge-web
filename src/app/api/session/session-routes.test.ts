@@ -169,24 +169,91 @@ describe("review fixes", () => {
     expect(response.status).toBe(403);
   });
 
-  it("repassa o IP do chamador para a API como X-Forwarded-For", async () => {
-    const forwarded: (string | null)[] = [];
+  async function forwardedFor(hops: string | undefined, headers: Record<string, string>) {
+    vi.stubEnv("PANEL_TRUSTED_PROXY_HOPS", hops);
+    let forwarded: string | null = "not called";
     server.use(
       http.post(`${API_BASE}/auth/login`, ({ request }) => {
-        forwarded.push(request.headers.get("x-forwarded-for"));
+        forwarded = request.headers.get("x-forwarded-for");
         return HttpResponse.json(TEST_SESSION);
       }),
-      http.post(`${API_BASE}/auth/refresh`, ({ request }) => {
-        forwarded.push(request.headers.get("x-forwarded-for"));
-        return HttpResponse.json({ ...TEST_SESSION, refreshToken: "refresh-ip-2" });
-      }),
     );
+    await login(sessionRequest("login", { body: SIGN_IN, headers }));
+    return forwarded;
+  }
 
-    await login(sessionRequest("login", { body: SIGN_IN, headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1" } }));
-    await refresh(sessionRequest("refresh", { cookie: "refresh-ip", headers: { "x-real-ip": "198.51.100.9" } }));
-    await login(sessionRequest("login", { body: SIGN_IN }));
+  it("repassa o IP anexado pelo proxy confiável, não o valor mais à esquerda", async () => {
+    expect(await forwardedFor("1", { "x-forwarded-for": "6.6.6.6, 1.2.3.4" })).toBe("1.2.3.4");
+    expect(await forwardedFor("2", { "x-forwarded-for": "6.6.6.6, 1.2.3.4, 10.0.0.1" })).toBe("1.2.3.4");
+  });
 
-    expect(forwarded).toEqual(["203.0.113.7", "198.51.100.9", null]);
+  it("não repassa IP sem proxy confiável configurado", async () => {
+    expect(await forwardedFor(undefined, { "x-forwarded-for": "6.6.6.6, 1.2.3.4", "x-real-ip": "1.2.3.4" })).toBeNull();
+    expect(await forwardedFor("0", { "x-forwarded-for": "1.2.3.4" })).toBeNull();
+  });
+
+  it("não repassa IP quando há menos entradas que proxies confiáveis", async () => {
+    expect(await forwardedFor("2", { "x-forwarded-for": "1.2.3.4" })).toBeNull();
+    expect(await forwardedFor("1", {})).toBeNull();
+  });
+
+  it("limita a 10 s as chamadas à API de login, refresh e logout", async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort());
+
+    expect((await login(sessionRequest("login", { body: SIGN_IN }))).status).toBe(502);
+    expect((await refresh(sessionRequest("refresh", { cookie: "refresh-timeout" }))).status).toBe(502);
+    expect((await logout(sessionRequest("logout", { cookie: "refresh-timeout" }))).status).toBe(204);
+
+    expect(timeoutSpy.mock.calls).toEqual([[10_000], [10_000], [10_000]]);
+    timeoutSpy.mockRestore();
+  });
+
+  describe("cache da renovação compartilhada", () => {
+    function countingRefresh(outcomes: ("ok" | "fail")[]) {
+      const calls = { count: 0 };
+      server.use(
+        http.post(`${API_BASE}/auth/refresh`, () => {
+          const outcome = outcomes[calls.count] ?? "ok";
+          calls.count += 1;
+          return outcome === "ok"
+            ? HttpResponse.json({ ...TEST_SESSION, refreshToken: `rotated-${calls.count}` })
+            : HttpResponse.json({ error: { code: "INTERNAL", message: "boom" } }, { status: 500 });
+        }),
+      );
+      return calls;
+    }
+
+    const expiryTimers = (spy: { mock: { calls: unknown[][] } }) =>
+      spy.mock.calls.filter(([, delay]) => delay === 10_000).map(([callback]) => callback as () => void);
+
+    it("falha libera a entrada na hora", async () => {
+      const calls = countingRefresh(["fail", "ok"]);
+      await refresh(sessionRequest("refresh", { cookie: "cache-fail" }));
+      await refresh(sessionRequest("refresh", { cookie: "cache-fail" }));
+      expect(calls.count).toBe(2);
+    });
+
+    it("sucesso expira depois de 10 s", async () => {
+      const timers = vi.spyOn(globalThis, "setTimeout");
+      const calls = countingRefresh(["ok", "ok"]);
+      await refresh(sessionRequest("refresh", { cookie: "cache-expiry" }));
+      expiryTimers(timers).forEach((expire) => expire());
+      await refresh(sessionRequest("refresh", { cookie: "cache-expiry" }));
+      expect(calls.count).toBe(2);
+      timers.mockRestore();
+    });
+
+    it("timer antigo não remove a entrada mais nova", async () => {
+      const timers = vi.spyOn(globalThis, "setTimeout");
+      const calls = countingRefresh(["fail", "ok", "ok"]);
+      await refresh(sessionRequest("refresh", { cookie: "cache-stale" }));
+      const [staleExpiry] = expiryTimers(timers);
+      await refresh(sessionRequest("refresh", { cookie: "cache-stale" }));
+      staleExpiry();
+      await refresh(sessionRequest("refresh", { cookie: "cache-stale" }));
+      expect(calls.count).toBe(2);
+      timers.mockRestore();
+    });
   });
 
   it("conta de aluno: revoga a sessão, limpa o cookie e responde 403 ATHLETE_ACCOUNT sem token", async () => {

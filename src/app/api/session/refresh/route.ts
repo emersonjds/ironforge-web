@@ -23,8 +23,11 @@ const refreshShared = (refreshToken: string, ip: string | undefined): Promise<Ap
 
   const pending = refreshSession(refreshToken, ip);
   inFlight.set(key, pending);
-  pending.catch(() => inFlight.delete(key));
-  setTimeout(() => inFlight.delete(key), SHARED_RESULT_MS).unref();
+  const release = () => {
+    if (inFlight.get(key) === pending) inFlight.delete(key);
+  };
+  pending.catch(release);
+  setTimeout(release, SHARED_RESULT_MS).unref();
   return pending;
 };
 
