@@ -19,6 +19,8 @@ export const TEST_SESSION: ApiSession = {
   },
 };
 
+let mockSignedIn = true;
+
 function errorBody(code: string, message: string) {
   return { error: { code, message, details: {} } };
 }
@@ -50,12 +52,18 @@ export const authHandlers = [
         status: 401,
       });
     }
+    mockSignedIn = true;
     return HttpResponse.json({ accessToken: TEST_SESSION.accessToken, user: TEST_SESSION.user });
   }),
 
   http.post("*/api/session/refresh", () =>
-    HttpResponse.json({ accessToken: TEST_SESSION.accessToken, user: TEST_SESSION.user }),
+    mockSignedIn
+      ? HttpResponse.json({ accessToken: TEST_SESSION.accessToken, user: TEST_SESSION.user })
+      : HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 }),
   ),
 
-  http.post("*/api/session/logout", () => new HttpResponse(null, { status: 204 })),
+  http.post("*/api/session/logout", () => {
+    mockSignedIn = false;
+    return new HttpResponse(null, { status: 204 });
+  }),
 ];
