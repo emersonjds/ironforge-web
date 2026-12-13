@@ -31,8 +31,8 @@ export default async function RootLayout({
           <MswGate>
             <AuthProvider>
               <ThemeProvider>
-                <ToastViewport />
                 <SidebarProvider>{children}</SidebarProvider>
+                <ToastViewport />
               </ThemeProvider>
             </AuthProvider>
           </MswGate>
