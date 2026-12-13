@@ -86,6 +86,50 @@ describe("POST /api/session/login", () => {
     expect(response.status).toBe(403);
     expect(refreshCookie(response)).toBe("");
   });
+
+  it("recusa corpo inválido com 400 sem chamar a API", async () => {
+    const response = await login(sessionRequest("login", { body: { email: "não-é-email" } }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("responde 502 quando a API está fora do ar", async () => {
+    server.use(http.post(`${API_BASE}/auth/login`, () => HttpResponse.error()));
+
+    const response = await login(
+      sessionRequest("login", { body: { email: TEST_SESSION.user.email, password: "demo-ironforge-2026" } }),
+    );
+
+    expect(response.status).toBe(502);
+    expect((await response.json()).error.code).toBe("UPSTREAM_UNAVAILABLE");
+  });
+
+  it("erro da API sem code vira UPSTREAM_ERROR", async () => {
+    server.use(http.post(`${API_BASE}/auth/login`, () => HttpResponse.json({}, { status: 503 })));
+
+    const response = await login(
+      sessionRequest("login", { body: { email: TEST_SESSION.user.email, password: "demo-ironforge-2026" } }),
+    );
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("UPSTREAM_ERROR");
+  });
+
+  it("em desenvolvimento aceita localhost sem PANEL_ORIGIN e emite cookie sem Secure", async () => {
+    vi.stubEnv("PANEL_ORIGIN", undefined);
+    vi.stubEnv("NODE_ENV", "development");
+
+    const response = await login(
+      sessionRequest("login", {
+        origin: "http://localhost:3000",
+        body: { email: TEST_SESSION.user.email, password: "demo-ironforge-2026" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(refreshCookie(response)).not.toMatch(/Secure/i);
+  });
 });
 
 describe("POST /api/session/refresh", () => {
