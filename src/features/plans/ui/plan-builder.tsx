@@ -630,11 +630,7 @@ export function PlanBuilder() {
     );
   }
   if (id && isExistingError) {
-    return (
-      <p role="alert" className="text-theme-sm text-error-500">
-        Não foi possível carregar esta ficha.
-      </p>
-    );
+    return <InlineError>Não foi possível carregar esta ficha.</InlineError>;
   }
 
   return (

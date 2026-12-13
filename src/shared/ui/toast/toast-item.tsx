@@ -12,13 +12,6 @@ const TONE_CONTAINER_CLASSES: Record<Toast["tone"], string> = {
   info: "border-blue-light-500 bg-blue-light-50 dark:border-blue-light-500/30 dark:bg-blue-light-500/15",
 };
 
-const TONE_LABEL: Record<Toast["tone"], string> = {
-  success: "sucesso",
-  error: "erro",
-  warning: "aviso",
-  info: "informação",
-};
-
 type ToastItemProps = {
   toast: Toast;
 };
@@ -62,7 +55,7 @@ export function ToastItem({ toast }: ToastItemProps) {
       <button
         type="button"
         onClick={() => dismiss(toast.id)}
-        aria-label={`Fechar notificação de ${TONE_LABEL[toast.tone]}`}
+        aria-label="Fechar aviso"
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
