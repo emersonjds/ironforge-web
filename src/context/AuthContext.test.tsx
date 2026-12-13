@@ -76,14 +76,60 @@ describe("AuthContext logout", () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/signin"));
   });
 
-  it("um 401 automático também revoga a sessão no servidor", async () => {
+  it("revogação falhando com 500 ainda assim completa o sign-out local", async () => {
+    server.use(http.post(`${API_BASE}/auth/logout`, () => new HttpResponse(null, { status: 500 })));
+
     const getAuth = renderAuth();
     await waitFor(() => expect(getAuth().session).not.toBeNull());
 
-    server.use(http.get(`${API_BASE}/auth/me`, () => new HttpResponse(null, { status: 401 })));
+    act(() => {
+      getAuth().logout();
+    });
+
+    await waitFor(() => expect(getSession()).toBeNull());
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/signin"));
+  });
+
+  it("clique duplo em sair revoga uma vez só", async () => {
+    const getAuth = renderAuth();
+    await waitFor(() => expect(getAuth().session).not.toBeNull());
+
+    act(() => {
+      getAuth().logout();
+      getAuth().logout();
+    });
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/signin"));
+    expect(logoutCalls).toEqual([TEST_SESSION.refreshToken]);
+  });
+
+  it("um 401 automático com o refresh recusado limpa só localmente, sem revogar de novo", async () => {
+    const getAuth = renderAuth();
+    await waitFor(() => expect(getAuth().session).not.toBeNull());
+
+    server.use(
+      http.get(`${API_BASE}/auth/me`, () => new HttpResponse(null, { status: 401 })),
+      http.post(`${API_BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+    );
     await expect(getCurrentUser()).rejects.toThrow();
 
-    await waitFor(() => expect(logoutCalls).toEqual([TEST_SESSION.refreshToken]));
+    await waitFor(() => expect(getSession()).toBeNull());
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/signin"));
+    expect(logoutCalls).toEqual([]);
+  });
+
+  it("um 401 automático depois de renovar revoga o token renovado", async () => {
+    const getAuth = renderAuth();
+    await waitFor(() => expect(getAuth().session).not.toBeNull());
+
+    const renewedSession = { ...TEST_SESSION, refreshToken: "renewed-refresh-token" };
+    server.use(
+      http.get(`${API_BASE}/auth/me`, () => new HttpResponse(null, { status: 401 })),
+      http.post(`${API_BASE}/auth/refresh`, () => HttpResponse.json(renewedSession)),
+    );
+    await expect(getCurrentUser()).rejects.toThrow();
+
+    await waitFor(() => expect(logoutCalls).toEqual([renewedSession.refreshToken]));
     await waitFor(() => expect(getSession()).toBeNull());
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/signin"));
   });
