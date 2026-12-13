@@ -10,6 +10,7 @@ import {
   GridIcon,
   HorizontaLDots,
   ListIcon,
+  TaskIcon,
   UserCircleIcon,
 } from "../icons/index";
 
@@ -24,6 +25,7 @@ const navItems: NavItem[] = [
   { icon: <GridIcon />, name: "Dashboard", path: "/" },
   { icon: <UserCircleIcon />, name: "Alunos", path: "/students" },
   { icon: <ListIcon />, name: "Treinos", path: "/plans" },
+  { icon: <TaskIcon />, name: "Exercícios", path: "/exercises" },
   { icon: <DocsIcon />, name: "Dietas", path: "/diets" },
   { icon: <BoxCubeIcon />, name: "Vídeos", path: "/videos" },
 ];

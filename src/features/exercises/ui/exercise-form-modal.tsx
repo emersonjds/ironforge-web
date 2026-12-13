@@ -1,0 +1,138 @@
+"use client";
+
+import { useId } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Modal } from "@/components/ui/modal";
+import Button from "@/components/ui/button/Button";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Select from "@/components/form/Select";
+import {
+  EQUIPMENT_LABELS,
+  ExerciseInputSchema,
+  MOVEMENT_PATTERN_LABELS,
+  MUSCLE_LABELS,
+  type Exercise,
+  type ExerciseInput,
+} from "@/entities/exercise";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
+import { useCreateExercise, useUpdateExercise } from "../api/use-exercise-mutations";
+
+const optionsOf = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+const SELECTS = [
+  { field: "primaryMuscle", label: "Músculo principal", labels: MUSCLE_LABELS, required: "Selecione o músculo principal" },
+  { field: "equipment", label: "Equipamento", labels: EQUIPMENT_LABELS, required: "Selecione o equipamento" },
+  {
+    field: "movementPattern",
+    label: "Padrão de movimento",
+    labels: MOVEMENT_PATTERN_LABELS,
+    required: "Selecione o padrão de movimento",
+  },
+] as const;
+
+interface ExerciseFormModalProps {
+  exercise?: Exercise;
+  onClose: () => void;
+}
+
+export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps) {
+  const headingId = useId();
+  const toast = useToast();
+  const createMutation = useCreateExercise();
+  const updateMutation = useUpdateExercise();
+  const mutation = exercise ? updateMutation : createMutation;
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<ExerciseInput>({
+    resolver: zodResolver(ExerciseInputSchema),
+    defaultValues: {
+      name: exercise?.name ?? "",
+      primaryMuscle: exercise?.primaryMuscle,
+      equipment: exercise?.equipment,
+      movementPattern: exercise?.movementPattern,
+    },
+  });
+
+  const onSubmit = (input: ExerciseInput) => {
+    if (exercise) {
+      updateMutation.mutate(
+        { id: exercise.id, input },
+        {
+          onSuccess: () => {
+            toast.success("Exercício atualizado.");
+            onClose();
+          },
+        },
+      );
+      return;
+    }
+    createMutation.mutate(input, {
+      onSuccess: () => {
+        toast.success("Exercício criado.");
+        onClose();
+      },
+    });
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} ariaLabelledBy={headingId} className="max-w-md mx-4">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex max-h-[90dvh] flex-col">
+        <div className="border-b border-gray-200 px-6 py-4 pr-14 dark:border-stroke-dark">
+          <h2 id={headingId} className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            {exercise ? "Editar exercício" : "Novo exercício"}
+          </h2>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <div>
+            <Label htmlFor={`${headingId}-name`}>Nome</Label>
+            <Input id={`${headingId}-name`} error={!!errors.name} {...register("name")} />
+            {errors.name && (
+              <p role="alert" className="mt-1 text-theme-xs text-error-500 dark:text-error-400">
+                {errors.name.message}
+              </p>
+            )}
+          </div>
+
+          {SELECTS.map(({ field, label, labels, required }) => (
+            <div key={field}>
+              <Label htmlFor={`${headingId}-${field}`}>{label}</Label>
+              <Select
+                id={`${headingId}-${field}`}
+                value={watch(field) ?? ""}
+                onChange={(value) => setValue(field, value as ExerciseInput[typeof field], { shouldValidate: true })}
+                placeholder="Selecione"
+                options={optionsOf(labels)}
+              />
+              {errors[field] && (
+                <p role="alert" className="mt-1 text-theme-xs text-error-500 dark:text-error-400">
+                  {required}
+                </p>
+              )}
+            </div>
+          ))}
+
+          {mutation.isError && <InlineError>Não foi possível salvar o exercício. Tente novamente.</InlineError>}
+        </div>
+
+        <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-stroke-dark">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending ? "Salvando…" : exercise ? "Salvar" : "Criar exercício"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
