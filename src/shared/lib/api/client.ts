@@ -21,7 +21,7 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
 
 type RefreshFn = () => Promise<{ accessToken: string }>;
 let refreshFn: RefreshFn | null = null;
-let inFlightRefresh: Promise<string | null> | null = null;
+let inFlightRefresh: Promise<{ accessToken: string }> | null = null;
 
 /** Registrado pelo AuthProvider para evitar um ciclo de import com a entidade. */
 export function setRefreshHandler(fn: RefreshFn | null): void {
@@ -50,17 +50,20 @@ const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
  * preservar. Ondas sequenciais renovam de novo, e devem — a segunda já parte
  * do token que a primeira gravou.
  */
-function refreshOnce(): Promise<string | null> {
+export function refreshOnce(): Promise<{ accessToken: string }> {
   if (inFlightRefresh) return inFlightRefresh;
 
-  if (!refreshFn) return Promise.resolve(null);
+  const run = refreshFn;
+  if (!run) return Promise.reject(new ApiError(401, "No session to renew"));
 
-  inFlightRefresh = refreshFn()
-    .then((session) => session.accessToken)
-    .catch(() => null)
-    .finally(() => {
-      inFlightRefresh = null;
-    });
+  const locked =
+    typeof navigator !== "undefined" && navigator.locks
+      ? navigator.locks.request("ironforge-refresh", run)
+      : run();
+
+  inFlightRefresh = locked.finally(() => {
+    inFlightRefresh = null;
+  });
 
   return inFlightRefresh;
 }
@@ -79,7 +82,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOpts = { token?: string; signal?: AbortSignal };
+type RequestOpts = { token?: string; signal?: AbortSignal; headers?: Record<string, string> };
 
 /**
  * Runs the request, and on 401 renews the session once and runs it again. Only
@@ -96,7 +99,10 @@ async function fetchWithRenewal(
     return first;
   }
 
-  const renewed = await refreshOnce();
+  const renewed = await refreshOnce().then(
+    (session) => session.accessToken,
+    () => null,
+  );
   if (!renewed) {
     unauthorizedHandler?.();
     return first;
@@ -170,6 +176,7 @@ async function writeJson<T>(
           "Content-Type": "application/json",
           // idempotência para writes (ver ADR 0006)
           ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+          ...opts.headers,
           ...authHeaders(token ?? opts.token),
         },
         body: JSON.stringify(body),
@@ -221,7 +228,7 @@ export async function apiPostVoid(
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders(token ?? opts.token) },
+        headers: { "Content-Type": "application/json", ...opts.headers, ...authHeaders(token ?? opts.token) },
         body: JSON.stringify(body),
         signal: opts.signal,
       }),
