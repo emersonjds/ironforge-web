@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { getAccessToken, getSession } from "@/shared/lib/auth/session";
+import { getAccessToken } from "@/shared/lib/auth/session";
 
 /**
  * Cliente HTTP do painel do personal, contra o backend real (contrato em
@@ -19,7 +19,7 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
   unauthorizedHandler = fn;
 }
 
-type RefreshFn = (refreshToken: string) => Promise<{ accessToken: string }>;
+type RefreshFn = () => Promise<{ accessToken: string }>;
 let refreshFn: RefreshFn | null = null;
 let inFlightRefresh: Promise<string | null> | null = null;
 
@@ -53,10 +53,9 @@ const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
 function refreshOnce(): Promise<string | null> {
   if (inFlightRefresh) return inFlightRefresh;
 
-  const refreshToken = getSession()?.refreshToken;
-  if (!refreshToken || !refreshFn) return Promise.resolve(null);
+  if (!refreshFn) return Promise.resolve(null);
 
-  inFlightRefresh = refreshFn(refreshToken)
+  inFlightRefresh = refreshFn()
     .then((session) => session.accessToken)
     .catch(() => null)
     .finally(() => {
@@ -247,4 +246,30 @@ export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<v
   if (!res.ok) {
     throw await toApiError("DELETE", path, res);
   }
+}
+
+/**
+ * POST to the panel's own /api/session/* handlers, which keep the refresh token
+ * in an HttpOnly cookie the browser sends and JavaScript never reads.
+ */
+async function sessionFetch(path: string, body: unknown): Promise<Response> {
+  const res = await fetch(new URL(`/api/session${path}`, window.location.origin), {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    throw await toApiError("POST", `/api/session${path}`, res);
+  }
+  return res;
+}
+
+export async function sessionPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  const res = await sessionFetch(path, body);
+  return schema.parse(await res.json());
+}
+
+export async function sessionPostVoid(path: string): Promise<void> {
+  await sessionFetch(path, {});
 }

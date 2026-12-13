@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { SessionSchema, SessionUserSchema } from "@/shared/lib/auth/session";
+import { ApiSessionSchema, SessionSchema, SessionUserSchema } from "@/shared/lib/auth/session";
 
-export { SessionSchema, SessionUserSchema };
-export type { Session, SessionUser } from "@/shared/lib/auth/session";
+export { ApiSessionSchema, SessionSchema, SessionUserSchema };
+export type { ApiSession, Session, SessionUser } from "@/shared/lib/auth/session";
 
 export const LoginInputSchema = z.object({
   email: z.string().email("Informe um e-mail válido"),

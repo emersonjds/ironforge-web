@@ -3,14 +3,14 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearSession, getSession, saveSession, type Session } from "@/shared/lib/auth/session";
+import { clearLegacySession, clearSession, getSession, saveSession, type Session } from "@/shared/lib/auth/session";
 import { ApiError, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
-import { logout as revokeSession, refreshSession } from "@/entities/session";
+import { endSession, restoreSession } from "@/entities/session";
 
 type AuthContextType = {
   session: Session | null;
   isLoading: boolean;
-  /** Releitura da sessão do storage — chamar depois de um login bem-sucedido. */
+  /** Releitura da sessão em memória — chamar depois de um login bem-sucedido. */
   refresh: () => void;
   logout: () => void;
 };
@@ -30,8 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(() => {
     if (isSigningOut.current) return;
     isSigningOut.current = true;
-    const refreshToken = getSession()?.refreshToken;
-    const revoke = refreshToken ? revokeSession(refreshToken).catch(() => {}) : Promise.resolve();
+    const revoke = getSession() ? endSession().catch(() => {}) : Promise.resolve();
     void revoke.then(() => {
       clearSession();
       setSession(null);
@@ -40,28 +39,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, [router]);
 
-  useEffect(() => {
-    // Leitura síncrona do localStorage no mount — precisa rodar antes do
-    // primeiro render que decide se a rota é protegida.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refresh();
-    setIsLoading(false);
-    setUnauthorizedHandler(logout);
-    setRefreshHandler(async (refreshToken) => {
-      const renewed = await refreshSession(refreshToken).catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 401) clearSession();
-        throw error;
-      });
-      saveSession(renewed);
-      refresh();
-      return renewed;
+  const renew = useCallback(async () => {
+    const renewed = await restoreSession().catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 401) clearSession();
+      throw error;
     });
+    saveSession(renewed);
+    refresh();
+    return renewed;
+  }, [refresh]);
+
+  useEffect(() => {
+    clearLegacySession();
+    setUnauthorizedHandler(logout);
+    setRefreshHandler(renew);
+    if (getSession()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      refresh();
+      setIsLoading(false);
+    } else {
+      void renew()
+        .catch(() => {})
+        .finally(() => setIsLoading(false));
+    }
 
     return () => {
       setUnauthorizedHandler(null);
       setRefreshHandler(null);
     };
-  }, [refresh, logout]);
+  }, [refresh, logout, renew]);
 
   return (
     <AuthContext.Provider value={{ session, isLoading, refresh, logout }}>

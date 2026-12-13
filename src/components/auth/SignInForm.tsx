@@ -4,7 +4,7 @@ import Button from "@/components/ui/button/Button";
 import Alert from "@/components/ui/alert/Alert";
 import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons";
 import { useAuth } from "@/context/AuthContext";
-import { login, LoginInputSchema, type LoginInput } from "@/entities/session";
+import { signIn, LoginInputSchema, type LoginInput } from "@/entities/session";
 import { saveSession } from "@/shared/lib/auth/session";
 import { ApiError } from "@/shared/lib/api/client";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,7 +44,7 @@ export default function SignInForm() {
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
-      const session = await login(values);
+      const session = await signIn(values);
       if (!session.user.coachId) {
         setFormError(
           "Esta conta é de aluno. Baixe o aplicativo IronForge para ver seus treinos — este painel é do personal.",
