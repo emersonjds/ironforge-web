@@ -13,14 +13,20 @@ const cookieFlags = () => ({
   path: "/api/session",
 });
 
-const errorResponse = (status: number, code: string, message: string) =>
+export const errorResponse = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message, details: {} } }, { status });
+
+const panelOrigin = (): string | undefined =>
+  process.env.PANEL_ORIGIN ?? (process.env.NODE_ENV === "development" ? "http://localhost:3000" : undefined);
 
 export const isSameOrigin = (request: NextRequest): boolean => {
   const origin = request.headers.get("origin");
-  if (!origin || !URL.canParse(origin)) return false;
-  return new URL(origin).host === (request.headers.get("host") ?? request.nextUrl.host);
+  const allowed = panelOrigin();
+  return Boolean(origin && allowed && URL.canParse(allowed) && origin === new URL(allowed).origin);
 };
+
+export const clientIp = (request: NextRequest): string | undefined =>
+  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || undefined;
 
 export const forbidden = () => errorResponse(403, "FORBIDDEN", "Origem não permitida");
 
@@ -28,23 +34,19 @@ export const badRequest = () => errorResponse(400, "VALIDATION_ERROR", "Dados in
 
 export const unauthorized = () => errorResponse(401, "UNAUTHORIZED", "Não autenticado");
 
-export const sessionResponse = (session: ApiSession, keepSignedIn = true): NextResponse => {
-  const response = NextResponse.json({ accessToken: session.accessToken, user: session.user });
-  if (keepSignedIn && session.refreshToken) {
-    response.cookies.set(REFRESH_COOKIE, session.refreshToken, { ...cookieFlags(), maxAge: REFRESH_TTL_SECONDS });
-  }
-  return response;
-};
-
 export const clearRefreshCookie = (response: NextResponse): NextResponse => {
   response.cookies.set(REFRESH_COOKIE, "", { ...cookieFlags(), maxAge: 0 });
   return response;
 };
 
+export const sessionResponse = (session: ApiSession): NextResponse => {
+  const response = NextResponse.json({ accessToken: session.accessToken, user: session.user });
+  if (!session.refreshToken) return clearRefreshCookie(response);
+  response.cookies.set(REFRESH_COOKIE, session.refreshToken, { ...cookieFlags(), maxAge: REFRESH_TTL_SECONDS });
+  return response;
+};
+
 export const upstreamError = (error: unknown): NextResponse =>
   error instanceof ApiError
-    ? NextResponse.json(
-        { error: { code: error.code ?? "UPSTREAM_ERROR", message: error.message, details: error.details ?? {} } },
-        { status: error.status },
-      )
+    ? errorResponse(error.status, error.code ?? "UPSTREAM_ERROR", "Falha na sessão")
     : errorResponse(502, "UPSTREAM_UNAVAILABLE", "Serviço indisponível");

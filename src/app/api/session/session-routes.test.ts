@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { NextRequest } from "next/server";
 import { server } from "@/test/msw/server";
@@ -11,8 +11,11 @@ import { POST as logout } from "./logout/route";
 const PANEL = "http://panel.test";
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 
-function sessionRequest(path: string, init: { cookie?: string; origin?: string | null; body?: unknown } = {}) {
-  const headers = new Headers({ "content-type": "application/json" });
+function sessionRequest(
+  path: string,
+  init: { cookie?: string; origin?: string | null; body?: unknown; headers?: Record<string, string> } = {},
+) {
+  const headers = new Headers({ "content-type": "application/json", ...init.headers });
   if (init.origin !== null) headers.set("origin", init.origin ?? PANEL);
   if (init.cookie) headers.set("cookie", `ironforge_refresh=${init.cookie}`);
   return new NextRequest(`${PANEL}/api/session/${path}`, {
@@ -30,6 +33,7 @@ let revoked: string[] = [];
 
 beforeEach(() => {
   revoked = [];
+  vi.stubEnv("PANEL_ORIGIN", PANEL);
   server.use(
     http.post(`${API_BASE}/auth/refresh`, async ({ request }) => {
       const body = (await request.json()) as { refreshToken?: string };
@@ -144,5 +148,116 @@ describe("POST /api/session/logout", () => {
 
     expect(response.status).toBe(403);
     expect(revoked).toEqual([]);
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+const SIGN_IN = { email: TEST_SESSION.user.email, password: "demo-ironforge-2026" };
+
+describe("review fixes", () => {
+  it("recusa Origin com o mesmo host e outro esquema", async () => {
+    const response = await login(sessionRequest("login", { origin: "https://panel.test", body: SIGN_IN }));
+    expect(response.status).toBe(403);
+  });
+
+  it("recusa tudo sem PANEL_ORIGIN fora de desenvolvimento", async () => {
+    vi.stubEnv("PANEL_ORIGIN", undefined);
+    const response = await login(sessionRequest("login", { body: SIGN_IN }));
+    expect(response.status).toBe(403);
+  });
+
+  it("repassa o IP do chamador para a API como X-Forwarded-For", async () => {
+    const forwarded: (string | null)[] = [];
+    server.use(
+      http.post(`${API_BASE}/auth/login`, ({ request }) => {
+        forwarded.push(request.headers.get("x-forwarded-for"));
+        return HttpResponse.json(TEST_SESSION);
+      }),
+      http.post(`${API_BASE}/auth/refresh`, ({ request }) => {
+        forwarded.push(request.headers.get("x-forwarded-for"));
+        return HttpResponse.json({ ...TEST_SESSION, refreshToken: "refresh-ip-2" });
+      }),
+    );
+
+    await login(sessionRequest("login", { body: SIGN_IN, headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1" } }));
+    await refresh(sessionRequest("refresh", { cookie: "refresh-ip", headers: { "x-real-ip": "198.51.100.9" } }));
+    await login(sessionRequest("login", { body: SIGN_IN }));
+
+    expect(forwarded).toEqual(["203.0.113.7", "198.51.100.9", null]);
+  });
+
+  it("conta de aluno: revoga a sessão, limpa o cookie e responde 403 ATHLETE_ACCOUNT sem token", async () => {
+    server.use(
+      http.post(`${API_BASE}/auth/login`, () =>
+        HttpResponse.json({
+          ...TEST_SESSION,
+          refreshToken: "athlete-refresh",
+          user: { ...TEST_SESSION.user, coachId: null, athleteId: "athlete-1" },
+        }),
+      ),
+    );
+
+    const response = await login(sessionRequest("login", { body: SIGN_IN }));
+
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body.error.code).toBe("ATHLETE_ACCOUNT");
+    expect(JSON.stringify(body)).not.toContain(TEST_SESSION.accessToken);
+    expect(revoked).toEqual(["athlete-refresh"]);
+    expect(refreshCookie(response)).toContain("Max-Age=0");
+  });
+
+  it("refreshToken null da API limpa o cookie", async () => {
+    server.use(http.post(`${API_BASE}/auth/refresh`, () => HttpResponse.json({ ...TEST_SESSION, refreshToken: null })));
+
+    const response = await refresh(sessionRequest("refresh", { cookie: "refresh-null" }));
+
+    expect(response.status).toBe(200);
+    expect(refreshCookie(response)).toContain("Max-Age=0");
+  });
+
+  it("erro da API repassa só code e status, com mensagem local fixa", async () => {
+    server.use(
+      http.post(`${API_BASE}/auth/refresh`, () =>
+        HttpResponse.json(
+          { error: { code: "RATE_LIMITED", message: "upstream detail", details: { retryAfter: 30 } } },
+          { status: 429 },
+        ),
+      ),
+    );
+
+    const response = await refresh(sessionRequest("refresh", { cookie: "refresh-429" }));
+
+    expect(response.status).toBe(429);
+    const body = await response.json();
+    expect(body.error.code).toBe("RATE_LIMITED");
+    expect(JSON.stringify(body)).not.toContain("upstream detail");
+    expect(body.error.details).toEqual({});
+  });
+
+  it("duas renovações com o mesmo cookie recebem o mesmo par rotacionado com uma chamada à API", async () => {
+    let calls = 0;
+    server.use(
+      http.post(`${API_BASE}/auth/refresh`, async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return HttpResponse.json({ ...TEST_SESSION, accessToken: `access-${calls}`, refreshToken: `rotated-${calls}` });
+      }),
+    );
+
+    const [first, second] = await Promise.all([
+      refresh(sessionRequest("refresh", { cookie: "shared-cookie" })),
+      refresh(sessionRequest("refresh", { cookie: "shared-cookie" })),
+    ]);
+    const late = await refresh(sessionRequest("refresh", { cookie: "shared-cookie" }));
+
+    expect(calls).toBe(1);
+    for (const response of [first, second, late]) {
+      expect((await response.json()).accessToken).toBe("access-1");
+      expect(refreshCookie(response)).toContain("ironforge_refresh=rotated-1");
+    }
   });
 });

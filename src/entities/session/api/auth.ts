@@ -9,15 +9,17 @@ import {
 } from "@/shared/lib/auth/session";
 import { LoginInputSchema, type LoginInput } from "../schema";
 
+const forwardedFor = (clientIp?: string) => (clientIp ? { headers: { "X-Forwarded-For": clientIp } } : {});
+
 /** POST /auth/login, server side only: the answer carries the refresh token. */
-export function login(input: LoginInput): Promise<ApiSession> {
+export function login(input: LoginInput, clientIp?: string): Promise<ApiSession> {
   const body = LoginInputSchema.parse(input);
-  return apiPost("/auth/login", body, ApiSessionSchema);
+  return apiPost("/auth/login", body, ApiSessionSchema, forwardedFor(clientIp));
 }
 
 /** POST /auth/logout — best-effort, a sessão local já cai independente do resultado. */
-export function logout(refreshToken: string): Promise<void> {
-  return apiPostVoid("/auth/logout", { refreshToken });
+export function logout(refreshToken: string, clientIp?: string): Promise<void> {
+  return apiPostVoid("/auth/logout", { refreshToken }, forwardedFor(clientIp));
 }
 
 /** GET /auth/me */
@@ -26,8 +28,8 @@ export function getCurrentUser(): Promise<SessionUser> {
 }
 
 /** POST /auth/refresh, server side only — rotaciona o par de tokens. */
-export function refreshSession(refreshToken: string): Promise<ApiSession> {
-  return apiPost("/auth/refresh", { refreshToken }, ApiSessionSchema);
+export function refreshSession(refreshToken: string, clientIp?: string): Promise<ApiSession> {
+  return apiPost("/auth/refresh", { refreshToken }, ApiSessionSchema, forwardedFor(clientIp));
 }
 
 /** Browser sign-in through the panel, which keeps the refresh token in an HttpOnly cookie. */
