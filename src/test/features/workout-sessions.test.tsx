@@ -69,6 +69,26 @@ describe("treinos executados do aluno", () => {
     expect(screen.getByText(/última série, quase falhando/i)).toBeInTheDocument();
   });
 
+  it("conta as séries pela listagem sem buscar o detalhe até expandir", async () => {
+    const detailRequests: string[] = [];
+    const recordDetailRequest = ({ request }: { request: Request }) => {
+      if (/\/sessions\/[^/?]+$/.test(new URL(request.url).pathname)) detailRequests.push(request.url);
+    };
+    server.events.on("request:start", recordDetailRequest);
+
+    renderCard("ath_1");
+
+    expect(await screen.findByText(/2 séries/)).toBeInTheDocument();
+    expect(screen.getByText(/0 séries/)).toBeInTheDocument();
+    expect(detailRequests).toHaveLength(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /ver séries/i })[1]!);
+    await screen.findByText(/observação do aluno/i);
+    expect(detailRequests).toHaveLength(1);
+
+    server.events.removeListener("request:start", recordDetailRequest);
+  });
+
   it("não quebra quando o aluno é de outro personal e a API responde 404", async () => {
     renderCard("ath_outsider");
 
