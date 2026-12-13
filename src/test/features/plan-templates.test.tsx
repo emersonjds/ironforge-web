@@ -99,6 +99,83 @@ describe("PlanBuilder (integração MSW)", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it("mostra carregamento e depois erro quando a ficha em edição não carrega", async () => {
+    mockSearchParamsId = "t1";
+    server.use(http.get(`${API_BASE}/plan-templates/:id`, () => new HttpResponse(null, { status: 500 })));
+    renderWithProviders(<PlanBuilder />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando ficha…");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar esta ficha.");
+  });
+
+  it("duplica e remove dias pelo menu de ações, com teclado e mouse", async () => {
+    renderWithProviders(<PlanBuilder />);
+    const daysBefore = (await screen.findAllByRole("region", { name: /dia de treino/i })).length;
+
+    fireEvent.click(screen.getAllByRole("button", { name: /adicionar dia de treino/i })[0]);
+    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 1);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ações do dia" })[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Duplicar dia" }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 2);
+    expect(screen.getAllByPlaceholderText("Ex.: Peito e tríceps")[1]).toHaveValue(
+      `${(screen.getAllByPlaceholderText("Ex.: Peito e tríceps")[0] as HTMLInputElement).value} (cópia)`,
+    );
+
+    const trigger = screen.getAllByRole("button", { name: "Ações do dia" })[0];
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Duplicar dia" }), { key: "Enter" });
+    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 3);
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), { key: " " });
+    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 2);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ações do dia" })[0]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remover dia" }));
+    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 1);
+  });
+
+  it("o seletor de exercício fecha com Escape e com clique fora", async () => {
+    renderWithProviders(<PlanBuilder />);
+    fireEvent.click(await screen.findByRole("button", { name: /adicionar exercício/i }));
+    const trigger = screen.getByRole("button", { name: "Exercício" });
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(await screen.findByPlaceholderText("Buscar exercício…"), { key: "Escape" });
+    expect(screen.queryByPlaceholderText("Buscar exercício…")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByPlaceholderText("Buscar exercício…")).not.toBeInTheDocument();
+  });
+
+  it("alterna os dias da semana recorrentes de um dia de treino", async () => {
+    renderWithProviders(<PlanBuilder />);
+    const weekdays = await screen.findAllByRole("group", { name: "Dias da semana recorrentes" });
+    const friday = within(weekdays[0]).getByRole("button", { name: "Sex" });
+    const monday = within(weekdays[0]).getByRole("button", { name: "Seg" });
+    const fridayBefore = friday.getAttribute("aria-pressed") === "true";
+
+    fireEvent.click(friday);
+    fireEvent.click(monday);
+    expect(friday).toHaveAttribute("aria-pressed", String(!fridayBefore));
+
+    fireEvent.click(friday);
+    expect(friday).toHaveAttribute("aria-pressed", String(fridayBefore));
+  });
+
   it("o toast de sucesso sobrevive à navegação — o viewport é do layout, não da página", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -141,6 +218,25 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
 
     return screen.getByRole("dialog", { name: /excluir ficha/i });
   }
+
+  it("o menu da ficha fecha com Escape (devolvendo o foco) e com clique fora", async () => {
+    renderWithProviders(<PlansScreen />);
+    const article = (await screen.findByText(/hipertrofia abcd/i)).closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    const trigger = within(article).getByRole("button", { name: /mais ações para/i });
+
+    fireEvent.click(trigger);
+    fireEvent.mouseDown(within(article).getByRole("menu"));
+    fireEvent.keyDown(within(article).getByRole("menu"), { key: "Tab" });
+    expect(within(article).getByRole("menu")).toBeInTheDocument();
+    fireEvent.keyDown(within(article).getByRole("menu"), { key: "Escape" });
+    expect(within(article).queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    fireEvent.mouseDown(document.body);
+    expect(within(article).queryByRole("menu")).not.toBeInTheDocument();
+  });
 
   it("pede confirmação com o nome da ficha em vez de excluir direto", async () => {
     renderWithProviders(<PlansScreen />);
