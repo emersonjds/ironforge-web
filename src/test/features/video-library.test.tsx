@@ -127,7 +127,7 @@ describe("VideoLibrary (integração MSW)", () => {
       () => {
         expect(screen.getByText("Remada lateral")).toBeInTheDocument();
       },
-      { timeout: 5000 },
+      { timeout: 4000 },
     );
     const row = screen.getByText("Remada lateral").closest("tr");
     expect(row).not.toBeNull();
@@ -371,7 +371,7 @@ describe("VideoLibrary (integração MSW)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
       await waitFor(() => expect(screen.queryByRole("heading", { name: "Adicionar vídeo" })).not.toBeInTheDocument());
-      await waitFor(() => expect(screen.getByText("Remada lateral")).toBeInTheDocument(), { timeout: 5000 });
+      await waitFor(() => expect(screen.getByText("Remada lateral")).toBeInTheDocument(), { timeout: 4000 });
 
       const toastRegion = screen.getByRole("status", { name: "Notificações" });
       expect(within(toastRegion).queryByText(/vídeo/i)).not.toBeInTheDocument();

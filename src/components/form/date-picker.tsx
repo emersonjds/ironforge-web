@@ -33,6 +33,12 @@ function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function fromIsoDate(isoDate: string): Date {
+  const [year, month, day] = isoDate.split("-").map(Number);
+
+  return new Date(year, month - 1, day);
+}
+
 export default function DatePicker({
   id,
   value,
@@ -68,7 +74,7 @@ export default function DatePicker({
       locale: Portuguese,
       dateFormat: "d/m/Y",
       allowInput: true,
-      defaultDate: initialValueRef.current || undefined,
+      defaultDate: initialValueRef.current ? fromIsoDate(initialValueRef.current) : undefined,
       onChange: (dates) => onChangeRef.current(dates[0] ? toIsoDate(dates[0]) : ""),
     });
     instanceRef.current = instance;
@@ -87,14 +93,14 @@ export default function DatePicker({
     if (value === (current ? toIsoDate(current) : "")) return;
 
     if (value) {
-      instance.setDate(value, false);
+      instance.setDate(fromIsoDate(value), false);
     } else {
       instance.clear(false);
     }
   }, [value]);
 
   useEffect(() => {
-    instanceRef.current?.set("minDate", minDate);
+    instanceRef.current?.set("minDate", minDate ? fromIsoDate(minDate) : undefined);
   }, [minDate]);
 
   return (

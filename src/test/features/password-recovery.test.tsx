@@ -170,4 +170,45 @@ describe("recuperação de senha", () => {
     );
     expect(screen.queryByText(/server detail/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["an unknown API code", () => HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 })],
+    ["a network failure", () => HttpResponse.error()],
+  ])("shows the generic retry message on %s", async (_label, respond) => {
+    searchParams = new URLSearchParams("token=tok-valido");
+    server.use(http.post(`${API_BASE}/auth/reset-password`, respond));
+
+    renderWithProviders(<ResetPasswordForm />);
+    fireEvent.change(screen.getByLabelText(/^nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
+
+    expect(await screen.findByText("Não foi possível redefinir agora. Tente de novo em instantes.")).toBeInTheDocument();
+  });
+
+  it("flags a short password, toggles visibility and goes to sign-in after success", async () => {
+    searchParams = new URLSearchParams("token=tok-valido");
+    server.use(http.post(`${API_BASE}/auth/reset-password`, () => new HttpResponse(null, { status: 204 })));
+
+    renderWithProviders(<ResetPasswordForm />);
+    const password = screen.getByLabelText(/^nova senha/i);
+    fireEvent.change(password, { target: { value: "curta" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
+
+    await waitFor(() => expect(password).toHaveAttribute("aria-invalid", "true"));
+    expect(password).toHaveAttribute("aria-describedby", "password-error");
+
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText(/repetir a nova senha/i)).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar senha" }));
+    expect(password).toHaveAttribute("type", "password");
+
+    fireEvent.change(password, { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para o login" }));
+    expect(push).toHaveBeenCalledWith("/signin");
+  });
 });
