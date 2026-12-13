@@ -47,6 +47,12 @@ export default defineConfig({
         "src/components/ui/images/**",
         "src/components/ui/video/**",
       ],
+      thresholds: {
+        statements: 90,
+        branches: 90,
+        functions: 90,
+        lines: 90,
+      },
     },
   },
 });
