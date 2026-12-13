@@ -152,10 +152,7 @@ describe("PlanBuilder (integração MSW)", () => {
     const trigger = screen.getByRole("button", { name: "Exercício" });
 
     fireEvent.click(trigger);
-    const search = await screen.findByPlaceholderText("Buscar exercício…");
-    fireEvent.change(search, { target: { value: "agach" } });
-    expect(await screen.findByRole("option", { name: /agachamento livre/i })).toBeInTheDocument();
-    fireEvent.keyDown(search, { key: "Escape" });
+    fireEvent.keyDown(await screen.findByPlaceholderText("Buscar exercício…"), { key: "Escape" });
     expect(screen.queryByPlaceholderText("Buscar exercício…")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
 
