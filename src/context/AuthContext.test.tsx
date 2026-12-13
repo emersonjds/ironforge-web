@@ -1,17 +1,23 @@
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/msw/server";
 import { API_BASE } from "@/shared/lib/api/client";
 import { AuthProvider, useAuth } from "./AuthContext";
-import { clearSession, getSession, saveSession } from "@/shared/lib/auth/session";
+import { SidebarProvider } from "./SidebarContext";
+import AdminLayout from "@/app/(admin)/layout";
+import SignInForm from "@/components/auth/SignInForm";
+import { clearSession, getSession } from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
-import { getCurrentUser, signIn } from "@/entities/session";
+import { getCurrentUser } from "@/entities/session";
 
 const pushMock = vi.fn();
-const routerMock = { push: pushMock };
+const replaceMock = vi.fn();
+const routerMock = { push: pushMock, replace: replaceMock };
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
+  usePathname: () => "/",
 }));
 
 const BROWSER_SESSION = { accessToken: TEST_SESSION.accessToken, user: TEST_SESSION.user };
@@ -36,6 +42,7 @@ beforeEach(() => {
 
 afterEach(() => {
   pushMock.mockClear();
+  replaceMock.mockClear();
   window.localStorage.clear();
 });
 
@@ -83,15 +90,131 @@ describe("AuthContext on load", () => {
     expect(window.localStorage.getItem("ironforge:session")).toBeNull();
   });
 
-  it("o login não deixa o access token no localStorage", async () => {
+  it("duas restaurações simultâneas fazem uma renovação só", async () => {
     clearSession();
-    server.use(http.post("*/api/session/login", () => HttpResponse.json(BROWSER_SESSION)));
+    render(
+      <>
+        <AuthProvider>{null}</AuthProvider>
+        <AuthProvider>{null}</AuthProvider>
+      </>,
+    );
 
-    saveSession(await signIn({ email: TEST_SESSION.user.email, password: "demo-ironforge-2026" }));
+    await waitFor(() => expect(getSession()?.accessToken).toBe("restored-access-token"));
+    expect(refreshCalls).toBe(1);
+  });
 
-    expect(getSession()).toEqual(BROWSER_SESSION);
+  it("montagem dupla do Strict Mode faz uma renovação só", async () => {
+    clearSession();
+    render(
+      <StrictMode>
+        <AuthProvider>{null}</AuthProvider>
+      </StrictMode>,
+    );
+
+    await waitFor(() => expect(getSession()?.accessToken).toBe("restored-access-token"));
+    expect(refreshCalls).toBe(1);
+  });
+
+  it("429 na restauração mostra tentar de novo e não manda para o login", async () => {
+    clearSession();
+    server.use(http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 429 })));
+
+    render(
+      <SidebarProvider>
+        <AuthProvider>
+          <AdminLayout>
+            <p>painel</p>
+          </AdminLayout>
+        </AuthProvider>
+      </SidebarProvider>,
+    );
+
+    const retry = await screen.findByRole("button", { name: "Tentar de novo" });
+    expect(replaceMock).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    server.use(http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/signin"));
+    expect(screen.queryByText("painel")).not.toBeInTheDocument();
+  });
+});
+
+describe("AuthContext sign-in", () => {
+  function renderSignIn() {
+    render(
+      <AuthProvider>
+        <SignInForm />
+      </AuthProvider>,
+    );
+  }
+
+  async function submit(password = "demo-ironforge-2026") {
+    fireEvent.change(screen.getByPlaceholderText("voce@exemplo.com"), { target: { value: TEST_SESSION.user.email } });
+    fireEvent.change(screen.getByPlaceholderText("Digite sua senha"), { target: { value: password } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+  }
+
+  it("depois de entrar, o localStorage não guarda nenhum token", async () => {
+    clearSession();
+    server.use(http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })));
+    renderSignIn();
+
+    await submit();
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/"));
+    expect(getSession()?.accessToken).toBe(TEST_SESSION.accessToken);
     const stored = Object.keys(window.localStorage).map((key) => window.localStorage.getItem(key));
     expect(stored.join("\n")).not.toContain(TEST_SESSION.accessToken);
+    expect(stored.join("\n")).not.toContain(TEST_SESSION.refreshToken);
+  });
+
+  it("conta de aluno mostra a mensagem fixa", async () => {
+    clearSession();
+    server.use(
+      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
+      http.post("*/api/session/login", () =>
+        HttpResponse.json({ error: { code: "ATHLETE_ACCOUNT", message: "x", details: {} } }, { status: 403 }),
+      ),
+    );
+    renderSignIn();
+
+    await submit();
+
+    expect(await screen.findByText(/Esta conta é de aluno/)).toBeInTheDocument();
+    expect(getSession()).toBeNull();
+  });
+});
+
+describe("AuthContext between tabs", () => {
+  it("sair numa aba encerra a sessão nas outras", async () => {
+    const getAuth = renderAuth();
+    await waitFor(() => expect(getAuth().session).not.toBeNull());
+    const otherTab = new BroadcastChannel("ironforge-session");
+
+    otherTab.postMessage("signed-out");
+
+    await waitFor(() => expect(getAuth().session).toBeNull());
+    expect(getSession()).toBeNull();
+    expect(pushMock).toHaveBeenCalledWith("/signin");
+    expect(logoutCalls).toBe(0);
+    otherTab.close();
+  });
+
+  it("o logout avisa as outras abas", async () => {
+    const messages: unknown[] = [];
+    const otherTab = new BroadcastChannel("ironforge-session");
+    otherTab.onmessage = (event) => messages.push(event.data);
+    const getAuth = renderAuth();
+    await waitFor(() => expect(getAuth().session).not.toBeNull());
+
+    act(() => {
+      getAuth().logout();
+    });
+
+    await waitFor(() => expect(messages).toEqual(["signed-out"]));
+    otherTab.close();
   });
 });
 
