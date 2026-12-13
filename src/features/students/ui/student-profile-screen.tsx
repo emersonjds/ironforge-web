@@ -11,19 +11,19 @@ import { TabList, TabPanel } from "@/shared/ui/tabs";
 import { CurrentPlanCard } from "@/features/plans";
 import { MeasurementsCard } from "@/features/measurements";
 import { WorkoutSessionsCard } from "@/features/workout-sessions";
+import { CurrentDietCard } from "@/features/diets";
 import { useActiveTab } from "../model/use-active-tab";
 import { StudentProfileHeader } from "./student-profile-header";
 import { StudentProfileForm, useStudentProfileForm, GOAL_LABEL, LEVEL_LABEL } from "./student-profile-form";
 import UserInfoCard, { type UserInfoField } from "@/components/user-profile/UserInfoCard";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
 
-// Dieta (SPA-256) entra aqui quando o backend dela existir: uma linha em
-// TAB_IDS/TAB_LABEL e um bloco `activeTab === "dieta"` abaixo.
-const TAB_IDS = ["treinos", "medidas", "perfil"] as const;
+const TAB_IDS = ["treinos", "dieta", "medidas", "perfil"] as const;
 type TabId = (typeof TAB_IDS)[number];
 
 const TAB_LABEL: Record<TabId, string> = {
   treinos: "Treinos",
+  dieta: "Dieta",
   medidas: "Medidas",
   perfil: "Perfil",
 };
@@ -155,6 +155,12 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
             <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
               <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
               <WorkoutSessionsCard athleteId={athlete.id} />
+            </TabPanel>
+          )}
+
+          {activeTab === "dieta" && (
+            <TabPanel idPrefix={ID_PREFIX} id="dieta">
+              <CurrentDietCard athleteId={athlete.id} athleteName={athlete.displayName} />
             </TabPanel>
           )}
 

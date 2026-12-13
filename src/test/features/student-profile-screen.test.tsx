@@ -102,8 +102,8 @@ describe("StudentProfileScreen (integração MSW)", () => {
     treinosTab.focus();
     fireEvent.keyDown(treinosTab, { key: "ArrowRight" });
 
-    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute("aria-selected", "true");
-    await screen.findByText("Medidas e fotos");
+    expect(screen.getByRole("tab", { name: "Dieta" })).toHaveAttribute("aria-selected", "true");
+    await screen.findByText("Dieta atual");
   });
 
   it("com Medidas ativa, a query de plano (Treinos) não roda", async () => {

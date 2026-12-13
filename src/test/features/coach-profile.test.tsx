@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "../msw/server";
-import { renderWithProviders } from "../test-utils";
+import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { CoachProfileScreen } from "@/features/coach-profile";
 
@@ -69,14 +69,26 @@ describe("CoachProfileScreen (integração MSW)", () => {
     await waitFor(() => expect(save).toBeEnabled());
   });
 
-  it("salva a alteração e confirma na tela", async () => {
-    renderWithProviders(<CoachProfileScreen />);
+  it("salva a alteração e confirma com um toast", async () => {
+    renderWithToasts(<CoachProfileScreen />);
 
     const bio = await screen.findByLabelText(/^bio$/i);
     fireEvent.change(bio, { target: { value: "Nova bio" } });
     fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
 
-    expect(await screen.findByRole("button", { name: /salvo/i })).toBeInTheDocument();
+    const toastRegion = screen.getByRole("status", { name: "Notificações" });
+    expect(await within(toastRegion).findByText("Perfil atualizado.")).toBeInTheDocument();
+  });
+
+  it("avisa quando o PATCH falha em vez de voltar a 'Salvar' em silêncio", async () => {
+    server.use(http.patch(`${API_BASE}/coaches/me`, () => new HttpResponse(null, { status: 500 })));
+    renderWithProviders(<CoachProfileScreen />);
+
+    const bio = await screen.findByLabelText(/^bio$/i);
+    fireEvent.change(bio, { target: { value: "Bio que não salva" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível salvar/i);
   });
 
   it("não envia avatarUrl no PATCH", async () => {
