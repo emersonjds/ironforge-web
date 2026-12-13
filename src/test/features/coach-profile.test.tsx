@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -78,6 +78,20 @@ describe("CoachProfileScreen (integração MSW)", () => {
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
     expect(await within(toastRegion).findByText("Perfil atualizado.")).toBeInTheDocument();
+  });
+
+  it("trava o botão com 'Salvando…' enquanto o PATCH não responde", async () => {
+    server.use(
+      http.patch(`${API_BASE}/coaches/me`, async () => {
+        await delay("infinite");
+      }),
+    );
+    renderWithProviders(<CoachProfileScreen />);
+
+    fireEvent.change(await screen.findByLabelText(/^bio$/i), { target: { value: "Bio pendente" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
+
+    expect(await screen.findByRole("button", { name: "Salvando…" })).toBeDisabled();
   });
 
   it("avisa quando o PATCH falha em vez de voltar a 'Salvar' em silêncio", async () => {
@@ -210,7 +224,10 @@ describe("CoachProfileScreen (integração MSW)", () => {
 
       await waitFor(() => expect(sentBody).not.toBeNull());
       expect(sentBody).toMatchObject({ cref: null, bio: null, maxAthletes: null, specialties: ["chest"] });
-      expect(await screen.findByRole("button", { name: "Salvo ✓" })).toBeDisabled();
+      const toastRegion = screen.getByRole("status", { name: "Notificações" });
+      expect(await within(toastRegion).findByText("Perfil atualizado.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+      expect(screen.queryByText("Salvo ✓")).not.toBeInTheDocument();
     });
   });
 });

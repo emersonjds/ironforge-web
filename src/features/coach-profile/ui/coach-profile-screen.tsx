@@ -122,7 +122,7 @@ export function CoachProfileScreen() {
           </p>
         </div>
         <Button type="submit" size="sm" disabled={update.isPending || !isDirty}>
-          {update.isPending ? "Salvando…" : update.isSuccess && !isDirty ? "Salvo ✓" : "Salvar"}
+          {update.isPending ? "Salvando…" : "Salvar"}
         </Button>
       </header>
 
