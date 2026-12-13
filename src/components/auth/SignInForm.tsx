@@ -89,10 +89,11 @@ export default function SignInForm() {
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
               <div className="space-y-6">
                 <div>
-                  <Label>
+                  <Label htmlFor="signin-email">
                     E-mail <span className="text-error-500">*</span>{" "}
                   </Label>
                   <input
+                    id="signin-email"
                     placeholder="voce@exemplo.com"
                     type="email"
                     autoComplete="email"
@@ -105,11 +106,12 @@ export default function SignInForm() {
                   ) : null}
                 </div>
                 <div>
-                  <Label>
+                  <Label htmlFor="signin-password">
                     Senha <span className="text-error-500">*</span>{" "}
                   </Label>
                   <div className="relative">
                     <input
+                      id="signin-password"
                       type={showPassword ? "text" : "password"}
                       placeholder="Digite sua senha"
                       autoComplete="current-password"
@@ -117,8 +119,10 @@ export default function SignInForm() {
                       className={field}
                       {...register("password")}
                     />
-                    <span
+                    <button
+                      type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                       className="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2"
                     >
                       {showPassword ? (
@@ -126,7 +130,7 @@ export default function SignInForm() {
                       ) : (
                         <EyeCloseIcon className="fill-gray-500 dark:fill-gray-400" />
                       )}
-                    </span>
+                    </button>
                   </div>
                   {errors.password ? (
                     <p className="mt-1 text-theme-xs text-error-500">{errors.password.message}</p>
