@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -125,9 +125,37 @@ describe("InviteAthleteModal (integração MSW)", () => {
     fireEvent.click(revokeButtons[0]);
 
     expect(revokeButtons[0]).toBeDisabled();
+    expect(revokeButtons[0]).toHaveTextContent("Revogando…");
     expect(revokeButtons[1]).toBeEnabled();
+    expect(revokeButtons[1]).toHaveTextContent("Revogar");
 
     await waitFor(() => expect(revokeButtons[0]).not.toBeInTheDocument());
+  });
+
+  it("confirma com toast o convite enviado por e-mail", async () => {
+    renderWithToasts(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/e-mail/i), {
+      target: { value: "toast@academia.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    const toastRegion = await screen.findByRole("status", { name: "Notificações" });
+    expect(await within(toastRegion).findByText("Convite enviado.")).toBeInTheDocument();
+  });
+
+  it("desabilita o gerar convite com rótulo de progresso enquanto cria", async () => {
+    server.use(http.post(INVITES_PATH, () => delay("infinite")));
+
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    expect(await screen.findByRole("button", { name: "Gerando…" })).toBeDisabled();
   });
 
   it("exibe conflito quando o e-mail já tem convite pendente", async () => {

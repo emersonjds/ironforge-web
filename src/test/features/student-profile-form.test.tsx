@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -57,6 +57,17 @@ describe("StudentProfileForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível salvar\. tente novamente\./i);
+  });
+
+  it("desabilita o salvar com rótulo de progresso enquanto o PATCH roda", async () => {
+    server.use(http.patch(`${API_BASE}/athletes/:id`, () => delay("infinite")));
+
+    renderWithProviders(<Harness />);
+
+    fireEvent.change(screen.getByLabelText("Objetivo"), { target: { value: "cutting" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
+
+    expect(await screen.findByRole("button", { name: "Salvando…" })).toBeDisabled();
   });
 
   it("o botão de salvar começa desabilitado e só libera quando algo muda", () => {
