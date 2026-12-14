@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ExerciseInput } from "@/entities/exercise";
 import { createExercise, deleteExercise, getExercise, getExercises, updateExercise, type ExerciseFilters } from "@/shared/lib/api/exercises";
+import { getExerciseDemos } from "@/shared/lib/api/video";
 
 const PAGE_SIZE = 50;
 
@@ -22,6 +23,17 @@ export function useExerciseLibrary(search: string, owner?: ExerciseFilters["owne
 
 export function useExercise(id: string) {
   return useQuery({ queryKey: ["exercise", id], queryFn: () => getExercise(id), staleTime: Infinity });
+}
+
+export function useExerciseDemos(exerciseId: string) {
+  return useQuery({ queryKey: ["exercise-demos", exerciseId], queryFn: () => getExerciseDemos(exerciseId) });
+}
+
+export function useExerciseVariations(baseExerciseId: string) {
+  return useQuery({
+    queryKey: ["exercises", "variations", baseExerciseId],
+    queryFn: () => getExercises({ baseExerciseId, limit: 100 }),
+  });
 }
 
 function useInvalidateExercises() {
