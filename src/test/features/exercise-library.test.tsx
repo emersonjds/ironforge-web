@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { renderWithToasts } from "../test-utils";
 import { server } from "../msw/server";
 import { ExerciseLibrary } from "@/features/exercises";
-import { ExercisePicker } from "@/features/plans/ui/exercise-picker";
+import { ExercisePicker } from "@/entities/exercise";
 import { API_BASE } from "@/shared/lib/api/client";
 import { resetExercises } from "@/shared/lib/msw/exercise-handlers";
 
