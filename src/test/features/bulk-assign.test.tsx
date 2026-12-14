@@ -79,6 +79,26 @@ describe("BulkAssignModal (integração MSW)", () => {
     expect(await within(dialog).findByText("Aluno 60")).toBeInTheDocument();
   });
 
+  it("'Selecionar N de total' com mais páginas e a seleção sobrevive à busca", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithProviders(<PlansScreen />);
+    fireEvent.click((await screen.findAllByRole("button", { name: /enviar p\/ turma/i }))[0]);
+    const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
+
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Selecionar 50 de 60" }));
+    expect(within(dialog).getByText("50 alunos selecionados")).toBeInTheDocument();
+    const search = within(dialog).getByLabelText("Buscar aluno por nome");
+    expect(search).toHaveAttribute("maxlength", "100");
+
+    fireEvent.change(search, { target: { value: "aluno 01" } });
+    await waitFor(() => expect(within(dialog).queryByText("Aluno 02")).not.toBeInTheDocument());
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Limpar" }));
+    expect(within(dialog).getByText("49 alunos selecionados")).toBeInTheDocument();
+  });
+
   it("busca alunos no servidor e diz quando ninguém corresponde", async () => {
     const queries: (string | null)[] = [];
     server.events.on("request:start", ({ request }) => {
