@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
+import Label from "@/components/form/Label";
+import { Modal } from "@/components/ui/modal";
 import { ApiError } from "@/shared/lib/api/client";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
+import { useDeleteInvite } from "../api/use-delete-invite";
 import { useInviteAthlete } from "../api/use-invite-athlete";
 import { useInvites } from "../api/use-invites";
-import { useDeleteInvite } from "../api/use-delete-invite";
 
 interface InviteAthleteModalProps {
   isOpen: boolean;
@@ -19,10 +19,17 @@ interface InviteAthleteModalProps {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function formatExpiry(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return new Date(iso).toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
-export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps) {
+export function InviteAthleteModal({
+  isOpen,
+  onClose,
+}: InviteAthleteModalProps) {
   const emailId = useId();
   const emailErrorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
@@ -81,7 +88,8 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
     const recipient = email.trim() === "" ? undefined : email.trim();
 
     mutation.mutate(recipient, {
-      onSuccess: () => toast.success(recipient ? "Convite enviado." : "Convite criado."),
+      onSuccess: () =>
+        toast.success(recipient ? "Convite enviado." : "Convite criado."),
     });
   }
 
@@ -89,7 +97,8 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
     setRevokingId(id);
     deleteInvite.mutate(id, {
       onSuccess: () => toast.success("Convite revogado."),
-      onError: () => toast.error("Não foi possível revogar o convite. Tente novamente."),
+      onError: () =>
+        toast.error("Não foi possível revogar o convite. Tente novamente."),
       onSettled: () => setRevokingId(null),
     });
   }
@@ -102,7 +111,8 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
   }
 
   const isPending = mutation.isPending;
-  const isConflict = mutation.error instanceof ApiError && mutation.error.status === 409;
+  const isConflict =
+    mutation.error instanceof ApiError && mutation.error.status === 409;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md mx-4">
@@ -142,7 +152,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                 <button
                   type="button"
                   onClick={() => handleCopyLink(invitation.deepLink)}
-                  aria-label={copied ? "Link copiado" : "Copiar link de convite"}
+                  aria-label={
+                    copied ? "Link copiado" : "Copiar link de convite"
+                  }
                   className="shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-theme-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
                 >
                   {copied ? "Copiado!" : "Copiar"}
@@ -170,14 +182,20 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
         ) : (
           <form onSubmit={handleSubmit} noValidate>
             <p className="mb-6 text-theme-sm text-gray-500 dark:text-gray-400">
-              Geramos um link de convite para o app. Opcionalmente, envie por e-mail —
-              o aluno entra como <span className="font-medium text-gray-700 dark:text-gray-300">pendente</span> até aceitar.
+              Geramos um link de convite para o app. Opcionalmente, envie por
+              e-mail — o aluno entra como{" "}
+              <span className="font-medium text-gray-700 dark:text-gray-300">
+                pendente
+              </span>{" "}
+              até aceitar.
             </p>
 
             <div className="mb-6">
               <Label htmlFor={emailId}>
                 E-mail{" "}
-                <span className="font-normal text-gray-400 dark:text-gray-500">(opcional)</span>
+                <span className="font-normal text-gray-400 dark:text-gray-500">
+                  (opcional)
+                </span>
               </Label>
               <Input
                 id={emailId}
@@ -246,7 +264,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                       <p className="truncate text-theme-xs font-medium text-gray-700 dark:text-gray-300">
                         {inv.email ?? "Convite por link"}
                       </p>
-                      <p className="text-theme-xs text-gray-400">Expira em {formatExpiry(inv.expiresAt)}</p>
+                      <p className="text-theme-xs text-gray-400">
+                        Expira em {formatExpiry(inv.expiresAt)}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -260,7 +280,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                 ))}
               </ul>
             ) : (
-              <p className="text-theme-xs text-gray-400">Nenhum convite pendente.</p>
+              <p className="text-theme-xs text-gray-400">
+                Nenhum convite pendente.
+              </p>
             )}
           </div>
         )}

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import Select from "@/components/form/Select";
 
 const OPTIONS = [
@@ -10,7 +10,9 @@ const OPTIONS = [
 describe("Select", () => {
   it("uncontrolled: mantém a própria seleção quando não recebe value", () => {
     const onChange = vi.fn();
-    render(<Select options={OPTIONS} defaultValue="a" onChange={onChange} id="s" />);
+    render(
+      <Select options={OPTIONS} defaultValue="a" onChange={onChange} id="s" />,
+    );
 
     const select = screen.getByRole("combobox") as HTMLSelectElement;
     expect(select).toHaveValue("a");

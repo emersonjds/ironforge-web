@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import type { Athlete } from "@/entities/athlete";
-import { useWorkoutSessions, daysSince } from "@/features/workout-sessions";
-import { ChevronLeftIcon } from "@/icons";
 import Badge from "@/components/ui/badge/Badge";
+import type { Athlete } from "@/entities/athlete";
+import { daysSince, useWorkoutSessions } from "@/features/workout-sessions";
+import { ChevronLeftIcon } from "@/icons";
 
 const STATUS_LABEL: Record<Athlete["status"], string> = {
   pending: "Convite pendente",
@@ -37,12 +37,19 @@ function useLastWorkoutInfo(athleteId: string): LastWorkoutInfo {
   const { items: sessions, isLoading } = useWorkoutSessions(athleteId);
   if (isLoading) return { label: "Carregando treinos…", tone: "light" };
 
-  if (sessions.length === 0) return { label: "Ainda não treinou", tone: "light" };
+  if (sessions.length === 0)
+    return { label: "Ainda não treinou", tone: "light" };
 
-  const lastStartedAt = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0].startedAt;
+  const lastStartedAt = [...sessions].sort((a, b) =>
+    b.startedAt.localeCompare(a.startedAt),
+  )[0].startedAt;
   const days = daysSince(lastStartedAt);
-  const label = days === 0 ? "Treinou hoje" : `${days} ${days === 1 ? "dia" : "dias"} sem treinar`;
-  const tone: RecencyTone = days <= 3 ? "success" : days <= 7 ? "light" : "warning";
+  const label =
+    days === 0
+      ? "Treinou hoje"
+      : `${days} ${days === 1 ? "dia" : "dias"} sem treinar`;
+  const tone: RecencyTone =
+    days <= 3 ? "success" : days <= 7 ? "light" : "warning";
   return { label, tone };
 }
 

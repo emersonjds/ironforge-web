@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { WorkoutSessionListItem } from "@/entities/workout-session";
-import { TableCell, TableRow } from "@/components/ui/table";
 import Badge from "@/components/ui/badge/Badge";
+import { TableCell, TableRow } from "@/components/ui/table";
+import type { WorkoutSessionListItem } from "@/entities/workout-session";
 import { formatDuration, formatSessionDate } from "../lib/format";
 import { WorkoutSessionDetail } from "./workout-session-detail";
 
@@ -12,7 +12,10 @@ interface WorkoutSessionItemProps {
 
 const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
 
-export function WorkoutSessionItem({ session, isFocused = false }: WorkoutSessionItemProps) {
+export function WorkoutSessionItem({
+  session,
+  isFocused = false,
+}: WorkoutSessionItemProps) {
   const { setCount } = session;
   const [isOpen, setIsOpen] = useState(isFocused);
   const headingRef = useRef<HTMLSpanElement>(null);
@@ -20,8 +23,13 @@ export function WorkoutSessionItem({ session, isFocused = false }: WorkoutSessio
   useEffect(() => {
     const heading = headingRef.current;
     if (!isFocused || !heading) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    heading.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    heading.scrollIntoView({
+      block: "center",
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
     heading.focus({ preventScroll: true });
   }, [isFocused]);
   const duration = formatDuration(session.startedAt, session.endedAt);
@@ -30,13 +38,25 @@ export function WorkoutSessionItem({ session, isFocused = false }: WorkoutSessio
   return (
     <>
       <TableRow className="border-t border-gray-100 dark:border-gray-800">
-        <TableCell className={`${CELL} font-medium text-gray-800 dark:text-white/90`}>
-          <span ref={headingRef} tabIndex={-1} className="focus-visible:outline-none">
+        <TableCell
+          className={`${CELL} font-medium text-gray-800 dark:text-white/90`}
+        >
+          <span
+            ref={headingRef}
+            tabIndex={-1}
+            className="focus-visible:outline-none"
+          >
             {formatSessionDate(session.startedAt)}
           </span>
         </TableCell>
         <TableCell className={`${CELL} tabular-nums`}>
-          {inProgress ? <Badge size="sm" color="warning">Em andamento</Badge> : (duration ?? "—")}
+          {inProgress ? (
+            <Badge size="sm" color="warning">
+              Em andamento
+            </Badge>
+          ) : (
+            (duration ?? "—")
+          )}
         </TableCell>
         <TableCell className={`${CELL} tabular-nums`}>
           {`${setCount} ${setCount === 1 ? "série" : "séries"}`}

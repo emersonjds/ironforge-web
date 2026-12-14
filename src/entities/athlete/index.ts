@@ -1,14 +1,29 @@
 // Public API da entity `athlete` (FSD-lite — ver docs/frontend-architecture.md).
+
+export { useAthlete } from "./api/use-athlete";
 export {
-  AthleteSchema,
+  OPEN_STATUSES,
+  useAthleteCount,
+  useAthleteGoalCounts,
+  useAthletes,
+} from "./api/use-athletes";
+export type { FilterCriteria, QuickFilter } from "./lib/filter";
+export type {
+  Athlete,
+  AthleteFilters,
+  AthletePage,
+  AthleteStatus,
+  AthleteUpdateInput,
+  Experience,
+  Goal,
+  UnitSystem,
+} from "./schema";
+export {
   AthletePageSchema,
-  AthleteUpdateInputSchema,
-  GoalSchema,
-  ExperienceSchema,
+  AthleteSchema,
   AthleteStatusSchema,
+  AthleteUpdateInputSchema,
+  ExperienceSchema,
+  GoalSchema,
   UnitSystemSchema,
 } from "./schema";
-export type { Athlete, AthletePage, AthleteFilters, AthleteUpdateInput, Goal, Experience, AthleteStatus, UnitSystem } from "./schema";
-export type { QuickFilter, FilterCriteria } from "./lib/filter";
-export { useAthletes, useAthleteCount, useAthleteGoalCounts, OPEN_STATUSES } from "./api/use-athletes";
-export { useAthlete } from "./api/use-athlete";

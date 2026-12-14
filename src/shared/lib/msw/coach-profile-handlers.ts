@@ -1,8 +1,12 @@
-import { http, HttpResponse } from "msw";
+import { HttpResponse, http } from "msw";
+import {
+  type CoachProfile,
+  CoachProfileInputSchema,
+} from "@/entities/coach-profile";
 import { API_BASE } from "@/shared/lib/api/client";
-import { CoachProfileInputSchema, type CoachProfile } from "@/entities/coach-profile";
 
-const unauthorized = (request: Request) => !request.headers.get("Authorization");
+const unauthorized = (request: Request) =>
+  !request.headers.get("Authorization");
 
 let profile: CoachProfile = {
   id: "coach_1",

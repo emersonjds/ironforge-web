@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
+import { describe, expect, it } from "vitest";
 import { middleware } from "./middleware";
 
 function request(path = "/videos") {
@@ -31,14 +31,18 @@ describe("middleware — security headers", () => {
 
   it("bloqueia embedding via frame-ancestors e X-Frame-Options", () => {
     const res = middleware(request());
-    expect(res.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("Content-Security-Policy")).toContain(
+      "frame-ancestors 'none'",
+    );
     expect(res.headers.get("X-Frame-Options")).toBe("DENY");
   });
 
   it("define os demais headers de segurança", () => {
     const res = middleware(request());
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(res.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+    expect(res.headers.get("Referrer-Policy")).toBe(
+      "strict-origin-when-cross-origin",
+    );
     expect(res.headers.get("Permissions-Policy")).toBe(
       "camera=(), microphone=(), geolocation=()",
     );

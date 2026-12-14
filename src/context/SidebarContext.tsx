@@ -1,6 +1,7 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import type React from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 
 // Mesmo corte do `lg:` do Tailwind, que a shell inteira usa para alternar entre

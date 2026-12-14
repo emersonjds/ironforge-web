@@ -27,4 +27,6 @@ export const CreateInvitationResponseSchema = z.object({
   email: z.string().email().nullable(),
   expiresAt: z.string().datetime(),
 });
-export type CreateInvitationResponse = z.infer<typeof CreateInvitationResponseSchema>;
+export type CreateInvitationResponse = z.infer<
+  typeof CreateInvitationResponseSchema
+>;

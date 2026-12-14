@@ -1,14 +1,20 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { renderWithProviders, renderWithToasts } from "../test-utils";
-import { server } from "../msw/server";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudentProfileScreen } from "@/features/students";
+import { API_BASE } from "@/shared/lib/api/client";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
-import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import { resetMeasurements } from "@/shared/lib/msw/measurement-handlers";
-import { resetWorkoutSessions, seedManySessions } from "@/shared/lib/msw/workout-session-handlers";
+import {
+  resetAssignments,
+  resetPlanTemplates,
+} from "@/shared/lib/msw/plan-handlers";
+import {
+  resetWorkoutSessions,
+  seedManySessions,
+} from "@/shared/lib/msw/workout-session-handlers";
+import { server } from "../msw/server";
+import { renderWithProviders, renderWithToasts } from "../test-utils";
 
 const ATHLETE_ID = "ath_1";
 
@@ -18,7 +24,13 @@ const replaceMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, push: pushMock }),
-  useSearchParams: () => ({ get: (key: string) => (key === "tab" ? mockTabParam : key === "session" ? mockSessionParam : null),
+  useSearchParams: () => ({
+    get: (key: string) =>
+      key === "tab"
+        ? mockTabParam
+        : key === "session"
+          ? mockSessionParam
+          : null,
   }),
 }));
 
@@ -69,10 +81,19 @@ describe("StudentProfileScreen (integração MSW)", () => {
     mockSessionParam = "s1";
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-    expect(await screen.findByText(/80 kg × 8 reps · RIR 2/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /ocultar séries/i })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(1);
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
+    expect(
+      await screen.findByText(/80 kg × 8 reps · RIR 2/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /ocultar séries/i }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(
+      1,
+    );
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      block: "center",
+      behavior: "smooth",
+    });
     expect(document.activeElement?.textContent).toMatch(/\d/);
   });
 
@@ -81,8 +102,12 @@ describe("StudentProfileScreen (integração MSW)", () => {
     mockSessionParam = "sessao-inexistente";
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-    expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
+    expect(
+      await screen.findAllByRole("button", { name: /ver séries/i }),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: /ocultar séries/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -97,11 +122,19 @@ describe("StudentProfileScreen (integração MSW)", () => {
       seedManySessions(25);
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-      expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(20);
+      expect(
+        await screen.findAllByRole("button", { name: /ver séries/i }),
+      ).toHaveLength(20);
       fireEvent.click(screen.getByRole("button", { name: "Carregar mais" }));
 
-      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(25));
-      expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("button", { name: /ver séries/i }),
+        ).toHaveLength(25),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Carregar mais" }),
+      ).not.toBeInTheDocument();
     });
 
     it("falha no 'Carregar mais' mantém as linhas e oferece retry inline", async () => {
@@ -109,19 +142,32 @@ describe("StudentProfileScreen (integração MSW)", () => {
       let failNext = true;
       server.use(
         http.get(`${API_BASE}/sessions`, ({ request }) => {
-          if (new URL(request.url).searchParams.get("offset") === "20" && failNext) {
+          if (
+            new URL(request.url).searchParams.get("offset") === "20" &&
+            failNext
+          ) {
             failNext = false;
             return new HttpResponse(null, { status: 500 });
           }
         }),
       );
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
-      fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Carregar mais" }),
+      );
 
-      expect(await screen.findByText("Não foi possível carregar mais.")).toBeInTheDocument();
-      expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(20);
+      expect(
+        await screen.findByText("Não foi possível carregar mais."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByRole("button", { name: /ver séries/i }),
+      ).toHaveLength(20);
       fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(25));
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("button", { name: /ver séries/i }),
+        ).toHaveLength(25),
+      );
     });
 
     it("?session= na página 3 carrega as páginas 2 e 3 e abre a sessão", async () => {
@@ -131,8 +177,12 @@ describe("StudentProfileScreen (integração MSW)", () => {
       const paths = requestedPaths();
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-      expect(await screen.findByRole("button", { name: /ocultar séries/i })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(49);
+      expect(
+        await screen.findByRole("button", { name: /ocultar séries/i }),
+      ).toHaveAttribute("aria-expanded", "true");
+      expect(
+        screen.getAllByRole("button", { name: /ver séries/i }),
+      ).toHaveLength(49);
       expect(sessionOffsets(paths)).toEqual(["0", "20", "40"]);
       paths.unsubscribe();
     });
@@ -143,8 +193,14 @@ describe("StudentProfileScreen (integração MSW)", () => {
       const paths = requestedPaths();
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(50));
-      expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("button", { name: /ver séries/i }),
+        ).toHaveLength(50),
+      );
+      expect(
+        screen.queryByRole("button", { name: /ocultar séries/i }),
+      ).not.toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       expect(sessionOffsets(paths)).toEqual(["0", "20", "40"]);
       paths.unsubscribe();
@@ -154,7 +210,9 @@ describe("StudentProfileScreen (integração MSW)", () => {
       const startedAt = new Date().toISOString();
       server.use(
         http.get(`${API_BASE}/sessions`, ({ request }) => {
-          const offset = Number(new URL(request.url).searchParams.get("offset"));
+          const offset = Number(
+            new URL(request.url).searchParams.get("offset"),
+          );
           const session = {
             id: `page_${offset}`,
             athleteId: ATHLETE_ID,
@@ -170,15 +228,26 @@ describe("StudentProfileScreen (integração MSW)", () => {
             updatedAt: startedAt,
             setCount: 0,
           };
-          return HttpResponse.json({ items: [session], total: 1000, limit: 20, offset });
+          return HttpResponse.json({
+            items: [session],
+            total: 1000,
+            limit: 20,
+            offset,
+          });
         }),
       );
       mockSessionParam = "sessao-inexistente";
       const paths = requestedPaths();
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(10));
-      expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled();
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("button", { name: /ver séries/i }),
+        ).toHaveLength(10),
+      );
+      expect(
+        screen.getByRole("button", { name: "Carregar mais" }),
+      ).toBeEnabled();
       expect(sessionOffsets(paths)).toHaveLength(10);
       paths.unsubscribe();
     });
@@ -187,15 +256,22 @@ describe("StudentProfileScreen (integração MSW)", () => {
   it("sem ?session as linhas começam fechadas", async () => {
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-    expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
+    expect(
+      await screen.findAllByRole("button", { name: /ver séries/i }),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole("button", { name: /ocultar séries/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("o link de voltar aponta para a lista de alunos", async () => {
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
     await screen.findByText("Ana Personal");
 
-    expect(screen.getByRole("link", { name: /alunos/i })).toHaveAttribute("href", "/students");
+    expect(screen.getByRole("link", { name: /alunos/i })).toHaveAttribute(
+      "href",
+      "/students",
+    );
   });
 
   it("abre direto em Medidas quando a URL traz ?tab=medidas", async () => {
@@ -203,7 +279,10 @@ describe("StudentProfileScreen (integração MSW)", () => {
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
     await screen.findByText("Ana Personal");
-    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await screen.findByText("Medidas e fotos");
   });
 
@@ -212,7 +291,10 @@ describe("StudentProfileScreen (integração MSW)", () => {
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
     await screen.findByText("Ana Personal");
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("trocar de aba muda o painel e atualiza a URL", async () => {
@@ -221,9 +303,15 @@ describe("StudentProfileScreen (integração MSW)", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Perfil" }));
 
-    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(await screen.findByLabelText("Objetivo")).toBeInTheDocument();
-    expect(replaceMock).toHaveBeenCalledWith(`/students/${ATHLETE_ID}?tab=perfil`, { scroll: false });
+    expect(replaceMock).toHaveBeenCalledWith(
+      `/students/${ATHLETE_ID}?tab=perfil`,
+      { scroll: false },
+    );
   });
 
   it("navegação por teclado (seta direita) troca de aba", async () => {
@@ -234,7 +322,10 @@ describe("StudentProfileScreen (integração MSW)", () => {
     treinosTab.focus();
     fireEvent.keyDown(treinosTab, { key: "ArrowRight" });
 
-    expect(screen.getByRole("tab", { name: "Dieta" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Dieta" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await screen.findByText("Dieta atual");
   });
 
@@ -260,16 +351,27 @@ describe("StudentProfileScreen (integração MSW)", () => {
   it("aluno inexistente mostra estado próprio de 404, sem ficar em carregando eterno", async () => {
     renderWithProviders(<StudentProfileScreen athleteId="nao-existe" />);
 
-    expect(await screen.findByText(/aluno não encontrado/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /voltar para alunos/i })).toHaveAttribute("href", "/students");
+    expect(
+      await screen.findByText(/aluno não encontrado/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /voltar para alunos/i }),
+    ).toHaveAttribute("href", "/students");
   });
 
   it("erro genérico mostra alerta com retry", async () => {
-    server.use(http.get(`${API_BASE}/athletes/:id`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.get(
+        `${API_BASE}/athletes/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
 
     renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível carregar este aluno/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /não foi possível carregar este aluno/i,
+    );
   });
 
   it("o formulário de perfil não perde o que foi digitado ao trocar de aba e voltar", async () => {
@@ -278,13 +380,17 @@ describe("StudentProfileScreen (integração MSW)", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Perfil" }));
     const restrictionsField = await screen.findByLabelText(/restrições/i);
-    fireEvent.change(restrictionsField, { target: { value: "hérnia de disco" } });
+    fireEvent.change(restrictionsField, {
+      target: { value: "hérnia de disco" },
+    });
 
     fireEvent.click(screen.getByRole("tab", { name: "Treinos" }));
     await screen.findByText("Plano atual");
 
     fireEvent.click(screen.getByRole("tab", { name: "Perfil" }));
-    expect(await screen.findByLabelText(/restrições/i)).toHaveValue("hérnia de disco");
+    expect(await screen.findByLabelText(/restrições/i)).toHaveValue(
+      "hérnia de disco",
+    );
   });
 
   it("salva o perfil via PATCH a partir da aba Perfil", async () => {
@@ -296,8 +402,12 @@ describe("StudentProfileScreen (integração MSW)", () => {
     fireEvent.change(goalSelect, { target: { value: "cutting" } });
     fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
 
-    const toastRegion = await screen.findByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText(/alterações salvas/i)).toBeInTheDocument();
+    const toastRegion = await screen.findByRole("status", {
+      name: "Notificações",
+    });
+    expect(
+      within(toastRegion).getByText(/alterações salvas/i),
+    ).toBeInTheDocument();
   });
 
   it("remove o aluno pela zona de risco da aba Perfil e volta para a lista", async () => {
@@ -305,7 +415,9 @@ describe("StudentProfileScreen (integração MSW)", () => {
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("tab", { name: "Perfil" }));
-    fireEvent.click(await screen.findByRole("button", { name: /remover aluno/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /remover aluno/i }),
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: /^remover$/i }));
 

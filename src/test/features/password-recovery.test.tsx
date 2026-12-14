@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { server } from "../msw/server";
-import { renderWithProviders } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
+import { API_BASE } from "@/shared/lib/api/client";
+import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
 
 const push = vi.fn();
 let searchParams = new URLSearchParams();
@@ -43,12 +43,17 @@ describe("recuperação de senha", () => {
     expect(bodies).toEqual([{ email: "ninguem@ironforge.test" }]);
     // A different message for a missing account would turn this form into an
     // account enumerator, undoing what the server refuses to reveal.
-    expect(screen.queryByText(/não encontrad|não existe|inválid/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/não encontrad|não existe|inválid/i),
+    ).not.toBeInTheDocument();
   });
 
   it("mostra a mesma confirmação para uma conta que existe", async () => {
     server.use(
-      http.post(`${API_BASE}/auth/forgot-password`, () => new HttpResponse(null, { status: 202 })),
+      http.post(
+        `${API_BASE}/auth/forgot-password`,
+        () => new HttpResponse(null, { status: 202 }),
+      ),
     );
 
     renderWithProviders(<ForgotPasswordForm />);
@@ -72,7 +77,9 @@ describe("recuperação de senha", () => {
     fillEmail("sem-arroba");
     fireEvent.click(screen.getByRole("button", { name: /enviar link/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/e-mail válido/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /e-mail válido/i,
+    );
     expect(calls).not.toHaveBeenCalled();
   });
 
@@ -80,7 +87,13 @@ describe("recuperação de senha", () => {
     server.use(
       http.post(`${API_BASE}/auth/forgot-password`, () =>
         HttpResponse.json(
-          { error: { code: "SMTP_DOWN", message: "relay 10.0.0.4 refused", details: {} } },
+          {
+            error: {
+              code: "SMTP_DOWN",
+              message: "relay 10.0.0.4 refused",
+              details: {},
+            },
+          },
           { status: 500 },
         ),
       ),
@@ -113,14 +126,18 @@ describe("recuperação de senha", () => {
     );
 
     renderWithProviders(<ResetPasswordForm />);
-    fireEvent.change(screen.getByLabelText(/^nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/^nova senha/i), {
+      target: { value: "senha-nova-123" },
+    });
     fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
       target: { value: "senha-nova-123" },
     });
     fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
 
     expect(await screen.findByText(/senha alterada/i)).toBeInTheDocument();
-    expect(bodies).toEqual([{ token: "tok-valido", password: "senha-nova-123" }]);
+    expect(bodies).toEqual([
+      { token: "tok-valido", password: "senha-nova-123" },
+    ]);
   });
 
   it("não envia nada quando a confirmação não confere", async () => {
@@ -135,80 +152,122 @@ describe("recuperação de senha", () => {
     );
 
     renderWithProviders(<ResetPasswordForm />);
-    fireEvent.change(screen.getByLabelText(/^nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/^nova senha/i), {
+      target: { value: "senha-nova-123" },
+    });
     fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
       target: { value: "outra-senha-123" },
     });
     fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
 
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/não conferem/i));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/não conferem/i),
+    );
     expect(calls).not.toHaveBeenCalled();
   });
 
   it.each([
     ["RESET_TOKEN_EXPIRED", /expirou/i],
     ["INVALID_RESET_TOKEN", /não vale mais/i],
-  ])("explica o token recusado com código %s e oferece pedir outro", async (code, expected) => {
-    searchParams = new URLSearchParams("token=tok-ruim");
-    server.use(
-      http.post(`${API_BASE}/auth/reset-password`, () =>
-        HttpResponse.json({ error: { code, message: "server detail", details: {} } }, { status: 400 }),
-      ),
-    );
+  ])(
+    "explica o token recusado com código %s e oferece pedir outro",
+    async (code, expected) => {
+      searchParams = new URLSearchParams("token=tok-ruim");
+      server.use(
+        http.post(`${API_BASE}/auth/reset-password`, () =>
+          HttpResponse.json(
+            { error: { code, message: "server detail", details: {} } },
+            { status: 400 },
+          ),
+        ),
+      );
 
-    renderWithProviders(<ResetPasswordForm />);
-    fireEvent.change(screen.getByLabelText(/^nova senha/i), { target: { value: "senha-nova-123" } });
-    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
-      target: { value: "senha-nova-123" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
+      renderWithProviders(<ResetPasswordForm />);
+      fireEvent.change(screen.getByLabelText(/^nova senha/i), {
+        target: { value: "senha-nova-123" },
+      });
+      fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
+        target: { value: "senha-nova-123" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: /salvar nova senha/i }),
+      );
 
-    expect(await screen.findByText(expected)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /pedir um novo link/i })).toHaveAttribute(
-      "href",
-      "/forgot-password",
-    );
-    expect(screen.queryByText(/server detail/)).not.toBeInTheDocument();
-  });
+      expect(await screen.findByText(expected)).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /pedir um novo link/i }),
+      ).toHaveAttribute("href", "/forgot-password");
+      expect(screen.queryByText(/server detail/)).not.toBeInTheDocument();
+    },
+  );
 
   it.each([
-    ["an unknown API code", () => HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 })],
+    [
+      "an unknown API code",
+      () =>
+        HttpResponse.json(
+          { error: { code: "BOOM", message: "boom", details: {} } },
+          { status: 500 },
+        ),
+    ],
     ["a network failure", () => HttpResponse.error()],
   ])("shows the generic retry message on %s", async (_label, respond) => {
     searchParams = new URLSearchParams("token=tok-valido");
     server.use(http.post(`${API_BASE}/auth/reset-password`, respond));
 
     renderWithProviders(<ResetPasswordForm />);
-    fireEvent.change(screen.getByLabelText(/^nova senha/i), { target: { value: "senha-nova-123" } });
-    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/^nova senha/i), {
+      target: { value: "senha-nova-123" },
+    });
+    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
+      target: { value: "senha-nova-123" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
 
-    expect(await screen.findByText("Não foi possível redefinir agora. Tente de novo em instantes.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Não foi possível redefinir agora. Tente de novo em instantes.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("flags a short password, toggles visibility and goes to sign-in after success", async () => {
     searchParams = new URLSearchParams("token=tok-valido");
-    server.use(http.post(`${API_BASE}/auth/reset-password`, () => new HttpResponse(null, { status: 204 })));
+    server.use(
+      http.post(
+        `${API_BASE}/auth/reset-password`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
 
     renderWithProviders(<ResetPasswordForm />);
     const password = screen.getByLabelText(/^nova senha/i);
     fireEvent.change(password, { target: { value: "curta" } });
     fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
 
-    await waitFor(() => expect(password).toHaveAttribute("aria-invalid", "true"));
+    await waitFor(() =>
+      expect(password).toHaveAttribute("aria-invalid", "true"),
+    );
     expect(password).toHaveAttribute("aria-describedby", "password-error");
 
     fireEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
     expect(password).toHaveAttribute("type", "text");
-    expect(screen.getByLabelText(/repetir a nova senha/i)).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText(/repetir a nova senha/i)).toHaveAttribute(
+      "type",
+      "text",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Ocultar senha" }));
     expect(password).toHaveAttribute("type", "password");
 
     fireEvent.change(password, { target: { value: "senha-nova-123" } });
-    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), { target: { value: "senha-nova-123" } });
+    fireEvent.change(screen.getByLabelText(/repetir a nova senha/i), {
+      target: { value: "senha-nova-123" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /salvar nova senha/i }));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Ir para o login" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ir para o login" }),
+    );
     expect(push).toHaveBeenCalledWith("/signin");
   });
 });

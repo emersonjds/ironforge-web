@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { PERFORMER_LABEL, PERFORMER_LETTER } from "@/entities/video";
 import { PerformerChip } from "@/features/videos/ui/performer-chip";
 import { PerformerField } from "@/features/videos/ui/performer-field";
 
 describe("performer labels", () => {
   it("names each performer option explicitly", () => {
-    expect(PERFORMER_LABEL).toEqual({ male: "Masculino", female: "Feminino", all: "Ambos" });
+    expect(PERFORMER_LABEL).toEqual({
+      male: "Masculino",
+      female: "Feminino",
+      all: "Ambos",
+    });
     expect(PERFORMER_LETTER).toEqual({ male: "M", female: "F", all: "M+F" });
   });
 

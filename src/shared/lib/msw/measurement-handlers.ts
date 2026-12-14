@@ -1,12 +1,12 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import {
   CreateMeasurementInputSchema,
-  UpdateMeasurementInputSchema,
   CreatePhotoUploadInputSchema,
   type Measurement,
   type ProgressPhoto,
+  UpdateMeasurementInputSchema,
 } from "@/entities/measurement";
+import { API_BASE } from "@/shared/lib/api/client";
 
 const COACH_ID = "coach-1";
 const ATHLETE_WITH_HISTORY = "ath_1";
@@ -107,7 +107,10 @@ export function clearMeasurements(): void {
   photos = [];
 }
 
-const notFound = () => HttpResponse.json(errorBody("ATHLETE_NOT_FOUND", "Athlete not found."), { status: 404 });
+const notFound = () =>
+  HttpResponse.json(errorBody("ATHLETE_NOT_FOUND", "Athlete not found."), {
+    status: 404,
+  });
 
 export const measurementHandlers = [
   http.get(`${API_BASE}/athletes/:id/measurements`, ({ params }) => {
@@ -116,49 +119,69 @@ export const measurementHandlers = [
     return HttpResponse.json(measurements);
   }),
 
-  http.post(`${API_BASE}/athletes/:id/measurements`, async ({ params, request }) => {
-    if (params.id === ATHLETE_OUT_OF_REACH) return notFound();
+  http.post(
+    `${API_BASE}/athletes/:id/measurements`,
+    async ({ params, request }) => {
+      if (params.id === ATHLETE_OUT_OF_REACH) return notFound();
 
-    const parsed = CreateMeasurementInputSchema.safeParse(await request.json());
+      const parsed = CreateMeasurementInputSchema.safeParse(
+        await request.json(),
+      );
 
-    if (!parsed.success) {
-      return HttpResponse.json(errorBody("VALIDATION_ERROR", "Request payload is invalid."), {
-        status: 422,
+      if (!parsed.success) {
+        return HttpResponse.json(
+          errorBody("VALIDATION_ERROR", "Request payload is invalid."),
+          {
+            status: 422,
+          },
+        );
+      }
+
+      const now = new Date().toISOString();
+      const created = emptyMeasurement({
+        ...parsed.data,
+        id: `m${nextId++}`,
+        athleteId: String(params.id),
+        createdAt: now,
+        updatedAt: now,
       });
-    }
+      measurements = [created, ...measurements];
 
-    const now = new Date().toISOString();
-    const created = emptyMeasurement({
-      ...parsed.data,
-      id: `m${nextId++}`,
-      athleteId: String(params.id),
-      createdAt: now,
-      updatedAt: now,
-    });
-    measurements = [created, ...measurements];
-
-    return HttpResponse.json(created, { status: 201 });
-  }),
+      return HttpResponse.json(created, { status: 201 });
+    },
+  ),
 
   http.patch(`${API_BASE}/measurements/:id`, async ({ params, request }) => {
     const index = measurements.findIndex((item) => item.id === params.id);
 
     if (index === -1) {
-      return HttpResponse.json(errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."), {
-        status: 404,
-      });
+      return HttpResponse.json(
+        errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."),
+        {
+          status: 404,
+        },
+      );
     }
 
     const parsed = UpdateMeasurementInputSchema.safeParse(await request.json());
 
     if (!parsed.success) {
-      return HttpResponse.json(errorBody("VALIDATION_ERROR", "Request payload is invalid."), {
-        status: 422,
-      });
+      return HttpResponse.json(
+        errorBody("VALIDATION_ERROR", "Request payload is invalid."),
+        {
+          status: 422,
+        },
+      );
     }
 
-    const updated = { ...measurements[index]!, ...parsed.data, version: measurements[index]!.version + 1 };
-    measurements = measurements.map((item) => (item.id === params.id ? updated : item));
+    const updated = {
+      ...measurements[index]!,
+      ...parsed.data,
+      version: measurements[index]!.version + 1,
+    };
+    measurements = measurements.map((item) =>
+      item.id === params.id ? updated : item,
+    );
 
     return HttpResponse.json(updated);
   }),
@@ -167,9 +190,12 @@ export const measurementHandlers = [
     const exists = measurements.some((item) => item.id === params.id);
 
     if (!exists) {
-      return HttpResponse.json(errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."), {
-        status: 404,
-      });
+      return HttpResponse.json(
+        errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."),
+        {
+          status: 404,
+        },
+      );
     }
 
     measurements = measurements.filter((item) => item.id !== params.id);
@@ -182,55 +208,74 @@ export const measurementHandlers = [
     const exists = measurements.some((item) => item.id === params.id);
 
     if (!exists) {
-      return HttpResponse.json(errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."), {
-        status: 404,
-      });
+      return HttpResponse.json(
+        errorBody("MEASUREMENT_NOT_FOUND", "Measurement not found."),
+        {
+          status: 404,
+        },
+      );
     }
-
-    return HttpResponse.json(photos.filter((item) => item.measurementId === params.id));
-  }),
-
-  http.post(`${API_BASE}/measurements/:id/photos/uploads`, async ({ params, request }) => {
-    const parsed = CreatePhotoUploadInputSchema.safeParse(await request.json());
-
-    if (!parsed.success) {
-      return HttpResponse.json(errorBody("VALIDATION_ERROR", "Request payload is invalid."), {
-        status: 422,
-      });
-    }
-
-    const photoId = `p${nextId++}`;
-    photos = [
-      ...photos,
-      {
-        id: photoId,
-        athleteId: ATHLETE_WITH_HISTORY,
-        measurementId: String(params.id),
-        angle: parsed.data.angle,
-        status: "pending",
-        takenAt: parsed.data.takenAt,
-        url: null,
-        createdAt: new Date().toISOString(),
-      },
-    ];
 
     return HttpResponse.json(
-      {
-        photoId,
-        uploadUrl: `https://storage.local/upload/${photoId}`,
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-      },
-      { status: 201 },
+      photos.filter((item) => item.measurementId === params.id),
     );
   }),
 
-  http.put("https://storage.local/upload/:id", () => new HttpResponse(null, { status: 200 })),
+  http.post(
+    `${API_BASE}/measurements/:id/photos/uploads`,
+    async ({ params, request }) => {
+      const parsed = CreatePhotoUploadInputSchema.safeParse(
+        await request.json(),
+      );
+
+      if (!parsed.success) {
+        return HttpResponse.json(
+          errorBody("VALIDATION_ERROR", "Request payload is invalid."),
+          {
+            status: 422,
+          },
+        );
+      }
+
+      const photoId = `p${nextId++}`;
+      photos = [
+        ...photos,
+        {
+          id: photoId,
+          athleteId: ATHLETE_WITH_HISTORY,
+          measurementId: String(params.id),
+          angle: parsed.data.angle,
+          status: "pending",
+          takenAt: parsed.data.takenAt,
+          url: null,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+
+      return HttpResponse.json(
+        {
+          photoId,
+          uploadUrl: `https://storage.local/upload/${photoId}`,
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        },
+        { status: 201 },
+      );
+    },
+  ),
+
+  http.put(
+    "https://storage.local/upload/:id",
+    () => new HttpResponse(null, { status: 200 }),
+  ),
 
   http.post(`${API_BASE}/photos/:id/complete`, ({ params }) => {
     const photo = photos.find((item) => item.id === params.id);
 
     if (!photo) {
-      return HttpResponse.json(errorBody("PHOTO_NOT_FOUND", "Photo not found."), { status: 404 });
+      return HttpResponse.json(
+        errorBody("PHOTO_NOT_FOUND", "Photo not found."),
+        { status: 404 },
+      );
     }
 
     const ready: ProgressPhoto = {

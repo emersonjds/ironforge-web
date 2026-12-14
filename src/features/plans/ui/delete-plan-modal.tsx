@@ -1,7 +1,7 @@
 "use client";
 
-import { useId } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { deletePlanTemplate } from "@/shared/lib/api/plans";
@@ -25,7 +25,8 @@ export function DeletePlanModal({ template, onClose }: DeletePlanModalProps) {
 
   const mutation = useMutation({
     mutationFn: deletePlanTemplate,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] }),
   });
 
   function handleClose() {
@@ -51,16 +52,25 @@ export function DeletePlanModal({ template, onClose }: DeletePlanModalProps) {
       className="max-w-md mx-4"
     >
       <div className="p-6 sm:p-8">
-        <h2 id={headingId} className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+        <h2
+          id={headingId}
+          className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+        >
           Excluir ficha
         </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Tem certeza que quer excluir{" "}
-          <span className="font-semibold text-gray-800 dark:text-white/90">{template?.name}</span>? Essa
-          ação não pode ser desfeita.
+          <span className="font-semibold text-gray-800 dark:text-white/90">
+            {template?.name}
+          </span>
+          ? Essa ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível excluir a ficha. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>
+            Não foi possível excluir a ficha. Tente novamente.
+          </InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

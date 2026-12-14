@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { GoalSchema, AthleteStatusSchema } from "../schema";
+import type { AthleteStatusSchema, GoalSchema } from "../schema";
 
 type Goal = z.infer<typeof GoalSchema>;
 type AthleteStatus = z.infer<typeof AthleteStatusSchema>;

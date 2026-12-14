@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { SPECIALTY_LABELS } from "@/entities/coach-profile";
 import { Card } from "@/shared/ui/card";
 import { Logo } from "@/shared/ui/logo";
-import { SPECIALTY_LABELS } from "@/entities/coach-profile";
 import { usePublicCoach } from "../api/use-public-coach";
 
 interface Props {
@@ -121,7 +121,9 @@ export function PublicCoachScreen({ slug }: Props) {
               )}
 
               {data.cref && (
-                <p className="mt-1 text-theme-xs text-gray-400">CREF {data.cref}</p>
+                <p className="mt-1 text-theme-xs text-gray-400">
+                  CREF {data.cref}
+                </p>
               )}
             </div>
           </div>

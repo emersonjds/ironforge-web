@@ -1,5 +1,5 @@
-import { test, expect } from "@playwright/test";
 import path from "node:path";
+import { expect, test } from "@playwright/test";
 
 /**
  * Tarefa: public-coach-page (spec: docs/specs/public-coach-page.md)
@@ -16,10 +16,14 @@ const FASE = process.env.FASE ?? "depois";
 const SLUG = "joao-personal";
 
 async function esperarVitrineCarregada(page: import("@playwright/test").Page) {
-  await expect(page.getByRole("heading", { name: "João Personal" })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: "João Personal" }),
+  ).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByRole("link", { name: /treinar com joão/i })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /treinar com joão/i }),
+  ).toBeVisible();
 }
 
 test.describe("Vitrine pública /p/[slug]", () => {
@@ -50,7 +54,9 @@ test.describe("Vitrine pública /p/[slug]", () => {
     });
   });
 
-  test("slug inexistente → not-found branded (não o 404 genérico)", async ({ page }) => {
+  test("slug inexistente → not-found branded (não o 404 genérico)", async ({
+    page,
+  }) => {
     await page.addInitScript(() => localStorage.setItem("theme", "dark"));
     await page.goto("/p/nao-existe-xyz");
 

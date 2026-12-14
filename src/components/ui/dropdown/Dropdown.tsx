@@ -52,7 +52,6 @@ export const Dropdown: React.FC<DropdownProps> = ({
     };
   }, [isOpen, onClose]);
 
-
   if (!isOpen) return null;
 
   return (

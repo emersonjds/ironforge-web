@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { Modal } from "@/components/ui/modal";
 import Backdrop from "@/layout/Backdrop";
 import { SidebarProvider, useSidebar } from "./SidebarContext";

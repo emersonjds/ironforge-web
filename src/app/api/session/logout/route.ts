@@ -1,6 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { logout } from "@/entities/session";
-import { REFRESH_COOKIE, clearRefreshCookie, clientIp, forbidden, isSameOrigin, unauthorized } from "../session-cookie";
+import {
+  clearRefreshCookie,
+  clientIp,
+  forbidden,
+  isSameOrigin,
+  REFRESH_COOKIE,
+  unauthorized,
+} from "../session-cookie";
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbidden();

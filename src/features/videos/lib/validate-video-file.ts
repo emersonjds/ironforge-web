@@ -1,6 +1,9 @@
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/quicktime"];
-export const ACCEPTED_VIDEO_EXTENSIONS = { "video/mp4": [".mp4"], "video/quicktime": [".mov"] };
+export const ACCEPTED_VIDEO_EXTENSIONS = {
+  "video/mp4": [".mp4"],
+  "video/quicktime": [".mov"],
+};
 
 export type VideoFileValidation = { ok: true } | { ok: false; message: string };
 

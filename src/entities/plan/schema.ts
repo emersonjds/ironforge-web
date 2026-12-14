@@ -3,7 +3,12 @@ import { z } from "zod";
 // Contrato real (ironforge-api/docs/openapi.json) — plan-templates + assignment.
 // Zod é a fonte; tipos via z.infer<>.
 
-export const PlanGoalSchema = z.enum(["hypertrophy", "strength", "cutting", "recomp"]);
+export const PlanGoalSchema = z.enum([
+  "hypertrophy",
+  "strength",
+  "cutting",
+  "recomp",
+]);
 export const PlanLevelSchema = z.enum(["beginner", "intermediate", "advanced"]);
 
 export const TemplateExerciseSchema = z.object({
@@ -103,8 +108,17 @@ export type PlanTemplatePatchInput = z.infer<typeof PlanTemplatePatchSchema>;
 
 // ─── Assignment (POST .../assign e .../bulk-assign) ────────────────────────
 
-export const AssignmentStatusSchema = z.enum(["active", "paused", "completed", "archived"]);
-export const WeekVisibilitySchema = z.enum(["current_only", "current_and_next", "all"]);
+export const AssignmentStatusSchema = z.enum([
+  "active",
+  "paused",
+  "completed",
+  "archived",
+]);
+export const WeekVisibilitySchema = z.enum([
+  "current_only",
+  "current_and_next",
+  "all",
+]);
 
 export const WeekConfigSchema = z.object({
   weekNumber: z.number().int(),

@@ -1,16 +1,25 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import type { Athlete } from "@/entities/athlete";
+import { PlanBuilder, PlansScreen } from "@/features/plans";
+import { API_BASE } from "@/shared/lib/api/client";
+import { createPlanTemplate } from "@/shared/lib/api/plans";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
+import {
+  resetAssignments,
+  resetPlanTemplates,
+} from "@/shared/lib/msw/plan-handlers";
+import { ToastViewport } from "@/shared/ui/toast";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
-import { PlanBuilder, PlansScreen } from "@/features/plans";
-import { ToastViewport } from "@/shared/ui/toast";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
-import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
-import { createPlanTemplate } from "@/shared/lib/api/plans";
-import type { Athlete } from "@/entities/athlete";
 
 function athleteFixture(over: Partial<Athlete> = {}): Athlete {
   return {
@@ -39,7 +48,9 @@ const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
-  useSearchParams: () => ({ get: (key: string) => (key === "id" ? mockSearchParamsId : null) }),
+  useSearchParams: () => ({
+    get: (key: string) => (key === "id" ? mockSearchParamsId : null),
+  }),
 }));
 
 afterEach(() => {
@@ -52,34 +63,49 @@ afterEach(() => {
 
 describe("PlanBuilder (integração MSW)", () => {
   it("pagina as fichas de 50 em 50 com 'Carregar mais'", async () => {
-    for (let index = 1; index <= 55; index++) await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
+    for (let index = 1; index <= 55; index++)
+      await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
     const pages: (string | null)[][] = [];
     server.events.on("request:start", ({ request }) => {
       const params = new URL(request.url).searchParams;
-      if (request.method === "GET" && new URL(request.url).pathname.endsWith("/plan-templates")) {
+      if (
+        request.method === "GET" &&
+        new URL(request.url).pathname.endsWith("/plan-templates")
+      ) {
         pages.push([params.get("limit"), params.get("offset")]);
       }
     });
     renderWithProviders(<PlansScreen />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Carregar mais" }),
+    );
 
     expect(await screen.findByText("Ficha 55")).toBeInTheDocument();
     expect(screen.getByText("Ficha 1")).toBeInTheDocument();
     expect(screen.getAllByText(/^Ficha \d+$/)).toHaveLength(55);
-    expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
-    expect(pages).toEqual([["50", "0"], ["50", "50"]]);
+    expect(
+      screen.queryByRole("button", { name: "Carregar mais" }),
+    ).not.toBeInTheDocument();
+    expect(pages).toEqual([
+      ["50", "0"],
+      ["50", "50"],
+    ]);
     server.events.removeAllListeners();
   });
 
   it("cria uma ficha nova (POST /plan-templates), mostra um toast e volta para a listagem", async () => {
     renderWithToasts(<PlanBuilder />);
 
-    const addExerciseBtn = await screen.findByRole("button", { name: /adicionar exercício/i });
+    const addExerciseBtn = await screen.findByRole("button", {
+      name: /adicionar exercício/i,
+    });
     fireEvent.click(addExerciseBtn);
 
     fireEvent.click(screen.getByRole("button", { name: "Exercício" }));
-    const option = await screen.findByRole("option", { name: /agachamento livre/i });
+    const option = await screen.findByRole("option", {
+      name: /agachamento livre/i,
+    });
     fireEvent.click(option);
 
     fireEvent.click(screen.getByRole("button", { name: /salvar ficha/i }));
@@ -102,52 +128,84 @@ describe("PlanBuilder (integração MSW)", () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/plans"));
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText("Ficha atualizada.")).toBeInTheDocument();
+    expect(
+      within(toastRegion).getByText("Ficha atualizada."),
+    ).toBeInTheDocument();
   });
 
   it("mostra erro inline e não navega quando o POST /plan-templates falha", async () => {
-    server.use(http.post(`${API_BASE}/plan-templates`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.post(
+        `${API_BASE}/plan-templates`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
     renderWithProviders(<PlanBuilder />);
 
-    const addExerciseBtn = await screen.findByRole("button", { name: /adicionar exercício/i });
+    const addExerciseBtn = await screen.findByRole("button", {
+      name: /adicionar exercício/i,
+    });
     fireEvent.click(addExerciseBtn);
     fireEvent.click(screen.getByRole("button", { name: "Exercício" }));
-    const option = await screen.findByRole("option", { name: /agachamento livre/i });
+    const option = await screen.findByRole("option", {
+      name: /agachamento livre/i,
+    });
     fireEvent.click(option);
 
     fireEvent.click(screen.getByRole("button", { name: /salvar ficha/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível salvar\. tente novamente\./i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /não foi possível salvar\. tente novamente\./i,
+    );
     expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("mostra carregamento e depois erro quando a ficha em edição não carrega", async () => {
     mockSearchParamsId = "t1";
-    server.use(http.get(`${API_BASE}/plan-templates/:id`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.get(
+        `${API_BASE}/plan-templates/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
     renderWithProviders(<PlanBuilder />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Carregando ficha…");
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar esta ficha.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar esta ficha.",
+    );
   });
 
   it("duplica e remove dias pelo menu de ações, com teclado e mouse", async () => {
     renderWithProviders(<PlanBuilder />);
-    const daysBefore = (await screen.findAllByRole("region", { name: /dia de treino/i })).length;
+    const daysBefore = (
+      await screen.findAllByRole("region", { name: /dia de treino/i })
+    ).length;
 
-    fireEvent.click(screen.getAllByRole("button", { name: /adicionar dia de treino/i })[0]);
-    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 1);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /adicionar dia de treino/i })[0],
+    );
+    expect(
+      screen.getAllByRole("region", { name: /dia de treino/i }),
+    ).toHaveLength(daysBefore + 1);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Ações do dia" })[0]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Duplicar dia" }));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 2);
-    expect(screen.getAllByPlaceholderText("Ex.: Peito e tríceps")[1]).toHaveValue(
+    expect(
+      screen.getAllByRole("region", { name: /dia de treino/i }),
+    ).toHaveLength(daysBefore + 2);
+    expect(
+      screen.getAllByPlaceholderText("Ex.: Peito e tríceps")[1],
+    ).toHaveValue(
       `${(screen.getAllByPlaceholderText("Ex.: Peito e tríceps")[0] as HTMLInputElement).value} (cópia)`,
     );
 
     const trigger = screen.getAllByRole("button", { name: "Ações do dia" })[0];
     fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), {
+      key: "Escape",
+    });
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
 
@@ -156,36 +214,56 @@ describe("PlanBuilder (integração MSW)", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Duplicar dia" }), { key: "Enter" });
-    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 3);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Duplicar dia" }), {
+      key: "Enter",
+    });
+    expect(
+      screen.getAllByRole("region", { name: /dia de treino/i }),
+    ).toHaveLength(daysBefore + 3);
 
     fireEvent.click(trigger);
-    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), { key: " " });
-    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 2);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Remover dia" }), {
+      key: " ",
+    });
+    expect(
+      screen.getAllByRole("region", { name: /dia de treino/i }),
+    ).toHaveLength(daysBefore + 2);
 
     fireEvent.click(screen.getAllByRole("button", { name: "Ações do dia" })[0]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remover dia" }));
-    expect(screen.getAllByRole("region", { name: /dia de treino/i })).toHaveLength(daysBefore + 1);
+    expect(
+      screen.getAllByRole("region", { name: /dia de treino/i }),
+    ).toHaveLength(daysBefore + 1);
   });
 
   it("o seletor de exercício fecha com Escape e com clique fora", async () => {
     renderWithProviders(<PlanBuilder />);
-    fireEvent.click(await screen.findByRole("button", { name: /adicionar exercício/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /adicionar exercício/i }),
+    );
     const trigger = screen.getByRole("button", { name: "Exercício" });
 
     fireEvent.click(trigger);
-    fireEvent.keyDown(await screen.findByPlaceholderText("Buscar exercício…"), { key: "Escape" });
-    expect(screen.queryByPlaceholderText("Buscar exercício…")).not.toBeInTheDocument();
+    fireEvent.keyDown(await screen.findByPlaceholderText("Buscar exercício…"), {
+      key: "Escape",
+    });
+    expect(
+      screen.queryByPlaceholderText("Buscar exercício…"),
+    ).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByPlaceholderText("Buscar exercício…")).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Buscar exercício…"),
+    ).not.toBeInTheDocument();
   });
 
   it("alterna os dias da semana recorrentes de um dia de treino", async () => {
     renderWithProviders(<PlanBuilder />);
-    const weekdays = await screen.findAllByRole("group", { name: "Dias da semana recorrentes" });
+    const weekdays = await screen.findAllByRole("group", {
+      name: "Dias da semana recorrentes",
+    });
     const friday = within(weekdays[0]).getByRole("button", { name: "Sex" });
     const monday = within(weekdays[0]).getByRole("button", { name: "Seg" });
     const fridayBefore = friday.getAttribute("aria-pressed") === "true";
@@ -200,7 +278,10 @@ describe("PlanBuilder (integração MSW)", () => {
 
   it("o toast de sucesso sobrevive à navegação — o viewport é do layout, não da página", async () => {
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     });
     const { rerender } = render(
       <QueryClientProvider client={client}>
@@ -209,10 +290,14 @@ describe("PlanBuilder (integração MSW)", () => {
       </QueryClientProvider>,
     );
 
-    const addExerciseBtn = await screen.findByRole("button", { name: /adicionar exercício/i });
+    const addExerciseBtn = await screen.findByRole("button", {
+      name: /adicionar exercício/i,
+    });
     fireEvent.click(addExerciseBtn);
     fireEvent.click(screen.getByRole("button", { name: "Exercício" }));
-    const option = await screen.findByRole("option", { name: /agachamento livre/i });
+    const option = await screen.findByRole("option", {
+      name: /agachamento livre/i,
+    });
     fireEvent.click(option);
     fireEvent.click(screen.getByRole("button", { name: /salvar ficha/i }));
 
@@ -233,7 +318,9 @@ describe("PlansScreen — grade", () => {
   it("fills the row with as many plan cards as fit the screen", async () => {
     renderWithProviders(<PlansScreen />);
     const firstCard = (await screen.findAllByRole("article"))[0];
-    expect(firstCard.parentElement).toHaveClass("grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]");
+    expect(firstCard.parentElement).toHaveClass(
+      "grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]",
+    );
   });
 });
 
@@ -243,17 +330,25 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
-    fireEvent.click(within(article).getByRole("button", { name: /mais ações para/i }));
-    fireEvent.click(within(article).getByRole("menuitem", { name: /excluir/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /mais ações para/i }),
+    );
+    fireEvent.click(
+      within(article).getByRole("menuitem", { name: /excluir/i }),
+    );
 
     return screen.getByRole("dialog", { name: /excluir ficha/i });
   }
 
   it("o menu da ficha fecha com Escape (devolvendo o foco) e com clique fora", async () => {
     renderWithProviders(<PlansScreen />);
-    const article = (await screen.findByText(/hipertrofia abcd/i)).closest("article");
+    const article = (await screen.findByText(/hipertrofia abcd/i)).closest(
+      "article",
+    );
     if (!article) throw new Error("card do template não encontrado");
-    const trigger = within(article).getByRole("button", { name: /mais ações para/i });
+    const trigger = within(article).getByRole("button", {
+      name: /mais ações para/i,
+    });
 
     fireEvent.click(trigger);
     fireEvent.mouseDown(within(article).getByRole("menu"));
@@ -283,7 +378,9 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const dialog = await openDeleteDialog(/hipertrofia abcd/i);
     fireEvent.click(within(dialog).getByRole("button", { name: /cancelar/i }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
     expect(screen.getByText(/hipertrofia abcd/i)).toBeInTheDocument();
   });
 
@@ -298,13 +395,18 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     });
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText("Ficha excluída.")).toBeInTheDocument();
+    expect(
+      within(toastRegion).getByText("Ficha excluída."),
+    ).toBeInTheDocument();
   });
 
   it("mostra erro e mantém a ficha quando o DELETE falha", async () => {
     server.use(
       http.delete(`${API_BASE}/plan-templates/:id`, () =>
-        HttpResponse.json({ message: "Ficha em uso por um aluno" }, { status: 409 }),
+        HttpResponse.json(
+          { message: "Ficha em uso por um aluno" },
+          { status: 409 },
+        ),
       ),
     );
     renderWithProviders(<PlansScreen />);
@@ -323,44 +425,78 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
-    const athleteSelect = within(dialog).getByLabelText(/^aluno$/i) as HTMLSelectElement;
+    const athleteSelect = within(dialog).getByLabelText(
+      /^aluno$/i,
+    ) as HTMLSelectElement;
     await waitFor(() => expect(athleteSelect).not.toBeDisabled());
 
     fireEvent.change(athleteSelect, { target: { value: "ath_1" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: /^atribuir$/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^atribuir$/i }),
+    );
 
-    expect(await within(dialog).findByText(/treino atribuído a ana personal/i)).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/treino atribuído a ana personal/i),
+    ).toBeInTheDocument();
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText(/treino atribuído a ana personal/i)).toBeInTheDocument();
+    expect(
+      within(toastRegion).getByText(/treino atribuído a ana personal/i),
+    ).toBeInTheDocument();
   });
 
   it("o seletor de aluno carrega mais páginas e avisa quando a busca não acha ninguém", async () => {
-    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
-      const number = String(index + 1).padStart(2, "0");
-      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
-    })));
+    server.use(
+      serveAthletes(
+        Array.from({ length: 60 }, (_, index) => {
+          const number = String(index + 1).padStart(2, "0");
+          return athleteFixture({
+            id: `ath_${number}`,
+            email: `aluno${number}@ironforge.test`,
+            displayName: `Aluno ${number}`,
+          });
+        }),
+      ),
+    );
     renderWithToasts(<PlansScreen />);
     const heading = await screen.findByText(/full body 3x/i);
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
-    expect(await within(dialog).findByRole("option", { name: "Aluno 50" })).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Carregar mais" }));
-    expect(await within(dialog).findByRole("option", { name: "Aluno 60" })).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole("option", { name: "Aluno 50" }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Carregar mais" }),
+    );
+    expect(
+      await within(dialog).findByRole("option", { name: "Aluno 60" }),
+    ).toBeInTheDocument();
 
-    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "zzz" } });
-    expect(await within(dialog).findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), {
+      target: { value: "zzz" },
+    });
+    expect(
+      await within(dialog).findByText("Nenhum aluno encontrado."),
+    ).toBeInTheDocument();
   });
 
   it("Enter na busca não envia e o aluno escolhido sai quando some das opções", async () => {
     mockActiveAthletes([
       athleteFixture(),
-      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio" }),
+      athleteFixture({
+        id: "ath_3",
+        email: "carla@ironforge.test",
+        displayName: "Carla Inácio",
+      }),
     ]);
     const posts: string[] = [];
     server.events.on("request:start", ({ request }) => {
@@ -370,37 +506,58 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const heading = await screen.findByText(/full body 3x/i);
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
     await within(dialog).findByRole("option", { name: "Ana Personal" });
-    fireEvent.change(within(dialog).getByLabelText(/^aluno$/i), { target: { value: "ath_1" } });
+    fireEvent.change(within(dialog).getByLabelText(/^aluno$/i), {
+      target: { value: "ath_1" },
+    });
 
     const search = within(dialog).getByLabelText("Buscar aluno");
     expect(search).toHaveAttribute("maxlength", "100");
     fireEvent.change(search, { target: { value: "carla" } });
     expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
-    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByRole("option", { name: "Ana Personal" }),
+      ).not.toBeInTheDocument(),
+    );
 
-    fireEvent.click(within(dialog).getByRole("button", { name: /^atribuir$/i }));
-    expect(await within(dialog).findByText("Selecione um aluno")).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^atribuir$/i }),
+    );
+    expect(
+      await within(dialog).findByText("Selecione um aluno"),
+    ).toBeInTheDocument();
     expect(posts).toEqual([]);
     server.events.removeAllListeners();
   });
 
   it("falha no 'Carregar mais' das fichas mantém as fichas carregadas", async () => {
-    for (let index = 1; index <= 55; index++) await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
+    for (let index = 1; index <= 55; index++)
+      await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
     let failNext = true;
     server.use(
       http.get(`${API_BASE}/plan-templates`, ({ request }) => {
-        if (new URL(request.url).searchParams.get("offset") !== "50" || !failNext) return;
+        if (
+          new URL(request.url).searchParams.get("offset") !== "50" ||
+          !failNext
+        )
+          return;
         failNext = false;
         return new HttpResponse(null, { status: 500 });
       }),
     );
     renderWithProviders(<PlansScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Carregar mais" }),
+    );
 
-    expect(await screen.findByText("Não foi possível carregar mais.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível carregar mais."),
+    ).toBeInTheDocument();
     expect(screen.getAllByText(/^Ficha \d+$/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Ficha 55")).toBeInTheDocument();
@@ -409,24 +566,41 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
   it("o seletor de aluno da atribuição busca no servidor", async () => {
     mockActiveAthletes([
       athleteFixture(),
-      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio" }),
+      athleteFixture({
+        id: "ath_3",
+        email: "carla@ironforge.test",
+        displayName: "Carla Inácio",
+      }),
     ]);
     const queries: (string | null)[] = [];
     server.events.on("request:start", ({ request }) => {
-      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+      if (request.url.includes("/athletes"))
+        queries.push(new URL(request.url).searchParams.get("q"));
     });
     renderWithToasts(<PlansScreen />);
     const heading = await screen.findByText(/full body 3x/i);
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
-    expect(await within(dialog).findByRole("option", { name: "Ana Personal" })).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "carla" } });
+    expect(
+      await within(dialog).findByRole("option", { name: "Ana Personal" }),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), {
+      target: { value: "carla" },
+    });
 
-    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
-    expect(await within(dialog).findByRole("option", { name: "Carla Inácio" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByRole("option", { name: "Ana Personal" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      await within(dialog).findByRole("option", { name: "Carla Inácio" }),
+    ).toBeInTheDocument();
     expect(queries).toContain("carla");
     server.events.removeAllListeners();
   });
@@ -434,7 +608,12 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
   it("mostra erro inline (sem interpolar a resposta da API) quando o aluno já possui plano ativo (422 em /assign)", async () => {
     mockActiveAthletes([
       athleteFixture(),
-      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio", goal: "cutting" }),
+      athleteFixture({
+        id: "ath_3",
+        email: "carla@ironforge.test",
+        displayName: "Carla Inácio",
+        goal: "cutting",
+      }),
     ]);
     renderWithProviders(<PlansScreen />);
 
@@ -442,14 +621,20 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
-    const athleteSelect = within(dialog).getByLabelText(/^aluno$/i) as HTMLSelectElement;
+    const athleteSelect = within(dialog).getByLabelText(
+      /^aluno$/i,
+    ) as HTMLSelectElement;
     await waitFor(() => expect(athleteSelect).not.toBeDisabled());
 
     fireEvent.change(athleteSelect, { target: { value: "ath_3" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: /^atribuir$/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^atribuir$/i }),
+    );
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       /este aluno já possui um plano ativo\./i,
@@ -457,21 +642,32 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
   });
 
   it("mostra erro genérico inline quando /assign falha por outro motivo (500)", async () => {
-    server.use(http.post(`${API_BASE}/plan-templates/:id/assign`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.post(
+        `${API_BASE}/plan-templates/:id/assign`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
     renderWithProviders(<PlansScreen />);
 
     const heading = await screen.findByText(/full body 3x/i);
     const article = heading.closest("article");
     if (!article) throw new Error("card do template não encontrado");
 
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
 
     const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
-    const athleteSelect = within(dialog).getByLabelText(/^aluno$/i) as HTMLSelectElement;
+    const athleteSelect = within(dialog).getByLabelText(
+      /^aluno$/i,
+    ) as HTMLSelectElement;
     await waitFor(() => expect(athleteSelect).not.toBeDisabled());
 
     fireEvent.change(athleteSelect, { target: { value: "ath_1" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: /^atribuir$/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^atribuir$/i }),
+    );
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       /não foi possível atribuir\. tente novamente\./i,

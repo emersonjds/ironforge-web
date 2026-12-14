@@ -12,7 +12,10 @@ interface CancelAssignmentModalProps {
   onClose: () => void;
 }
 
-export function CancelAssignmentModal({ assignment, onClose }: CancelAssignmentModalProps) {
+export function CancelAssignmentModal({
+  assignment,
+  onClose,
+}: CancelAssignmentModalProps) {
   const mutation = useDeleteAssignment();
   const toast = useToast();
 
@@ -29,19 +32,29 @@ export function CancelAssignmentModal({ assignment, onClose }: CancelAssignmentM
   }
 
   return (
-    <Modal isOpen={assignment !== null} onClose={onClose} className="max-w-md mx-4">
+    <Modal
+      isOpen={assignment !== null}
+      onClose={onClose}
+      className="max-w-md mx-4"
+    >
       <div className="p-6 sm:p-8">
-        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Cancelar plano</h2>
+        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          Cancelar plano
+        </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Cancelar{" "}
-          <span className="font-semibold text-gray-800 dark:text-white/90">{assignment?.name}</span>? O aluno deixa
-          de ver este plano como ativo.
+          <span className="font-semibold text-gray-800 dark:text-white/90">
+            {assignment?.name}
+          </span>
+          ? O aluno deixa de ver este plano como ativo.
         </p>
         <p className="mt-2 text-theme-xs text-gray-500 dark:text-gray-400">
           O histórico de treinos já registrados por este aluno não é apagado.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível cancelar. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível cancelar. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

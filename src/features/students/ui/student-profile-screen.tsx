@@ -1,22 +1,29 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAthlete } from "@/entities/athlete";
+import { useState } from "react";
+import UserInfoCard, {
+  type UserInfoField,
+} from "@/components/user-profile/UserInfoCard";
 import type { Athlete } from "@/entities/athlete";
+import { useAthlete } from "@/entities/athlete";
+import { CurrentDietCard } from "@/features/diets";
+import { MeasurementsCard } from "@/features/measurements";
+import { CurrentPlanCard } from "@/features/plans";
+import { WorkoutSessionsCard } from "@/features/workout-sessions";
 import { ApiError } from "@/shared/lib/api/client";
 import { Card } from "@/shared/ui/card";
 import { TabList, TabPanel } from "@/shared/ui/tabs";
-import { CurrentPlanCard } from "@/features/plans";
-import { MeasurementsCard } from "@/features/measurements";
-import { WorkoutSessionsCard } from "@/features/workout-sessions";
-import { CurrentDietCard } from "@/features/diets";
 import { useActiveTab } from "../model/use-active-tab";
-import { StudentProfileHeader } from "./student-profile-header";
-import { StudentProfileForm, useStudentProfileForm, GOAL_LABEL, LEVEL_LABEL } from "./student-profile-form";
-import UserInfoCard, { type UserInfoField } from "@/components/user-profile/UserInfoCard";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
+import {
+  GOAL_LABEL,
+  LEVEL_LABEL,
+  StudentProfileForm,
+  useStudentProfileForm,
+} from "./student-profile-form";
+import { StudentProfileHeader } from "./student-profile-header";
 
 const TAB_IDS = ["treinos", "dieta", "medidas", "perfil"] as const;
 type TabId = (typeof TAB_IDS)[number];
@@ -40,12 +47,17 @@ function isTabId(value: string): value is TabId {
  */
 function contextFields(athlete: Athlete): UserInfoField[] {
   const weight =
-    athlete.bodyweightKg == null ? "—" : `${athlete.bodyweightKg} ${athlete.unitSystem}`;
+    athlete.bodyweightKg == null
+      ? "—"
+      : `${athlete.bodyweightKg} ${athlete.unitSystem}`;
 
   return [
     { label: "Objetivo", value: GOAL_LABEL[athlete.goal] },
     { label: "Nível", value: LEVEL_LABEL[athlete.experienceLevel] },
-    { label: "Peso atual", value: <span className="tabular-nums">{weight}</span> },
+    {
+      label: "Peso atual",
+      value: <span className="tabular-nums">{weight}</span>,
+    },
     { label: "E-mail", value: athlete.email },
     {
       label: "Restrições",
@@ -54,7 +66,9 @@ function contextFields(athlete: Athlete): UserInfoField[] {
         athlete.restrictions.length > 0 ? (
           athlete.restrictions.join(", ")
         ) : (
-          <span className="text-gray-400 dark:text-gray-500">Sem restrições registradas</span>
+          <span className="text-gray-400 dark:text-gray-500">
+            Sem restrições registradas
+          </span>
         ),
     },
   ];
@@ -65,7 +79,13 @@ interface StudentProfileScreenProps {
 }
 
 export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
-  const { data: athlete, isLoading, isError, error, refetch } = useAthlete(athleteId);
+  const {
+    data: athlete,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useAthlete(athleteId);
   const notFound = error instanceof ApiError && error.status === 404;
 
   if (isLoading) {
@@ -89,11 +109,16 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
   if (notFound) {
     return (
       <Card className="mx-auto w-full max-w-[70rem] p-10 text-center">
-        <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Aluno não encontrado</p>
+        <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
+          Aluno não encontrado
+        </p>
         <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
           Esse aluno não existe ou não pertence a você.
         </p>
-        <Link href="/students" className="btn-primary mt-4 inline-flex px-4 py-2.5 text-theme-sm">
+        <Link
+          href="/students"
+          className="btn-primary mt-4 inline-flex px-4 py-2.5 text-theme-sm"
+        >
           Voltar para alunos
         </Link>
       </Card>
@@ -102,11 +127,19 @@ export function StudentProfileScreen({ athleteId }: StudentProfileScreenProps) {
 
   if (isError || !athlete) {
     return (
-      <Card variant="alert" role="alert" className="mx-auto w-full max-w-[70rem] p-6 text-center">
+      <Card
+        variant="alert"
+        role="alert"
+        className="mx-auto w-full max-w-[70rem] p-6 text-center"
+      >
         <p className="text-theme-sm text-error-600 dark:text-error-400">
           Não foi possível carregar este aluno.
         </p>
-        <button type="button" onClick={() => refetch()} className="btn-primary mt-3 px-4 py-2 text-theme-sm">
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="btn-primary mt-3 px-4 py-2 text-theme-sm"
+        >
           Tentar de novo
         </button>
       </Card>
@@ -122,7 +155,11 @@ interface StudentProfileContentProps {
 
 function StudentProfileContent({ athlete }: StudentProfileContentProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useActiveTab(athlete.id, TAB_IDS, "treinos");
+  const [activeTab, setActiveTab] = useActiveTab(
+    athlete.id,
+    TAB_IDS,
+    "treinos",
+  );
   const focusSessionId = useSearchParams().get("session");
   const profileForm = useStudentProfileForm(athlete);
   const [removeTarget, setRemoveTarget] = useState<Athlete | null>(null);
@@ -154,20 +191,32 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
 
           {activeTab === "treinos" && (
             <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
-              <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
-              <WorkoutSessionsCard athleteId={athlete.id} focusSessionId={focusSessionId} />
+              <CurrentPlanCard
+                athleteId={athlete.id}
+                athleteName={athlete.displayName}
+              />
+              <WorkoutSessionsCard
+                athleteId={athlete.id}
+                focusSessionId={focusSessionId}
+              />
             </TabPanel>
           )}
 
           {activeTab === "dieta" && (
             <TabPanel idPrefix={ID_PREFIX} id="dieta">
-              <CurrentDietCard athleteId={athlete.id} athleteName={athlete.displayName} />
+              <CurrentDietCard
+                athleteId={athlete.id}
+                athleteName={athlete.displayName}
+              />
             </TabPanel>
           )}
 
           {activeTab === "medidas" && (
             <TabPanel idPrefix={ID_PREFIX} id="medidas">
-              <MeasurementsCard athleteId={athlete.id} athleteName={athlete.displayName} />
+              <MeasurementsCard
+                athleteId={athlete.id}
+                athleteName={athlete.displayName}
+              />
             </TabPanel>
           )}
 
@@ -176,9 +225,12 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
               <StudentProfileForm form={profileForm} />
 
               <Card className="p-5">
-                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Conta</h2>
+                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+                  Conta
+                </h2>
                 <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-                  Remover o aluno encerra o acompanhamento e o acesso dele ao app. Essa ação não pode ser desfeita.
+                  Remover o aluno encerra o acompanhamento e o acesso dele ao
+                  app. Essa ação não pode ser desfeita.
                 </p>
                 <button
                   type="button"

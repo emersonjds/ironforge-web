@@ -1,19 +1,19 @@
 import {
-  VideoListResponseSchema,
-  VideoWithPlaybackSchema,
-  VideoSchema,
-  VideoUploadTicketSchema,
-  type VideoFilters,
-  type CreateYoutubeVideoInput,
-  type CreateVideoUploadInput,
-  type UpdateVideoInput,
-} from "@/entities/video";
-import {
-  ExerciseDemoSchema,
   ExerciseDemoLinkSchema,
+  ExerciseDemoSchema,
   type LinkExerciseDemoInput,
 } from "@/entities/exercise-demo";
-import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
+import {
+  type CreateVideoUploadInput,
+  type CreateYoutubeVideoInput,
+  type UpdateVideoInput,
+  type VideoFilters,
+  VideoListResponseSchema,
+  VideoSchema,
+  VideoUploadTicketSchema,
+  VideoWithPlaybackSchema,
+} from "@/entities/video";
+import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
 function toQueryString(filters: VideoFilters): string {
   const params = new URLSearchParams();
@@ -69,8 +69,15 @@ export function getExerciseDemos(exerciseId: string) {
 }
 
 /** POST /exercises/{id}/demos — promover a principal rebaixa a anterior (regra do backend). */
-export function linkExerciseDemo(exerciseId: string, input: LinkExerciseDemoInput) {
-  return apiPost(`/exercises/${exerciseId}/demos`, input, ExerciseDemoLinkSchema);
+export function linkExerciseDemo(
+  exerciseId: string,
+  input: LinkExerciseDemoInput,
+) {
+  return apiPost(
+    `/exercises/${exerciseId}/demos`,
+    input,
+    ExerciseDemoLinkSchema,
+  );
 }
 
 /** DELETE /exercises/{id}/demos/{videoId} — desvincula o demo do exercício. */

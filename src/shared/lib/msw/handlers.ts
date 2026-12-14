@@ -1,19 +1,22 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import type { Athlete } from "@/entities/athlete";
 import { AthleteUpdateInputSchema } from "@/entities/athlete";
-import type { Invitation, CreateInvitationResponse } from "@/entities/invitation";
+import type {
+  CreateInvitationResponse,
+  Invitation,
+} from "@/entities/invitation";
 import { CreateInvitationInputSchema } from "@/entities/invitation";
-import { planHandlers } from "./plan-handlers";
-import { videoHandlers } from "./video-handlers";
-import { exerciseHandlers } from "./exercise-handlers";
-import { coachProfileHandlers } from "./coach-profile-handlers";
+import { API_BASE } from "@/shared/lib/api/client";
 import { authHandlers } from "./auth-handlers";
-import { publicCoachHandlers } from "./public-coach-handlers";
-import { measurementHandlers } from "./measurement-handlers";
-import { workoutSessionHandlers } from "./workout-session-handlers";
+import { coachProfileHandlers } from "./coach-profile-handlers";
 import { dietHandlers } from "./diet-handlers";
+import { exerciseHandlers } from "./exercise-handlers";
+import { measurementHandlers } from "./measurement-handlers";
 import { notificationHandlers } from "./notification-handlers";
+import { planHandlers } from "./plan-handlers";
+import { publicCoachHandlers } from "./public-coach-handlers";
+import { videoHandlers } from "./video-handlers";
+import { workoutSessionHandlers } from "./workout-session-handlers";
 
 // Handlers canônicos do contrato real (../ironforge-api/docs/openapi.json) —
 // reusados pelo dev (browser worker) e pelos testes (node server).
@@ -41,12 +44,17 @@ export function pageAthletes(items: Athlete[], url: URL) {
         athlete.displayName.toLowerCase().includes(query) ||
         athlete.email.toLowerCase().includes(query)),
   );
-  return { items: filtered.slice(offset, offset + limit), total: filtered.length };
+  return {
+    items: filtered.slice(offset, offset + limit),
+    total: filtered.length,
+  };
 }
 
 /** Test override: serve a fixed athlete list through the real paging rules. */
 export function serveAthletes(items: Athlete[]) {
-  return http.get(`${API_BASE}/athletes`, ({ request }) => HttpResponse.json(pageAthletes(items, new URL(request.url))));
+  return http.get(`${API_BASE}/athletes`, ({ request }) =>
+    HttpResponse.json(pageAthletes(items, new URL(request.url))),
+  );
 }
 
 export function makeAthlete(over: Partial<Athlete> = {}): Athlete {
@@ -105,7 +113,9 @@ export function resetAthletes(): void {
 export const handlers = [
   http.get(`${API_BASE}/athletes`, ({ request }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     return HttpResponse.json(pageAthletes(athletes, new URL(request.url)));
@@ -115,20 +125,27 @@ export const handlers = [
   // casa path patterns na ordem declarada e "invites" bateria com :id primeiro.
   http.get(`${API_BASE}/athletes/invites`, ({ request }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
     return HttpResponse.json(invites);
   }),
 
   http.post(`${API_BASE}/athletes/invites`, async ({ request }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     const body: unknown = await request.json();
     const parsed = CreateInvitationInputSchema.safeParse(body);
     if (!parsed.success) {
-      return HttpResponse.json(errorBody("VALIDATION_ERROR", "E-mail inválido"), { status: 422 });
+      return HttpResponse.json(
+        errorBody("VALIDATION_ERROR", "E-mail inválido"),
+        { status: 422 },
+      );
     }
 
     const email = parsed.data.email ?? null;
@@ -141,9 +158,14 @@ export const handlers = [
 
     const id = `inv_${++inviteSeq}`;
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(
+      now.getTime() + 7 * 24 * 60 * 60 * 1000,
+    ).toISOString();
 
-    invites = [...invites, { id, email, expiresAt, createdAt: now.toISOString() }];
+    invites = [
+      ...invites,
+      { id, email, expiresAt, createdAt: now.toISOString() },
+    ];
 
     const response: CreateInvitationResponse = {
       id,
@@ -157,12 +179,17 @@ export const handlers = [
 
   http.delete(`${API_BASE}/athletes/invites/:id`, ({ request, params }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     const idx = invites.findIndex((i) => i.id === String(params.id));
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Convite não encontrado"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Convite não encontrado"),
+        { status: 404 },
+      );
     }
     invites = invites.filter((_, i) => i !== idx);
     return new HttpResponse(null, { status: 204 });
@@ -170,30 +197,41 @@ export const handlers = [
 
   http.get(`${API_BASE}/athletes/:id`, ({ request, params }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     const athlete = athletes.find((a) => a.id === String(params.id));
     if (!athlete) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), {
+        status: 404,
+      });
     }
     return HttpResponse.json(athlete);
   }),
 
   http.patch(`${API_BASE}/athletes/:id`, async ({ request, params }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     const idx = athletes.findIndex((a) => a.id === String(params.id));
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), {
+        status: 404,
+      });
     }
 
     const body: unknown = await request.json();
     const parsed = AthleteUpdateInputSchema.safeParse(body);
     if (!parsed.success) {
-      return HttpResponse.json(errorBody("VALIDATION_ERROR", "Dados inválidos"), { status: 422 });
+      return HttpResponse.json(
+        errorBody("VALIDATION_ERROR", "Dados inválidos"),
+        { status: 422 },
+      );
     }
 
     const updated: Athlete = { ...athletes[idx], ...parsed.data };
@@ -203,12 +241,16 @@ export const handlers = [
 
   http.delete(`${API_BASE}/athletes/:id`, ({ request, params }) => {
     if (unauthorized(request)) {
-      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
+      return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), {
+        status: 401,
+      });
     }
 
     const idx = athletes.findIndex((a) => a.id === String(params.id));
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), { status: 404 });
+      return HttpResponse.json(errorBody("NOT_FOUND", "Aluno não encontrado"), {
+        status: 404,
+      });
     }
     athletes = athletes.filter((_, i) => i !== idx);
     return new HttpResponse(null, { status: 204 });
