@@ -48,6 +48,7 @@ const Checkbox: FC<CheckboxProps> = ({
         />
         {checked && (
           <svg
+            aria-hidden="true"
             className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none"
             xmlns="http://www.w3.org/2000/svg"
             width="14"
@@ -66,6 +67,7 @@ const Checkbox: FC<CheckboxProps> = ({
         )}
         {disabled && (
           <svg
+            aria-hidden="true"
             className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none"
             xmlns="http://www.w3.org/2000/svg"
             width="14"

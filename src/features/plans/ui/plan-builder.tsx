@@ -510,10 +510,9 @@ function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
           control={control}
           name={`days.${dayIndex}.targetDaysOfWeek`}
           render={({ field }) => (
-            <div
-              role="group"
+            <fieldset
               aria-label="Dias da semana recorrentes"
-              className="flex flex-wrap gap-1.5"
+              className="flex min-w-0 flex-wrap gap-1.5"
             >
               {WEEKDAYS.map((wd) => {
                 const active = watchedTargetDays.includes(wd);
@@ -539,7 +538,7 @@ function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
                   </button>
                 );
               })}
-            </div>
+            </fieldset>
           )}
         />
       </div>

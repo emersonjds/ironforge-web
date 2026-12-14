@@ -164,9 +164,9 @@ export function BulkAssignModal({
           </p>
         </div>
 
-        <div className="flex gap-1 px-6 py-3" aria-label="Etapas">
+        <ol className="flex gap-1 px-6 py-3" aria-label="Etapas">
           {([1, 2, 3] as Step[]).map((s) => (
-            <div
+            <li
               key={s}
               aria-current={step === s ? "step" : undefined}
               className={`h-1 flex-1 rounded-full transition-colors ${
@@ -174,7 +174,7 @@ export function BulkAssignModal({
               }`}
             />
           ))}
-        </div>
+        </ol>
 
         {step === 1 && (
           <>
@@ -223,7 +223,7 @@ export function BulkAssignModal({
                   {search ? "Nenhum aluno encontrado." : "Nenhum aluno ativo."}
                 </p>
               ) : (
-                <ul role="list" aria-label="Lista de alunos ativos">
+                <ul aria-label="Lista de alunos ativos">
                   {filteredAthletes.map((athlete) => (
                     <AthleteRow
                       key={athlete.id}

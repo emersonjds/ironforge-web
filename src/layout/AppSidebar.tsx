@@ -64,6 +64,7 @@ const AppSidebar: React.FC = () => {
   );
 
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: hover expansion is a pointer enhancement; the header toggle is the keyboard path
     <aside
       inert={isMobile && !isMobileOpen}
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-stroke-dark text-gray-900 h-[calc(100dvh-4rem)] lg:h-dvh transition-all duration-300 ease-in-out z-50 border-r border-gray-200

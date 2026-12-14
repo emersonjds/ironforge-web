@@ -110,6 +110,7 @@ export default function NotificationDropdown() {
   return (
     <div className="relative">
       <button
+        type="button"
         className="relative dropdown-toggle flex items-center justify-center text-gray-500 transition-colors bg-white border border-gray-200 rounded-full hover:text-gray-700 h-11 w-11 hover:bg-gray-100 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
         onClick={handleClick}
         aria-label={unreadLabel(unreadCount)}
@@ -123,6 +124,7 @@ export default function NotificationDropdown() {
           </span>
         )}
         <svg
+          aria-hidden="true"
           className="fill-current"
           width="20"
           height="20"
@@ -147,11 +149,13 @@ export default function NotificationDropdown() {
             Notificações
           </h5>
           <button
+            type="button"
             onClick={closeDropdown}
             className="flex h-11 w-11 items-center justify-center text-gray-500 transition dropdown-toggle dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             aria-label="Fechar notificações"
           >
             <svg
+              aria-hidden="true"
               className="fill-current"
               width="24"
               height="24"
