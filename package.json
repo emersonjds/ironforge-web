@@ -2,6 +2,7 @@
   "name": "ironforge-web",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "IronForge — painel web do personal (coach) da plataforma de coaching B2B2C. Base TailAdmin.",
   "scripts": {
     "dev": "next dev",
