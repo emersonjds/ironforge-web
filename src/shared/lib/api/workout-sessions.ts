@@ -5,8 +5,8 @@ import {
 import { apiGet } from "./client";
 
 /** GET /sessions?athleteId= — treinos executados pelo aluno, mais recente primeiro. */
-export function getWorkoutSessions(athleteId: string, limit = 20) {
-  const params = new URLSearchParams({ athleteId, limit: String(limit) });
+export function getWorkoutSessions(athleteId: string, { limit = 20, offset = 0 }: { limit?: number; offset?: number } = {}) {
+  const params = new URLSearchParams({ athleteId, limit: String(limit), offset: String(offset) });
   return apiGet(`/sessions?${params.toString()}`, WorkoutSessionListResponseSchema);
 }
 

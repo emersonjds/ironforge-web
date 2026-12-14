@@ -121,11 +121,21 @@ export function clearWorkoutSessions(): void {
   sessions = [];
 }
 
+/** Troca o histórico do aluno por `count` sessões antigas (`old_1` a mais recente), para paginar. */
+export function seedManySessions(count: number): void {
+  sessions = Array.from({ length: count }, (_, index) =>
+    makeSession({ id: `old_${index + 1}`, startedAt: ago((index + 1) * DAY_MS), endedAt: ago((index + 1) * DAY_MS - HOUR_MS) }),
+  );
+}
+
 const notFound = () => HttpResponse.json(errorBody("ATHLETE_NOT_FOUND", "Athlete not found."), { status: 404 });
 
 export const workoutSessionHandlers = [
   http.get(`${API_BASE}/sessions`, ({ request }) => {
-    const athleteId = new URL(request.url).searchParams.get("athleteId");
+    const url = new URL(request.url);
+    const athleteId = url.searchParams.get("athleteId");
+    const limit = Number(url.searchParams.get("limit") ?? 50);
+    const offset = Number(url.searchParams.get("offset") ?? 0);
     if (athleteId === ATHLETE_OUT_OF_REACH) return notFound();
 
     const items = sessions
@@ -133,7 +143,7 @@ export const workoutSessionHandlers = [
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
       .map((session) => ({ ...session, setCount: (sets[session.id] ?? []).length }));
 
-    return HttpResponse.json({ items, total: items.length, limit: 20, offset: 0 });
+    return HttpResponse.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
   }),
 
   http.get(`${API_BASE}/sessions/:id`, ({ params }) => {
