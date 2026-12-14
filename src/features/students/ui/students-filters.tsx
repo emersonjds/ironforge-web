@@ -52,9 +52,8 @@ export function StudentsFilters({
         />
       </div>
 
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
+      <fieldset
+        className="flex min-w-0 flex-wrap items-center gap-2"
         aria-label="Filtros rápidos"
       >
         {CHIPS.map((chip) => {
@@ -96,7 +95,7 @@ export function StudentsFilters({
           options={GOALS.map((g) => ({ value: g.goal, label: g.label }))}
           className="h-11 min-h-11 w-auto rounded-full py-0"
         />
-      </div>
+      </fieldset>
     </div>
   );
 }

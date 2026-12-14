@@ -53,6 +53,8 @@ export function ToastItem({ toast }: ToastItemProps) {
   };
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hover and focus pause the auto-dismiss timer (WCAG 2.2.1)
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: same pause handlers, no activation
     <div
       className={`pointer-events-auto flex w-full items-start justify-between gap-3 rounded-xl border p-4 shadow-theme-lg ${TONE_CONTAINER_CLASSES[toast.tone]}`}
       onMouseEnter={pause}
@@ -70,6 +72,7 @@ export function ToastItem({ toast }: ToastItemProps) {
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white"
       >
         <svg
+          aria-hidden="true"
           width="20"
           height="20"
           viewBox="0 0 24 24"

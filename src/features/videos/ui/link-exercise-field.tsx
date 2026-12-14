@@ -128,26 +128,27 @@ export function LinkExerciseField({
             </button>
           )}
           {isOpen && (
-            <ul
+            <div
               id={listboxId}
               role="listbox"
               aria-label="Exercícios encontrados"
               className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
             >
               {isLoading ? (
-                <li className="px-3 py-2 text-theme-sm text-gray-400">
+                <div className="px-3 py-2 text-theme-sm text-gray-400">
                   Buscando…
-                </li>
+                </div>
               ) : options.length === 0 ? (
-                <li className="px-3 py-2 text-theme-sm text-gray-400">
+                <div className="px-3 py-2 text-theme-sm text-gray-400">
                   Nenhum exercício encontrado.
-                </li>
+                </div>
               ) : (
                 options.map((option, index) => (
-                  <li
+                  <div
                     key={option.id}
                     id={`${listboxId}-${index}`}
                     role="option"
+                    tabIndex={-1}
                     aria-selected={index === activeIndex}
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -160,10 +161,10 @@ export function LinkExerciseField({
                     }`}
                   >
                     {option.name}
-                  </li>
+                  </div>
                 ))
               )}
-            </ul>
+            </div>
           )}
         </div>
         <p id={resultsId} role="status" aria-live="polite" className="sr-only">
