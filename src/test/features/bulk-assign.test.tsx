@@ -5,7 +5,7 @@ import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlansScreen } from "@/features/plans";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import type { Athlete } from "@/entities/athlete";
 
@@ -35,7 +35,7 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
 
 /** Sobrescreve GET /athletes com um conjunto fixo (ignora o filtro ?status na URL). */
 function mockActiveAthletes(items: Athlete[]) {
-  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+  server.use(serveAthletes(items));
 }
 
 describe("BulkAssignModal (integração MSW)", () => {
@@ -62,6 +62,57 @@ describe("BulkAssignModal (integração MSW)", () => {
     await screen.findByText("Ana Personal");
     expect(screen.queryByText("Bruno Aluno")).not.toBeInTheDocument();
     expect(screen.queryByText("Carla Inácio")).not.toBeInTheDocument();
+  });
+
+  it("carrega mais alunos na lista da turma", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithProviders(<PlansScreen />);
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+    const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
+
+    expect(await within(dialog).findByText("Aluno 50")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Carregar mais" }));
+    expect(await within(dialog).findByText("Aluno 60")).toBeInTheDocument();
+  });
+
+  it("'Selecionar N de total' com mais páginas e a seleção sobrevive à busca", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithProviders(<PlansScreen />);
+    fireEvent.click((await screen.findAllByRole("button", { name: /enviar p\/ turma/i }))[0]);
+    const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
+
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Selecionar 50 de 60" }));
+    expect(within(dialog).getByText("50 alunos selecionados")).toBeInTheDocument();
+    const search = within(dialog).getByLabelText("Buscar aluno por nome");
+    expect(search).toHaveAttribute("maxlength", "100");
+
+    fireEvent.change(search, { target: { value: "aluno 01" } });
+    await waitFor(() => expect(within(dialog).queryByText("Aluno 02")).not.toBeInTheDocument());
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Limpar" }));
+    expect(within(dialog).getByText("49 alunos selecionados")).toBeInTheDocument();
+  });
+
+  it("busca alunos no servidor e diz quando ninguém corresponde", async () => {
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
+    renderWithProviders(<PlansScreen />);
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.change(screen.getByLabelText("Buscar aluno por nome"), { target: { value: "zzz" } });
+    expect(await screen.findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    expect(queries).toContain("zzz");
+    server.events.removeAllListeners();
   });
 
   it("'Próximo' está desabilitado com 0 alunos selecionados", async () => {

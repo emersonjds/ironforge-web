@@ -1,16 +1,23 @@
 import {
   AthleteSchema,
-  AthleteListSchema,
+  AthletePageSchema,
   AthleteUpdateInputSchema,
   type Athlete,
-  type AthleteStatus,
+  type AthleteFilters,
+  type AthletePage,
   type AthleteUpdateInput,
 } from "@/entities/athlete";
 import { apiGet, apiPatch, apiDelete } from "./client";
 
-export function getAthletes(status?: AthleteStatus): Promise<Athlete[]> {
-  const query = status ? `?status=${status}` : "";
-  return apiGet(`/athletes${query}`, AthleteListSchema);
+export function getAthletes(filters: AthleteFilters = {}): Promise<AthletePage> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    for (const item of [value].flat()) {
+      if (item !== undefined && item !== "") params.append(key, String(item));
+    }
+  }
+  const qs = params.toString();
+  return apiGet(`/athletes${qs ? `?${qs}` : ""}`, AthletePageSchema);
 }
 
 export function getAthlete(id: string): Promise<Athlete> {

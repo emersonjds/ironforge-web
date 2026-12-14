@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
+import { nextPageOffset } from "@/shared/lib/api/paging";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { Card } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { PlusIcon } from "@/icons";
@@ -13,17 +15,22 @@ import { AssignModal } from "./assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
 import { PlanCardMenu } from "./plan-card-menu";
 
+const PAGE_SIZE = 50;
+
 interface AssignTarget {
   templateId: string;
   templateName: string;
 }
 
 export function PlansScreen() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["coach", "plan-templates"],
-    queryFn: () => getPlanTemplates(),
+  const templates = useInfiniteQuery({
+    queryKey: ["coach", "plan-templates", "list"],
+    queryFn: ({ pageParam }) => getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: nextPageOffset,
   });
-  const items = data?.items ?? [];
+  const { data, isLoading, isError, refetch } = templates;
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -43,7 +50,7 @@ export function PlansScreen() {
         </Button>
       </header>
 
-      {isError ? (
+      {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar suas fichas.</p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
@@ -107,6 +114,8 @@ export function PlansScreen() {
           ))}
         </div>
       )}
+
+      <LoadMore {...templates} />
 
       {bulkTarget && (
         <BulkAssignModal
