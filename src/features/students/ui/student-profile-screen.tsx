@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAthlete } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
 import { ApiError } from "@/shared/lib/api/client";
@@ -123,6 +123,7 @@ interface StudentProfileContentProps {
 function StudentProfileContent({ athlete }: StudentProfileContentProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useActiveTab(athlete.id, TAB_IDS, "treinos");
+  const focusSessionId = useSearchParams().get("session");
   const profileForm = useStudentProfileForm(athlete);
   const [removeTarget, setRemoveTarget] = useState<Athlete | null>(null);
 
@@ -154,7 +155,7 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
           {activeTab === "treinos" && (
             <TabPanel idPrefix={ID_PREFIX} id="treinos" className="space-y-6">
               <CurrentPlanCard athleteId={athlete.id} athleteName={athlete.displayName} />
-              <WorkoutSessionsCard athleteId={athlete.id} />
+              <WorkoutSessionsCard athleteId={athlete.id} focusSessionId={focusSessionId} />
             </TabPanel>
           )}
 

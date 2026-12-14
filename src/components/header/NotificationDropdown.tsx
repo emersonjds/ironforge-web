@@ -36,7 +36,7 @@ function NotificationRow({ notification, onClose }: NotificationRowProps) {
     <li>
       <DropdownItem
         tag="a"
-        href={`/students/${notification.athleteId}?tab=treinos`}
+        href={`/students/${notification.athleteId}?tab=treinos${notification.sessionId ? `&session=${notification.sessionId}` : ""}`}
         onItemClick={onClose}
         className="flex min-h-11 gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
       >
