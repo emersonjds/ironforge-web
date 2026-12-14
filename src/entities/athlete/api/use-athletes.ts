@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getAthletes } from "@/shared/lib/api/athletes";
+import { nextPageOffset } from "@/shared/lib/api/paging";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import type { AthleteStatus } from "../schema";
 
@@ -14,10 +15,7 @@ export function useAthletes({ status, search = "" }: { status?: AthleteStatus; s
     queryKey: ["athletes", status ?? "all", q],
     queryFn: ({ pageParam }) => getAthletes({ status, q, limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((count, page) => count + page.items.length, 0);
-      return loaded < lastPage.total ? loaded : undefined;
-    },
+    getNextPageParam: nextPageOffset,
     placeholderData: (previous) => previous,
   });
   return { ...query, items: query.data?.pages.flatMap((page) => page.items) ?? [] };
