@@ -7,6 +7,7 @@ export function useDeleteMeasurement(athleteId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteMeasurement(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["coach", "measurements", athleteId] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["coach", "measurements", athleteId] }),
   });
 }

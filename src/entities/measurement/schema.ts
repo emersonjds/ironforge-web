@@ -46,11 +46,16 @@ export const CreateMeasurementInputSchema = z.object({
   calfCm: circumferenceCm.optional(),
   notes: z.string().max(2000).optional(),
 });
-export type CreateMeasurementInput = z.infer<typeof CreateMeasurementInputSchema>;
+export type CreateMeasurementInput = z.infer<
+  typeof CreateMeasurementInputSchema
+>;
 
 /** PATCH /measurements/{id} — mesma forma, tudo opcional. */
-export const UpdateMeasurementInputSchema = CreateMeasurementInputSchema.partial();
-export type UpdateMeasurementInput = z.infer<typeof UpdateMeasurementInputSchema>;
+export const UpdateMeasurementInputSchema =
+  CreateMeasurementInputSchema.partial();
+export type UpdateMeasurementInput = z.infer<
+  typeof UpdateMeasurementInputSchema
+>;
 
 export const PhotoAngleSchema = z.enum(["front", "back", "side"]);
 export type PhotoAngle = z.infer<typeof PhotoAngleSchema>;
@@ -73,7 +78,11 @@ export type ProgressPhoto = z.infer<typeof ProgressPhotoSchema>;
 
 export const ProgressPhotoListSchema = z.array(ProgressPhotoSchema);
 
-export const PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const PHOTO_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 /** POST /measurements/{id}/photos/uploads — reserva a foto e devolve a URL de PUT. */
@@ -83,7 +92,9 @@ export const CreatePhotoUploadInputSchema = z.object({
   contentType: z.enum(PHOTO_MIME_TYPES),
   sizeBytes: z.number().int().positive().max(MAX_PHOTO_BYTES),
 });
-export type CreatePhotoUploadInput = z.infer<typeof CreatePhotoUploadInputSchema>;
+export type CreatePhotoUploadInput = z.infer<
+  typeof CreatePhotoUploadInputSchema
+>;
 
 export const PhotoUploadTicketSchema = z.object({
   photoId: z.string(),

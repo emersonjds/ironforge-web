@@ -1,17 +1,19 @@
-import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { delay, http, HttpResponse } from "msw";
+import { delay, HttpResponse, http } from "msw";
+import { describe, expect, it } from "vitest";
+import { CoachProfileScreen } from "@/features/coach-profile";
+import { API_BASE } from "@/shared/lib/api/client";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
-import { CoachProfileScreen } from "@/features/coach-profile";
 
 describe("CoachProfileScreen (integração MSW)", () => {
   it("carrega os dados do personal no formulário", async () => {
     renderWithProviders(<CoachProfileScreen />);
 
     expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(await screen.findByDisplayValue("Emerson Coach")).toBeInTheDocument();
+    expect(
+      await screen.findByDisplayValue("Emerson Coach"),
+    ).toBeInTheDocument();
     expect(screen.getByDisplayValue("emerson-coach")).toBeInTheDocument();
     expect(screen.getByDisplayValue("012345-G/SP")).toBeInTheDocument();
   });
@@ -44,7 +46,9 @@ describe("CoachProfileScreen (integração MSW)", () => {
     fireEvent.click(glutes);
 
     await waitFor(() => expect(save).toBeEnabled());
-    const preview = screen.getByRole("region", { name: /como o aluno vê você/i });
+    const preview = screen.getByRole("region", {
+      name: /como o aluno vê você/i,
+    });
     expect(within(preview).getByText(/Glúteos/)).toBeInTheDocument();
   });
 
@@ -77,7 +81,9 @@ describe("CoachProfileScreen (integração MSW)", () => {
     fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Perfil atualizado.")).toBeInTheDocument();
+    expect(
+      await within(toastRegion).findByText("Perfil atualizado."),
+    ).toBeInTheDocument();
   });
 
   it("trava o botão com 'Salvando…' enquanto o PATCH não responde", async () => {
@@ -88,21 +94,32 @@ describe("CoachProfileScreen (integração MSW)", () => {
     );
     renderWithProviders(<CoachProfileScreen />);
 
-    fireEvent.change(await screen.findByLabelText(/^bio$/i), { target: { value: "Bio pendente" } });
+    fireEvent.change(await screen.findByLabelText(/^bio$/i), {
+      target: { value: "Bio pendente" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
 
-    expect(await screen.findByRole("button", { name: "Salvando…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Salvando…" }),
+    ).toBeDisabled();
   });
 
   it("avisa quando o PATCH falha em vez de voltar a 'Salvar' em silêncio", async () => {
-    server.use(http.patch(`${API_BASE}/coaches/me`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.patch(
+        `${API_BASE}/coaches/me`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
     renderWithProviders(<CoachProfileScreen />);
 
     const bio = await screen.findByLabelText(/^bio$/i);
     fireEvent.change(bio, { target: { value: "Bio que não salva" } });
     fireEvent.click(screen.getByRole("button", { name: /salvar/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível salvar/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /não foi possível salvar/i,
+    );
   });
 
   it("não envia avatarUrl no PATCH", async () => {
@@ -138,20 +155,35 @@ describe("CoachProfileScreen (integração MSW)", () => {
 
   it("mostra erro com retry quando a API falha", async () => {
     server.use(
-      http.get(`${API_BASE}/coaches/me`, () => new HttpResponse(null, { status: 500 })),
+      http.get(
+        `${API_BASE}/coaches/me`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
     renderWithProviders(<CoachProfileScreen />);
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /tentar de novo/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /tentar de novo/i }),
+    ).toBeInTheDocument();
   });
 
   it("retry reloads the profile after a failed load", async () => {
-    server.use(http.get(`${API_BASE}/coaches/me`, () => new HttpResponse(null, { status: 500 }), { once: true }));
+    server.use(
+      http.get(
+        `${API_BASE}/coaches/me`,
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
     renderWithProviders(<CoachProfileScreen />);
 
-    fireEvent.click(await screen.findByRole("button", { name: /tentar de novo/i }));
-    expect(await screen.findByDisplayValue("Emerson Coach")).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", { name: /tentar de novo/i }),
+    );
+    expect(
+      await screen.findByDisplayValue("Emerson Coach"),
+    ).toBeInTheDocument();
   });
 
   describe("sparse profile", () => {
@@ -171,7 +203,9 @@ describe("CoachProfileScreen (integração MSW)", () => {
 
     function serveSparseProfile(onPatch: (body: unknown) => void = () => {}) {
       server.use(
-        http.get(`${API_BASE}/coaches/me`, () => HttpResponse.json(sparseProfile)),
+        http.get(`${API_BASE}/coaches/me`, () =>
+          HttpResponse.json(sparseProfile),
+        ),
         http.patch(`${API_BASE}/coaches/me`, async ({ request }) => {
           const body = await request.json();
           onPatch(body);
@@ -189,9 +223,14 @@ describe("CoachProfileScreen (integração MSW)", () => {
       expect(screen.getByText("CREF —")).toBeInTheDocument();
       expect(screen.getByText("Especialidade")).toBeInTheDocument();
 
-      fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText("Nome"), {
+        target: { value: "" },
+      });
       expect(await screen.findByText("Informe o nome")).toBeInTheDocument();
-      expect(screen.getByLabelText("Nome")).toHaveAttribute("aria-describedby", "cp-name-error");
+      expect(screen.getByLabelText("Nome")).toHaveAttribute(
+        "aria-describedby",
+        "cp-name-error",
+      );
       expect(screen.getByText("Seu nome")).toBeInTheDocument();
       expect(screen.getByText("?")).toBeInTheDocument();
     });
@@ -201,12 +240,22 @@ describe("CoachProfileScreen (integração MSW)", () => {
       renderWithProviders(<CoachProfileScreen />);
       await screen.findByDisplayValue("novo-coach");
 
-      fireEvent.change(screen.getByLabelText("Endereço da sua vitrine"), { target: { value: "" } });
-      expect(await screen.findByText("Informe o endereço da sua vitrine")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Abrir vitrine" })).toHaveAttribute("href", "/p/");
+      fireEvent.change(screen.getByLabelText("Endereço da sua vitrine"), {
+        target: { value: "" },
+      });
+      expect(
+        await screen.findByText("Informe o endereço da sua vitrine"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Abrir vitrine" }),
+      ).toHaveAttribute("href", "/p/");
 
-      fireEvent.change(screen.getByLabelText("Bio"), { target: { value: "a".repeat(501) } });
-      expect(await screen.findByText("Máx. 500 caracteres")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Bio"), {
+        target: { value: "a".repeat(501) },
+      });
+      expect(
+        await screen.findByText("Máx. 500 caracteres"),
+      ).toBeInTheDocument();
     });
 
     it("sends empty CREF and bio as null and shows the saved state", async () => {
@@ -217,15 +266,26 @@ describe("CoachProfileScreen (integração MSW)", () => {
       renderWithToasts(<CoachProfileScreen />);
       await screen.findByDisplayValue("novo-coach");
 
-      fireEvent.change(screen.getByLabelText("CREF"), { target: { value: "999999-G/SP" } });
-      fireEvent.change(screen.getByLabelText("CREF"), { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText("CREF"), {
+        target: { value: "999999-G/SP" },
+      });
+      fireEvent.change(screen.getByLabelText("CREF"), {
+        target: { value: "" },
+      });
       fireEvent.click(screen.getByLabelText("Peito"));
       fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
       await waitFor(() => expect(sentBody).not.toBeNull());
-      expect(sentBody).toMatchObject({ cref: null, bio: null, maxAthletes: null, specialties: ["chest"] });
+      expect(sentBody).toMatchObject({
+        cref: null,
+        bio: null,
+        maxAthletes: null,
+        specialties: ["chest"],
+      });
       const toastRegion = screen.getByRole("status", { name: "Notificações" });
-      expect(await within(toastRegion).findByText("Perfil atualizado.")).toBeInTheDocument();
+      expect(
+        await within(toastRegion).findByText("Perfil atualizado."),
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
       expect(screen.queryByText("Salvo ✓")).not.toBeInTheDocument();
     });

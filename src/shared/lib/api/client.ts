@@ -63,7 +63,9 @@ export function refreshOnce(): Promise<{ accessToken: string }> {
     Promise.race([
       run(),
       new Promise<never>((_resolve, reject) => {
-        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
       }),
     ]);
   const locked =
@@ -92,7 +94,11 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOpts = { token?: string; signal?: AbortSignal; headers?: Record<string, string> };
+type RequestOpts = {
+  token?: string;
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+};
 
 /**
  * Runs the request, and on 401 renews the session once and runs it again. Only
@@ -105,7 +111,11 @@ async function fetchWithRenewal(
   explicitToken: string | undefined,
 ): Promise<Response> {
   const first = await run(explicitToken);
-  if (first.status !== 401 || explicitToken || ROUTES_WITHOUT_ACCESS_TOKEN.has(path)) {
+  if (
+    first.status !== 401 ||
+    explicitToken ||
+    ROUTES_WITHOUT_ACCESS_TOKEN.has(path)
+  ) {
     return first;
   }
 
@@ -129,7 +139,11 @@ function authHeaders(token?: string): Record<string, string> {
   return resolved ? { Authorization: `Bearer ${resolved}` } : {};
 }
 
-async function toApiError(method: string, path: string, res: Response): Promise<ApiError> {
+async function toApiError(
+  method: string,
+  path: string,
+  res: Response,
+): Promise<ApiError> {
   let message = `${method} ${path} → HTTP ${res.status}`;
   let code: string | undefined;
   let details: Record<string, unknown> | undefined;
@@ -137,7 +151,15 @@ async function toApiError(method: string, path: string, res: Response): Promise<
   try {
     const body: unknown = await res.json();
     if (body && typeof body === "object" && "error" in body) {
-      const err = (body as { error?: { code?: string; message?: string; details?: Record<string, unknown> } }).error;
+      const err = (
+        body as {
+          error?: {
+            code?: string;
+            message?: string;
+            details?: Record<string, unknown>;
+          };
+        }
+      ).error;
       if (err?.code) code = err.code;
       if (err?.message) message = err.message;
       if (err?.details) details = err.details;
@@ -158,7 +180,10 @@ export async function apiGet<T>(
     path,
     (token) =>
       fetch(`${API_BASE}${path}`, {
-        headers: { Accept: "application/json", ...authHeaders(token ?? opts.token) },
+        headers: {
+          Accept: "application/json",
+          ...authHeaders(token ?? opts.token),
+        },
         signal: opts.signal,
       }),
     opts.token,
@@ -185,7 +210,9 @@ async function writeJson<T>(
           Accept: "application/json",
           "Content-Type": "application/json",
           // idempotência para writes (ver ADR 0006)
-          ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+          ...(opts.idempotencyKey
+            ? { "Idempotency-Key": opts.idempotencyKey }
+            : {}),
           ...opts.headers,
           ...authHeaders(token ?? opts.token),
         },
@@ -238,7 +265,11 @@ export async function apiPostVoid(
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...opts.headers, ...authHeaders(token ?? opts.token) },
+        headers: {
+          "Content-Type": "application/json",
+          ...opts.headers,
+          ...authHeaders(token ?? opts.token),
+        },
         body: JSON.stringify(body),
         signal: opts.signal,
       }),
@@ -249,7 +280,10 @@ export async function apiPostVoid(
   }
 }
 
-export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<void> {
+export async function apiDelete(
+  path: string,
+  opts: RequestOpts = {},
+): Promise<void> {
   const res = await fetchWithRenewal(
     path,
     (token) =>
@@ -270,19 +304,29 @@ export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<v
  * in an HttpOnly cookie the browser sends and JavaScript never reads.
  */
 async function sessionFetch(path: string, body: unknown): Promise<Response> {
-  const res = await fetch(new URL(`/api/session${path}`, window.location.origin), {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    credentials: "same-origin",
-  });
+  const res = await fetch(
+    new URL(`/api/session${path}`, window.location.origin),
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+    },
+  );
   if (!res.ok) {
     throw await toApiError("POST", `/api/session${path}`, res);
   }
   return res;
 }
 
-export async function sessionPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+export async function sessionPost<T>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+): Promise<T> {
   const res = await sessionFetch(path, body);
   return schema.parse(await res.json());
 }

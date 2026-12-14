@@ -1,2 +1,2 @@
-export { TabList, TabPanel } from "./tabs";
 export type { TabItem } from "./tabs";
+export { TabList, TabPanel } from "./tabs";

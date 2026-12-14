@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { createContext, useState, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
 
@@ -25,7 +25,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
 
     // Init client-side a partir do localStorage; o effect é necessário para
     // evitar mismatch de hidratação SSR (servidor sempre renderiza "light").
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(initialTheme);
     setIsInitialized(true);
   }, []);

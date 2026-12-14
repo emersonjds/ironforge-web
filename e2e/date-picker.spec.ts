@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Regressão do seletor de data dentro de modal (SPA-196).
@@ -17,7 +17,10 @@ async function openAssignPlanModal(page: Page) {
 
   await page.goto("/students");
   await page.getByText("Igor Nunes").first().click();
-  await page.getByRole("button", { name: /Atribuir plano/i }).first().click();
+  await page
+    .getByRole("button", { name: /Atribuir plano/i })
+    .first()
+    .click();
   await expect(page.getByText("Data de início")).toBeVisible();
 }
 
@@ -26,8 +29,8 @@ test.describe("Seletor de data dentro de modal", () => {
     await openAssignPlanModal(page);
 
     const inputs = await page.evaluate(() => {
-      const label = Array.from(document.querySelectorAll("label")).find((node) =>
-        node.textContent?.includes("Data de início"),
+      const label = Array.from(document.querySelectorAll("label")).find(
+        (node) => node.textContent?.includes("Data de início"),
       );
       return label?.parentElement?.querySelectorAll("input").length ?? 0;
     });
@@ -44,7 +47,10 @@ test.describe("Seletor de data dentro de modal", () => {
       if (!node) return null;
 
       const box = node.getBoundingClientRect();
-      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      const hit = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
 
       return {
         fitsInViewport:

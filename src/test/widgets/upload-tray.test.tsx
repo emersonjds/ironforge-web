@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { renderWithProviders } from "../test-utils";
-import { useUploadQueueStore, type QueueItem } from "@/features/videos";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type QueueItem, useUploadQueueStore } from "@/features/videos";
 import { UploadTray } from "@/widgets/upload-tray";
+import { renderWithProviders } from "../test-utils";
 
 const initialState = useUploadQueueStore.getState();
 const cancel = vi.fn();
@@ -61,58 +61,94 @@ describe("UploadTray", () => {
     expect(screen.getByText("Na fila")).toBeInTheDocument();
     expect(screen.getByText("Enviando 0 de 1")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }),
+    );
     expect(cancel).toHaveBeenCalledWith("item-1");
   });
 
   it("asks before cancelling an upload past half and keeps it when the coach declines", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderTray([buildItem({ status: "uploading", progress: 60 })]);
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "60 por cento");
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuetext",
+      "60 por cento",
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }),
+    );
     expect(confirm).toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancelar envio de agachamento.mp4" }),
+    );
     expect(cancel).toHaveBeenCalledWith("item-1");
   });
 
   it("collapses to a summary with the current progress and expands again", () => {
-    renderTray([buildItem({ status: "uploading", progress: 30 }), buildItem({ id: "item-2", fileName: "remada.mp4" })]);
+    renderTray([
+      buildItem({ status: "uploading", progress: 30 }),
+      buildItem({ id: "item-2", fileName: "remada.mp4" }),
+    ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Recolher bandeja de envios" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Recolher bandeja de envios" }),
+    );
     expect(screen.getByText("⬆ 2 enviando · 30%")).toBeInTheDocument();
     expect(screen.queryByText("remada.mp4")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Expandir bandeja de envios" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expandir bandeja de envios" }),
+    );
     expect(screen.getByText("remada.mp4")).toBeInTheDocument();
   });
 
   it("collapsed summary omits the percentage when nothing is uploading", () => {
     renderTray([buildItem({ status: "reserving" })]);
-    fireEvent.click(screen.getByRole("button", { name: "Recolher bandeja de envios" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Recolher bandeja de envios" }),
+    );
     expect(screen.getByText("⬆ 1 enviando")).toBeInTheDocument();
   });
 
   it("labels each error cause and falls back to the generic message", () => {
     renderTray([
-      buildItem({ id: "a", fileName: "a.mp4", status: "error", errorCause: "network" }),
+      buildItem({
+        id: "a",
+        fileName: "a.mp4",
+        status: "error",
+        errorCause: "network",
+      }),
       buildItem({ id: "b", fileName: "b.mp4", status: "error" }),
-      buildItem({ id: "c", fileName: "c.mp4", status: "error", errorMessage: "Arquivo grande demais." }),
+      buildItem({
+        id: "c",
+        fileName: "c.mp4",
+        status: "error",
+        errorMessage: "Arquivo grande demais.",
+      }),
     ]);
     expect(screen.getByText("Conexão perdida.")).toBeInTheDocument();
     expect(screen.getByText("Não foi possível enviar.")).toBeInTheDocument();
     expect(screen.getByText("Arquivo grande demais.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /cancelar envio/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /cancelar envio/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("retries a failed upload with the file the coach picks again", () => {
-    const { container } = renderTray([buildItem({ status: "error", errorCause: "upload_not_found" })]);
-    expect(screen.getByText("O arquivo não chegou completo.")).toBeInTheDocument();
+    const { container } = renderTray([
+      buildItem({ status: "error", errorCause: "upload_not_found" }),
+    ]);
+    expect(
+      screen.getByText("O arquivo não chegou completo."),
+    ).toBeInTheDocument();
 
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInput, "click");
     fireEvent.click(screen.getByRole("button", { name: "Reenviar" }));
     expect(clickSpy).toHaveBeenCalled();
@@ -127,15 +163,24 @@ describe("UploadTray", () => {
 
   it("offers a retry for an interrupted upload", () => {
     renderTray([buildItem({ status: "interrupted" })]);
-    expect(screen.getByText("Envio interrompido. Seus dados foram salvos.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reenviar" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Envio interrompido. Seus dados foram salvos."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reenviar" }),
+    ).toBeInTheDocument();
   });
 
   it("dismisses every item five seconds after all uploads finish", () => {
     vi.useFakeTimers();
     renderTray([
       buildItem({ status: "done", progress: 100 }),
-      buildItem({ id: "item-2", status: "done", progress: 100, exerciseId: "exercise-1" }),
+      buildItem({
+        id: "item-2",
+        status: "done",
+        progress: 100,
+        exerciseId: "exercise-1",
+      }),
     ]);
     expect(screen.getByText("Enviando 2 de 2")).toBeInTheDocument();
 

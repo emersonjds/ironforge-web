@@ -7,6 +7,7 @@ export function useDeleteDietTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteDietTemplate(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["coach", "diet-templates"] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["coach", "diet-templates"] }),
   });
 }

@@ -1,4 +1,4 @@
-export { useWorkoutSessions } from "./api/use-workout-sessions";
 export { useWorkoutSession } from "./api/use-workout-session";
-export { WorkoutSessionsCard } from "./ui/workout-sessions-card";
+export { useWorkoutSessions } from "./api/use-workout-sessions";
 export { daysSince } from "./lib/format";
+export { WorkoutSessionsCard } from "./ui/workout-sessions-card";

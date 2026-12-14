@@ -1,31 +1,35 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useVideos } from "../api/use-videos";
-import type { PerformerGender, Video, VideoSource, VideoStatus } from "@/entities/video";
-import { extractYoutubeVideoId } from "@/entities/video";
-import { Card } from "@/shared/ui/card";
-import Button from "@/components/ui/button/Button";
 import InputField from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
-import { TabList } from "@/shared/ui/tabs";
-import { LoadMore } from "@/shared/ui/load-more";
+import Button from "@/components/ui/button/Button";
+import type {
+  PerformerGender,
+  Video,
+  VideoSource,
+  VideoStatus,
+} from "@/entities/video";
+import { extractYoutubeVideoId } from "@/entities/video";
 import { PlusIcon } from "@/icons";
-import { VideosTable } from "./videos-table";
-import { CatalogGrid } from "./catalog-grid";
+import { Card } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
+import { TabList } from "@/shared/ui/tabs";
+import { useVideos } from "../api/use-videos";
 import { AddVideoSheet } from "./add-video-sheet";
-import { EditVideoModal } from "./edit-video-modal";
-import { DeleteVideoDialog } from "./delete-video-dialog";
-import { LinkVideoModal } from "./link-video-modal";
 import { BulkLinkModal } from "./bulk-link-modal";
+import { CatalogGrid } from "./catalog-grid";
+import { DeleteVideoDialog } from "./delete-video-dialog";
+import { EditVideoModal } from "./edit-video-modal";
+import { LinkVideoModal } from "./link-video-modal";
 import { VideoPreviewModal } from "./video-preview-modal";
+import { VideosTable } from "./videos-table";
 
 type Tab = "mine" | "catalog";
 
 function useOnlineStatus(): boolean {
   const [online, setOnline] = useState(true);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnline(navigator.onLine);
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);
@@ -42,7 +46,9 @@ function useOnlineStatus(): boolean {
 export function VideoLibrary() {
   const [tab, setTab] = useState<Tab>("mine");
   const [search, setSearch] = useState("");
-  const [performerFilter, setPerformerFilter] = useState<PerformerGender | "">("");
+  const [performerFilter, setPerformerFilter] = useState<PerformerGender | "">(
+    "",
+  );
   const [statusFilter, setStatusFilter] = useState<VideoStatus | "">("");
   const [sourceFilter, setSourceFilter] = useState<VideoSource | "">("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -68,12 +74,20 @@ export function VideoLibrary() {
   const videos = tab === "mine" ? mine : catalog;
   const { data, isLoading, isError, refetch } = videos;
 
-  const visibleItems = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
+  const visibleItems = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
   const mineTotal = mine.data?.pages[0]?.total ?? 0;
   const catalogTotal = catalog.data?.pages[0]?.total ?? 0;
-  const hasAnyFilter = Boolean(search.trim() || performerFilter || statusFilter || sourceFilter);
+  const hasAnyFilter = Boolean(
+    search.trim() || performerFilter || statusFilter || sourceFilter,
+  );
   const isTrulyEmpty =
-    mine.isSuccess && catalog.isSuccess && mineTotal + catalogTotal === 0 && !hasAnyFilter;
+    mine.isSuccess &&
+    catalog.isSuccess &&
+    mineTotal + catalogTotal === 0 &&
+    !hasAnyFilter;
 
   // "Colar é global": URL do YouTube colada em qualquer ponto da rota abre o sheet preenchido.
   useEffect(() => {
@@ -101,7 +115,9 @@ export function VideoLibrary() {
 
   function toggleSelectAll() {
     setSelectedIds((prev) =>
-      visibleItems.every((v) => prev.has(v.id)) ? new Set() : new Set(visibleItems.map((v) => v.id)),
+      visibleItems.every((v) => prev.has(v.id))
+        ? new Set()
+        : new Set(visibleItems.map((v) => v.id)),
     );
   }
 
@@ -123,25 +139,41 @@ export function VideoLibrary() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Biblioteca de vídeos</h1>
+          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            Biblioteca de vídeos
+          </h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
             Demonstrações que seus alunos veem dentro do treino.
           </p>
         </div>
-        <Button size="sm" startIcon={<PlusIcon className="size-4" />} onClick={() => setIsAddOpen(true)}>
+        <Button
+          size="sm"
+          startIcon={<PlusIcon className="size-4" />}
+          onClick={() => setIsAddOpen(true)}
+        >
           Adicionar vídeo
         </Button>
       </header>
 
       {!isOnline && (
-        <div role="status" className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-2.5 text-theme-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400">
+        <div
+          role="status"
+          className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-2.5 text-theme-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400"
+        >
           Você está sem conexão. Os envios continuam quando a conexão voltar.
         </div>
       )}
 
-      <AddVideoSheet isOpen={isAddOpen} onClose={closeAddSheet} initialUrl={pastedUrl} />
+      <AddVideoSheet
+        isOpen={isAddOpen}
+        onClose={closeAddSheet}
+        initialUrl={pastedUrl}
+      />
       <EditVideoModal video={editTarget} onClose={() => setEditTarget(null)} />
-      <DeleteVideoDialog video={deleteTarget} onClose={() => setDeleteTarget(null)} />
+      <DeleteVideoDialog
+        video={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+      />
       <LinkVideoModal video={linkTarget} onClose={() => setLinkTarget(null)} />
       <BulkLinkModal
         videos={bulkLinkVideos}
@@ -151,27 +183,42 @@ export function VideoLibrary() {
           setSelectedIds(new Set());
         }}
       />
-      <VideoPreviewModal videoId={previewId} onClose={() => setPreviewId(null)} />
+      <VideoPreviewModal
+        videoId={previewId}
+        onClose={() => setPreviewId(null)}
+      />
 
       {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
-          <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar seus vídeos.</p>
+          <p className="text-theme-sm text-error-600 dark:text-error-400">
+            Não foi possível carregar seus vídeos.
+          </p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
             Tentar de novo
           </Button>
         </Card>
       ) : isTrulyEmpty ? (
         <Card className="p-10 text-center">
-          <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Sua biblioteca começa com um link</p>
+          <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
+            Sua biblioteca começa com um link
+          </p>
           <p className="mx-auto mt-1 max-w-md text-theme-sm text-gray-500 dark:text-gray-400">
-            Cole o link de um vídeo do YouTube (5 segundos) ou grave sua própria execução — é o que diferencia o seu
-            trabalho.
+            Cole o link de um vídeo do YouTube (5 segundos) ou grave sua própria
+            execução — é o que diferencia o seu trabalho.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <Button size="sm" startIcon={<PlusIcon className="size-4" />} onClick={() => setIsAddOpen(true)}>
+            <Button
+              size="sm"
+              startIcon={<PlusIcon className="size-4" />}
+              onClick={() => setIsAddOpen(true)}
+            >
               Adicionar vídeo
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setTab("catalog")}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setTab("catalog")}
+            >
               Ver o catálogo
             </Button>
           </div>
@@ -208,7 +255,9 @@ export function VideoLibrary() {
               id="video-performer-filter"
               placeholder="Executante"
               value={performerFilter}
-              onChange={(value) => setPerformerFilter(value as PerformerGender | "")}
+              onChange={(value) =>
+                setPerformerFilter(value as PerformerGender | "")
+              }
               className="w-full sm:w-44"
               options={[
                 { value: "male", label: "Masculino" },
@@ -225,7 +274,9 @@ export function VideoLibrary() {
                   id="video-status-filter"
                   placeholder="Status"
                   value={statusFilter}
-                  onChange={(value) => setStatusFilter(value as VideoStatus | "")}
+                  onChange={(value) =>
+                    setStatusFilter(value as VideoStatus | "")
+                  }
                   className="w-full sm:w-44"
                   options={[
                     { value: "pending", label: "Enviando" },
@@ -240,7 +291,9 @@ export function VideoLibrary() {
                   id="video-source-filter"
                   placeholder="Origem"
                   value={sourceFilter}
-                  onChange={(value) => setSourceFilter(value as VideoSource | "")}
+                  onChange={(value) =>
+                    setSourceFilter(value as VideoSource | "")
+                  }
                   className="w-full sm:w-44"
                   options={[
                     { value: "upload", label: "Arquivo" },
@@ -257,10 +310,20 @@ export function VideoLibrary() {
                 {selectedIds.size} selecionado{selectedIds.size > 1 ? "s" : ""}
               </span>
               <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setBulkLinkVideos(selectedVideos)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkLinkVideos(selectedVideos)}
+                >
                   Vincular a exercício
                 </Button>
-                <button type="button" onClick={() => setSelectedIds(new Set())} aria-label="Cancelar seleção" title="Cancelar seleção" className="rounded-full p-1.5 text-gray-500 hover:bg-white/60 dark:hover:bg-white/10">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(new Set())}
+                  aria-label="Cancelar seleção"
+                  title="Cancelar seleção"
+                  className="rounded-full p-1.5 text-gray-500 hover:bg-white/60 dark:hover:bg-white/10"
+                >
                   ✕
                 </button>
               </div>
@@ -285,15 +348,27 @@ export function VideoLibrary() {
                   onPreview={(v) => setPreviewId(v.id)}
                 />
               ) : (
-                <CatalogGrid items={[]} isLoading onUse={setLinkTarget} onPreview={(v) => setPreviewId(v.id)} />
+                <CatalogGrid
+                  items={[]}
+                  isLoading
+                  onUse={setLinkTarget}
+                  onPreview={(v) => setPreviewId(v.id)}
+                />
               )}
             </>
           ) : visibleItems.length === 0 ? (
             <Card role="status" aria-live="polite" className="p-10 text-center">
               {hasAnyFilter ? (
                 <>
-                  <p className="text-theme-sm text-gray-600 dark:text-gray-300">Nenhum vídeo corresponde aos filtros.</p>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={clearFilters}>
+                  <p className="text-theme-sm text-gray-600 dark:text-gray-300">
+                    Nenhum vídeo corresponde aos filtros.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={clearFilters}
+                  >
                     Limpar filtros
                   </Button>
                 </>
@@ -331,9 +406,14 @@ export function VideoLibrary() {
           ) : (
             <>
               <p className="text-theme-sm text-gray-500 dark:text-gray-400">
-                Demonstrações prontas para usar enquanto você grava as suas. Gratuitas, de todos os planos.
+                Demonstrações prontas para usar enquanto você grava as suas.
+                Gratuitas, de todos os planos.
               </p>
-              <CatalogGrid items={visibleItems} onUse={setLinkTarget} onPreview={(v) => setPreviewId(v.id)} />
+              <CatalogGrid
+                items={visibleItems}
+                onUse={setLinkTarget}
+                onPreview={(v) => setPreviewId(v.id)}
+              />
             </>
           )}
 

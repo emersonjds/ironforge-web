@@ -1,14 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { Measurement } from "@/entities/measurement";
-import { Card } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ApiError } from "@/shared/lib/api/client";
+import { Card } from "@/shared/ui/card";
 import { useMeasurements } from "../api/use-measurements";
-import { MeasurementItem } from "./measurement-item";
-import { MeasurementFormModal } from "./measurement-form-modal";
 import { DeleteMeasurementModal } from "./delete-measurement-modal";
+import { MeasurementFormModal } from "./measurement-form-modal";
+import { MeasurementItem } from "./measurement-item";
 
 interface MeasurementsCardProps {
   athleteId: string;
@@ -16,7 +22,8 @@ interface MeasurementsCardProps {
 }
 
 export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
-  const { data, isLoading, isError, error, refetch } = useMeasurements(athleteId);
+  const { data, isLoading, isError, error, refetch } =
+    useMeasurements(athleteId);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<Measurement | null>(null);
   const [deleting, setDeleting] = useState<Measurement | null>(null);
@@ -35,9 +42,16 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
   }
 
   return (
-    <Card as="section" aria-labelledby="measurements-heading" className="space-y-4 p-5">
+    <Card
+      as="section"
+      aria-labelledby="measurements-heading"
+      className="space-y-4 p-5"
+    >
       <div className="flex items-center justify-between">
-        <h3 id="measurements-heading" className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+        <h3
+          id="measurements-heading"
+          className="text-theme-sm font-semibold text-gray-800 dark:text-white/90"
+        >
           Medidas e fotos
         </h3>
         {!isLoading && !isError && (
@@ -52,7 +66,11 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
       </div>
 
       {isLoading ? (
-        <p role="status" aria-live="polite" className="text-theme-sm text-gray-400">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-theme-sm text-gray-400"
+        >
           Carregando medidas…
         </p>
       ) : notFound ? (
@@ -61,7 +79,10 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
         </p>
       ) : isError ? (
         <div className="rounded-lg bg-error-50 px-3 py-2.5 dark:bg-error-500/10">
-          <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
+          <p
+            role="alert"
+            className="text-theme-xs text-error-600 dark:text-error-400"
+          >
             Não foi possível carregar as medidas deste aluno.
           </p>
           <button
@@ -74,7 +95,9 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
         </div>
       ) : measurements.length === 0 ? (
         <div className="rounded-lg border border-dashed border-gray-200 p-4 text-center dark:border-gray-800">
-          <p className="text-theme-sm text-gray-500 dark:text-gray-400">Nenhuma medida registrada ainda.</p>
+          <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+            Nenhuma medida registrada ainda.
+          </p>
           <button
             type="button"
             onClick={openCreate}
@@ -123,7 +146,11 @@ export function MeasurementsCard({ athleteId }: MeasurementsCardProps) {
         onClose={() => setIsFormOpen(false)}
       />
 
-      <DeleteMeasurementModal athleteId={athleteId} measurement={deleting} onClose={() => setDeleting(null)} />
+      <DeleteMeasurementModal
+        athleteId={athleteId}
+        measurement={deleting}
+        onClose={() => setDeleting(null)}
+      />
     </Card>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import NotificationDropdown from "@/components/header/NotificationDropdown";
 import UserDropdown from "@/components/header/UserDropdown";
 import { useSidebar } from "@/context/SidebarContext";
 import { Logo } from "@/shared/ui/logo";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import React, { useState, useEffect, useRef } from "react";
 
 const AppHeader: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
@@ -118,7 +119,11 @@ const AppHeader: React.FC = () => {
             )}
           </button>
 
-          <Link href="/" aria-label="IronForge — início" className="flex items-center gap-2.5 lg:hidden">
+          <Link
+            href="/"
+            aria-label="IronForge — início"
+            className="flex items-center gap-2.5 lg:hidden"
+          >
             <Logo size={36} />
             <span className="text-title-sm font-bold tracking-tight text-gray-900 dark:text-white">
               IronForge
@@ -192,12 +197,11 @@ const AppHeader: React.FC = () => {
             <ThemeToggleButton />
             {/* <!-- Dark Mode Toggler --> */}
 
-           <NotificationDropdown /> 
+            <NotificationDropdown />
             {/* <!-- Notification Menu Area --> */}
           </div>
           {/* <!-- User Area --> */}
-          <UserDropdown /> 
-    
+          <UserDropdown />
         </div>
       </div>
     </header>

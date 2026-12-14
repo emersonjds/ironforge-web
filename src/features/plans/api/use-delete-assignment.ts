@@ -8,6 +8,7 @@ export function useDeleteAssignment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteAssignment(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["coach", "assignments"] }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["coach", "assignments"] }),
   });
 }

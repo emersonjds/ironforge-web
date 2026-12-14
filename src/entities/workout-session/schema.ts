@@ -46,7 +46,9 @@ export type WorkoutSession = z.infer<typeof WorkoutSessionSchema>;
 export const WorkoutSessionListItemSchema = WorkoutSessionSchema.extend({
   setCount: z.number().int().min(0),
 });
-export type WorkoutSessionListItem = z.infer<typeof WorkoutSessionListItemSchema>;
+export type WorkoutSessionListItem = z.infer<
+  typeof WorkoutSessionListItemSchema
+>;
 
 /** GET /sessions — resposta paginada. */
 export const WorkoutSessionListResponseSchema = z.object({
@@ -55,7 +57,9 @@ export const WorkoutSessionListResponseSchema = z.object({
   limit: z.number().int(),
   offset: z.number().int(),
 });
-export type WorkoutSessionListResponse = z.infer<typeof WorkoutSessionListResponseSchema>;
+export type WorkoutSessionListResponse = z.infer<
+  typeof WorkoutSessionListResponseSchema
+>;
 
 /** GET /sessions/{id} — a mesma sessão com as séries. */
 export const WorkoutSessionDetailSchema = WorkoutSessionSchema.extend({

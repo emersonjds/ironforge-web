@@ -18,7 +18,9 @@ export function useActiveTab<T extends string>(
 
   const [activeTab, setActiveTabState] = useState<T>(() => {
     const fromUrl = searchParams.get("tab");
-    return (tabs as readonly string[]).includes(fromUrl ?? "") ? (fromUrl as T) : defaultTab;
+    return (tabs as readonly string[]).includes(fromUrl ?? "")
+      ? (fromUrl as T)
+      : defaultTab;
   });
 
   function setActiveTab(tab: T) {

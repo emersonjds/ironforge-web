@@ -6,9 +6,9 @@ import {
   markInterrupted,
   nextQueued,
   progressPercent,
+  type QueueItem,
   removeItem,
   updateItem,
-  type QueueItem,
 } from "@/features/videos/model/queue-reducer";
 
 function makeItem(over: Partial<QueueItem> = {}): QueueItem {
@@ -65,7 +65,10 @@ describe("queue-reducer", () => {
       makeItem({ id: "c", status: "queued" }),
     ];
     const rehydrated = markInterrupted(queue);
-    expect(rehydrated.find((i) => i.id === "a")).toMatchObject({ status: "interrupted", progress: 0 });
+    expect(rehydrated.find((i) => i.id === "a")).toMatchObject({
+      status: "interrupted",
+      progress: 0,
+    });
     expect(rehydrated.find((i) => i.id === "b")?.status).toBe("done");
     expect(rehydrated.find((i) => i.id === "c")?.status).toBe("interrupted");
   });

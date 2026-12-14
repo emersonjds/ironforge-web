@@ -42,7 +42,11 @@ export function addItem(items: QueueItem[], item: QueueItem): QueueItem[] {
   return [...items, item];
 }
 
-export function updateItem(items: QueueItem[], id: string, patch: Partial<QueueItem>): QueueItem[] {
+export function updateItem(
+  items: QueueItem[],
+  id: string,
+  patch: Partial<QueueItem>,
+): QueueItem[] {
   return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
 
@@ -50,7 +54,11 @@ export function removeItem(items: QueueItem[], id: string): QueueItem[] {
   return items.filter((item) => item.id !== id);
 }
 
-const ACTIVE_STATUSES: QueueItemStatus[] = ["reserving", "uploading", "completing"];
+const ACTIVE_STATUSES: QueueItemStatus[] = [
+  "reserving",
+  "uploading",
+  "completing",
+];
 
 export function isProcessing(items: QueueItem[]): boolean {
   return items.some((item) => ACTIVE_STATUSES.includes(item.status));
@@ -63,7 +71,9 @@ export function nextQueued(items: QueueItem[]): QueueItem | undefined {
 }
 
 export function hasActiveUploads(items: QueueItem[]): boolean {
-  return items.some((item) => ACTIVE_STATUSES.includes(item.status) || item.status === "queued");
+  return items.some(
+    (item) => ACTIVE_STATUSES.includes(item.status) || item.status === "queued",
+  );
 }
 
 /** Ao reidratar do localStorage após fechar a aba: nada sobrevive além dos metadados. */
@@ -75,7 +85,10 @@ export function markInterrupted(items: QueueItem[]): QueueItem[] {
   );
 }
 
-export function progressPercent(loadedBytes: number, totalBytes: number): number {
+export function progressPercent(
+  loadedBytes: number,
+  totalBytes: number,
+): number {
   if (totalBytes <= 0) return 0;
   return Math.min(100, Math.round((loadedBytes / totalBytes) * 100));
 }

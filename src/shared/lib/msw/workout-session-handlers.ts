@@ -1,6 +1,6 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import type { WorkoutSession, WorkoutSet } from "@/entities/workout-session";
+import { API_BASE } from "@/shared/lib/api/client";
 
 const ATHLETE_WITH_HISTORY = "ath_1";
 const ATHLETE_INACTIVE = "ath_inactive";
@@ -92,7 +92,14 @@ function seedSessions(): WorkoutSession[] {
 function seedSets(): Record<string, WorkoutSet[]> {
   return {
     s1: [
-      makeSet({ id: "set1", sessionId: "s1", setIndex: 0, weight: 80, reps: 8, rir: 2 }),
+      makeSet({
+        id: "set1",
+        sessionId: "s1",
+        setIndex: 0,
+        weight: 80,
+        reps: 8,
+        rir: 2,
+      }),
       makeSet({
         id: "set2",
         sessionId: "s1",
@@ -104,7 +111,16 @@ function seedSets(): Record<string, WorkoutSet[]> {
       }),
     ],
     s2: [],
-    s3: [makeSet({ id: "set3", sessionId: "s3", setIndex: 0, weight: 60, reps: 10, rir: 3 })],
+    s3: [
+      makeSet({
+        id: "set3",
+        sessionId: "s3",
+        setIndex: 0,
+        weight: 60,
+        reps: 10,
+        rir: 3,
+      }),
+    ],
   };
 }
 
@@ -124,11 +140,18 @@ export function clearWorkoutSessions(): void {
 /** Troca o histórico do aluno por `count` sessões antigas (`old_1` a mais recente), para paginar. */
 export function seedManySessions(count: number): void {
   sessions = Array.from({ length: count }, (_, index) =>
-    makeSession({ id: `old_${index + 1}`, startedAt: ago((index + 1) * DAY_MS), endedAt: ago((index + 1) * DAY_MS - HOUR_MS) }),
+    makeSession({
+      id: `old_${index + 1}`,
+      startedAt: ago((index + 1) * DAY_MS),
+      endedAt: ago((index + 1) * DAY_MS - HOUR_MS),
+    }),
   );
 }
 
-const notFound = () => HttpResponse.json(errorBody("ATHLETE_NOT_FOUND", "Athlete not found."), { status: 404 });
+const notFound = () =>
+  HttpResponse.json(errorBody("ATHLETE_NOT_FOUND", "Athlete not found."), {
+    status: 404,
+  });
 
 export const workoutSessionHandlers = [
   http.get(`${API_BASE}/sessions`, ({ request }) => {
@@ -141,15 +164,26 @@ export const workoutSessionHandlers = [
     const items = sessions
       .filter((session) => session.athleteId === athleteId)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-      .map((session) => ({ ...session, setCount: (sets[session.id] ?? []).length }));
+      .map((session) => ({
+        ...session,
+        setCount: (sets[session.id] ?? []).length,
+      }));
 
-    return HttpResponse.json({ items: items.slice(offset, offset + limit), total: items.length, limit, offset });
+    return HttpResponse.json({
+      items: items.slice(offset, offset + limit),
+      total: items.length,
+      limit,
+      offset,
+    });
   }),
 
   http.get(`${API_BASE}/sessions/:id`, ({ params }) => {
     const session = sessions.find((item) => item.id === params.id);
     if (!session) {
-      return HttpResponse.json(errorBody("SESSION_NOT_FOUND", "Session not found."), { status: 404 });
+      return HttpResponse.json(
+        errorBody("SESSION_NOT_FOUND", "Session not found."),
+        { status: 404 },
+      );
     }
 
     return HttpResponse.json({ ...session, sets: sets[session.id] ?? [] });

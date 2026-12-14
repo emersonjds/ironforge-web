@@ -1,20 +1,24 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useCoachProfile } from "../api/use-coach-profile";
-import { useUpdateCoachProfile } from "../api/use-update-coach-profile";
+import Checkbox from "@/components/form/input/Checkbox";
+import Input from "@/components/form/input/InputField";
+import TextArea from "@/components/form/input/TextArea";
+import Label from "@/components/form/Label";
+import Button from "@/components/ui/button/Button";
+import {
+  SPECIALTY_LABELS,
+  SPECIALTY_OPTIONS,
+  SpecialtySchema,
+} from "@/entities/coach-profile";
 import { Card } from "@/shared/ui/card";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
-import Button from "@/components/ui/button/Button";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
-import TextArea from "@/components/form/input/TextArea";
-import Checkbox from "@/components/form/input/Checkbox";
-import { SpecialtySchema, SPECIALTY_OPTIONS, SPECIALTY_LABELS } from "@/entities/coach-profile";
+import { useCoachProfile } from "../api/use-coach-profile";
+import { useUpdateCoachProfile } from "../api/use-update-coach-profile";
 
 export const CoachProfileFormSchema = z.object({
   displayName: z.string().min(1, "Informe o nome"),
@@ -38,7 +42,13 @@ export function CoachProfileScreen() {
     formState: { errors, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(CoachProfileFormSchema),
-    defaultValues: { displayName: "", slug: "", cref: "", specialties: [], bio: "" },
+    defaultValues: {
+      displayName: "",
+      slug: "",
+      cref: "",
+      specialties: [],
+      bio: "",
+    },
   });
 
   useEffect(() => {
@@ -66,7 +76,8 @@ export function CoachProfileScreen() {
       },
       {
         onSuccess: () => toast.success("Perfil atualizado."),
-        onError: () => setErrorMessage("Não foi possível salvar o perfil. Tente novamente."),
+        onError: () =>
+          setErrorMessage("Não foi possível salvar o perfil. Tente novamente."),
       },
     );
   };
@@ -77,7 +88,10 @@ export function CoachProfileScreen() {
   const cref = useWatch({ control, name: "cref" });
   const slug = useWatch({ control, name: "slug" });
 
-  const toggleSpecialty = (value: (typeof SPECIALTY_OPTIONS)[number][0], checked: boolean) => {
+  const toggleSpecialty = (
+    value: (typeof SPECIALTY_OPTIONS)[number][0],
+    checked: boolean,
+  ) => {
     const current = specialties ?? [];
     setValue(
       "specialties",
@@ -113,12 +127,16 @@ export function CoachProfileScreen() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Perfil</h1>
+          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            Perfil
+          </h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-            Seus dados profissionais e o que o aluno vê antes de treinar com você.
+            Seus dados profissionais e o que o aluno vê antes de treinar com
+            você.
           </p>
           <p className="mt-1 text-theme-xs font-medium text-gray-400">
-            {data.activeAthleteCount} {data.activeAthleteCount === 1 ? "aluno ativo" : "alunos ativos"}
+            {data.activeAthleteCount}{" "}
+            {data.activeAthleteCount === 1 ? "aluno ativo" : "alunos ativos"}
           </p>
         </div>
         <Button type="submit" size="sm" disabled={update.isPending || !isDirty}>
@@ -138,12 +156,22 @@ export function CoachProfileScreen() {
             <Input
               id="cp-name"
               value={name}
-              onChange={(e) => setValue("displayName", e.target.value, { shouldDirty: true, shouldValidate: true })}
+              onChange={(e) =>
+                setValue("displayName", e.target.value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
               error={!!errors.displayName}
-              aria-describedby={errors.displayName ? "cp-name-error" : undefined}
+              aria-describedby={
+                errors.displayName ? "cp-name-error" : undefined
+              }
             />
             {errors.displayName ? (
-              <p id="cp-name-error" className="mt-1 text-theme-xs text-error-500">
+              <p
+                id="cp-name-error"
+                className="mt-1 text-theme-xs text-error-500"
+              >
                 {errors.displayName.message}
               </p>
             ) : null}
@@ -153,7 +181,9 @@ export function CoachProfileScreen() {
             <Input
               id="cp-cref"
               value={cref}
-              onChange={(e) => setValue("cref", e.target.value, { shouldDirty: true })}
+              onChange={(e) =>
+                setValue("cref", e.target.value, { shouldDirty: true })
+              }
             />
           </div>
           <fieldset>
@@ -179,13 +209,21 @@ export function CoachProfileScreen() {
               <Input
                 id="cp-slug"
                 value={slug}
-                onChange={(e) => setValue("slug", e.target.value, { shouldDirty: true, shouldValidate: true })}
+                onChange={(e) =>
+                  setValue("slug", e.target.value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 error={!!errors.slug}
                 aria-describedby={errors.slug ? "cp-slug-error" : undefined}
               />
             </div>
             {errors.slug ? (
-              <p id="cp-slug-error" className="mt-1 text-theme-xs text-error-500">
+              <p
+                id="cp-slug-error"
+                className="mt-1 text-theme-xs text-error-500"
+              >
                 {errors.slug.message}
               </p>
             ) : null}
@@ -196,11 +234,19 @@ export function CoachProfileScreen() {
               id="cp-bio"
               rows={4}
               value={bio}
-              onChange={(value) => setValue("bio", value, { shouldDirty: true, shouldValidate: true })}
+              onChange={(value) =>
+                setValue("bio", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
               error={!!errors.bio}
             />
             {errors.bio ? (
-              <p id="cp-bio-error" className="mt-1 text-theme-xs text-error-500">
+              <p
+                id="cp-bio-error"
+                className="mt-1 text-theme-xs text-error-500"
+              >
                 {errors.bio.message}
               </p>
             ) : null}
@@ -234,9 +280,13 @@ export function CoachProfileScreen() {
                   {name || "Seu nome"}
                 </h3>
                 <p className="text-theme-sm text-brand-500 dark:text-brand-accent">
-                  {specialtyLabels.length > 0 ? specialtyLabels.join(", ") : "Especialidade"}
+                  {specialtyLabels.length > 0
+                    ? specialtyLabels.join(", ")
+                    : "Especialidade"}
                 </p>
-                <p className="text-theme-xs text-gray-400">CREF {cref || "—"}</p>
+                <p className="text-theme-xs text-gray-400">
+                  CREF {cref || "—"}
+                </p>
               </div>
             </div>
             <p className="mt-4 text-theme-sm leading-relaxed text-gray-600 dark:text-gray-300">

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PerformerGenderSchema, PlaybackSchema, VideoSourceSchema } from "@/entities/video";
+import {
+  PerformerGenderSchema,
+  PlaybackSchema,
+  VideoSourceSchema,
+} from "@/entities/video";
 
 // Réplica de ironforge-api/src/modules/videos/schema.ts (demoSchema) — vínculo
 // vídeo ↔ exercício, dono do próprio vínculo: usar um vídeo do catálogo e
@@ -29,7 +33,11 @@ export type ExerciseDemo = z.infer<typeof ExerciseDemoSchema>;
 export const LinkExerciseDemoInputSchema = z.object({
   videoId: z.string(),
   isPrimary: z.boolean().default(false),
-  coachNote: z.string().max(280, "Máximo de 280 caracteres").nullable().default(null),
+  coachNote: z
+    .string()
+    .max(280, "Máximo de 280 caracteres")
+    .nullable()
+    .default(null),
 });
 export type LinkExerciseDemoInput = z.infer<typeof LinkExerciseDemoInputSchema>;
 

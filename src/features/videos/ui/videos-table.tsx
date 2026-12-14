@@ -1,14 +1,17 @@
 "use client";
 
-import type { Video } from "@/entities/video";
-import { VIDEO_STATUS_LABEL, VIDEO_SOURCE_LABEL } from "@/entities/video";
-import { Card } from "@/shared/ui/card";
-import Badge from "@/components/ui/badge/Badge";
 import Checkbox from "@/components/form/input/Checkbox";
+import Badge from "@/components/ui/badge/Badge";
+import type { Video } from "@/entities/video";
+import { VIDEO_SOURCE_LABEL, VIDEO_STATUS_LABEL } from "@/entities/video";
+import { Card } from "@/shared/ui/card";
 import { PerformerChip } from "./performer-chip";
 import { RowMenu } from "./row-menu";
 
-const STATUS_COLOR: Record<Video["status"], "primary" | "warning" | "light" | "error"> = {
+const STATUS_COLOR: Record<
+  Video["status"],
+  "primary" | "warning" | "light" | "error"
+> = {
   ready: "primary",
   processing: "warning",
   pending: "light",
@@ -54,12 +57,17 @@ export function VideosTable({
   onDelete,
   onPreview,
 }: VideosTableProps) {
-  const allSelected = items.length > 0 && items.every((v) => selectedIds.has(v.id));
+  const allSelected =
+    items.length > 0 && items.every((v) => selectedIds.has(v.id));
   const someSelected = items.some((v) => selectedIds.has(v.id));
 
   return (
     <Card className="overflow-x-auto rounded-xl">
-      <table className="min-w-full text-left" aria-busy={isLoading ? true : undefined} aria-rowcount={items.length}>
+      <table
+        className="min-w-full text-left"
+        aria-busy={isLoading ? true : undefined}
+        aria-rowcount={items.length}
+      >
         <caption className="sr-only">Biblioteca de vídeos</caption>
         <thead>
           <tr className="border-b border-gray-200 dark:border-stroke-dark">
@@ -90,14 +98,21 @@ export function VideosTable({
             ? Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk-${i}`} className="h-16">
                   {COLS.map((c, j) => (
-                    <td key={c.label || j} className={`px-4 py-4 ${c.secondary ? SECONDARY_CELL : ""}`}>
+                    <td
+                      key={c.label || j}
+                      className={`px-4 py-4 ${c.secondary ? SECONDARY_CELL : ""}`}
+                    >
                       <div className="h-4 w-20 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
                     </td>
                   ))}
                 </tr>
               ))
             : items.map((video, index) => (
-                <tr key={video.id} aria-rowindex={index + 1} className="h-16 hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                <tr
+                  key={video.id}
+                  aria-rowindex={index + 1}
+                  className="h-16 hover:bg-gray-50 dark:hover:bg-white/[0.02]"
+                >
                   <td className="px-4 py-3">
                     <Checkbox
                       checked={selectedIds.has(video.id)}
@@ -108,10 +123,16 @@ export function VideosTable({
                   <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
                     <div className="flex h-[54px] w-24 items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
                       {video.thumbnailUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={video.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                        // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
+                        <img
+                          src={video.thumbnailUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
-                        <span aria-hidden className="text-lg text-gray-300">▶</span>
+                        <span aria-hidden className="text-lg text-gray-300">
+                          ▶
+                        </span>
                       )}
                     </div>
                   </td>
@@ -129,23 +150,30 @@ export function VideosTable({
                       </Badge>
                     )}
                     <p className="mt-0.5 text-theme-xs text-gray-500 sm:hidden dark:text-gray-400">
-                      {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
+                      {VIDEO_SOURCE_LABEL[video.source]} ·{" "}
+                      {duration(video.durationSeconds)}
                     </p>
                     {video.status === "error" && (
                       <p className="mt-1 flex items-center gap-1 text-theme-xs text-error-600 dark:text-error-400">
-                        <span aria-hidden>(!)</span> {video.errorReason ?? "Falha no envio."}
+                        <span aria-hidden>(!)</span>{" "}
+                        {video.errorReason ?? "Falha no envio."}
                       </p>
                     )}
                   </td>
                   <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
                     <PerformerChip value={video.performerGender} />
                   </td>
-                  <td className={`px-4 py-3 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
-                    {VIDEO_SOURCE_LABEL[video.source]} · {duration(video.durationSeconds)}
+                  <td
+                    className={`px-4 py-3 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}
+                  >
+                    {VIDEO_SOURCE_LABEL[video.source]} ·{" "}
+                    {duration(video.durationSeconds)}
                   </td>
                   <td className="px-4 py-3">
                     <Badge size="sm" color={STATUS_COLOR[video.status]}>
-                      {video.status === "error" ? <span aria-hidden>(!) </span> : null}
+                      {video.status === "error" ? (
+                        <span aria-hidden>(!) </span>
+                      ) : null}
                       {VIDEO_STATUS_LABEL[video.status]}
                     </Badge>
                   </td>

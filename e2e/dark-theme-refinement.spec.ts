@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Tarefa: dark-theme-refinement (spec: docs/specs/dark-theme-refinement.md)
@@ -26,7 +26,9 @@ async function login(page: Page) {
 
 async function esperarTreinosCarregado(page: Page) {
   await expect(page.getByRole("heading", { name: "Treinos" })).toBeVisible();
-  await expect(page.locator("article").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("article").first()).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(
     page.getByRole("button", { name: /Enviar p\/ turma/i }).first(),
   ).toBeVisible({ timeout: 20_000 });

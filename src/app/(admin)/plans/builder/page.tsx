@@ -6,7 +6,11 @@ export const metadata: Metadata = { title: "Editor de treino | IronForge" };
 
 export default function PlanBuilderPage() {
   return (
-    <Suspense fallback={<p className="text-theme-sm text-gray-400">Carregando editor…</p>}>
+    <Suspense
+      fallback={
+        <p className="text-theme-sm text-gray-400">Carregando editor…</p>
+      }
+    >
       <PlanBuilder />
     </Suspense>
   );

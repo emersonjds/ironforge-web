@@ -1,10 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
-import { server } from "./msw/server";
-import { saveSession, clearSession } from "@/shared/lib/auth/session";
-import { resetMockSession, TEST_SESSION } from "./msw/auth-handlers";
+import { clearSession, saveSession } from "@/shared/lib/auth/session";
 import { useToastStore } from "@/shared/ui/toast/toast-store";
+import { resetMockSession, TEST_SESSION } from "./msw/auth-handlers";
+import { server } from "./msw/server";
 
 // JSDOM não implementa window.matchMedia — mock mínimo necessário para
 // componentes que checam prefers-reduced-motion.

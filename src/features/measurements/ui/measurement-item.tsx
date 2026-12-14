@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { Measurement } from "@/entities/measurement";
-import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDownIcon, PencilIcon, TrashBinIcon } from "@/icons";
 import { formatDate, formatDelta, formatMetric } from "../lib/format";
 import { MeasurementPhotos } from "./measurement-photos";
@@ -29,21 +35,42 @@ const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
 const ACTION =
   "inline-flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
-export function MeasurementItem({ measurement, previous, onEdit, onDelete }: MeasurementItemProps) {
+export function MeasurementItem({
+  measurement,
+  previous,
+  onEdit,
+  onDelete,
+}: MeasurementItemProps) {
   const [showDetail, setShowDetail] = useState(false);
   const [showPhotos, setShowPhotos] = useState(false);
 
-  const weightDelta = formatDelta(measurement.weightKg, previous?.weightKg ?? null, "kg");
-  const waistDelta = formatDelta(measurement.waistCm, previous?.waistCm ?? null, "cm");
+  const weightDelta = formatDelta(
+    measurement.weightKg,
+    previous?.weightKg ?? null,
+    "kg",
+  );
+  const waistDelta = formatDelta(
+    measurement.waistCm,
+    previous?.waistCm ?? null,
+    "cm",
+  );
   const measuredAt = formatDate(measurement.measuredAt);
 
   return (
     <>
       <TableRow className="border-t border-gray-100 dark:border-gray-800">
-        <TableCell className={`${CELL} font-medium text-gray-800 dark:text-white/90`}>{measuredAt}</TableCell>
+        <TableCell
+          className={`${CELL} font-medium text-gray-800 dark:text-white/90`}
+        >
+          {measuredAt}
+        </TableCell>
         <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>
           {formatMetric(measurement.weightKg, "kg")}
-          {weightDelta && <span className="ml-1 text-gray-400 dark:text-gray-500">({weightDelta})</span>}
+          {weightDelta && (
+            <span className="ml-1 text-gray-400 dark:text-gray-500">
+              ({weightDelta})
+            </span>
+          )}
         </TableCell>
         <TableCell className={`${CELL} whitespace-nowrap tabular-nums`}>
           {formatMetric(measurement.bodyFatPercent, "% gordura")}
@@ -58,7 +85,9 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
               title={showDetail ? "Ocultar detalhes" : "Detalhes"}
               className={`${ACTION} text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200`}
             >
-              <ChevronDownIcon className={`size-5 transition-transform ${showDetail ? "rotate-180" : ""}`} />
+              <ChevronDownIcon
+                className={`size-5 transition-transform ${showDetail ? "rotate-180" : ""}`}
+              />
             </button>
             <button
               type="button"
@@ -102,14 +131,22 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
                 </TableHeader>
                 <TableBody>
                   {CIRCUMFERENCE_FIELDS.map((field) => (
-                    <TableRow key={field.key} className="border-t border-gray-100 dark:border-gray-800">
+                    <TableRow
+                      key={field.key}
+                      className="border-t border-gray-100 dark:border-gray-800"
+                    >
                       <TableCell className="px-3 py-2 text-theme-xs text-gray-500 dark:text-gray-400">
                         {field.label}
                       </TableCell>
                       <TableCell className="px-3 py-2 text-theme-xs tabular-nums text-gray-700 dark:text-gray-300">
-                        {formatMetric(measurement[field.key] as number | null, "cm")}
+                        {formatMetric(
+                          measurement[field.key] as number | null,
+                          "cm",
+                        )}
                         {field.key === "waistCm" && waistDelta && (
-                          <span className="ml-1 text-gray-400 dark:text-gray-500">({waistDelta})</span>
+                          <span className="ml-1 text-gray-400 dark:text-gray-500">
+                            ({waistDelta})
+                          </span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -119,7 +156,9 @@ export function MeasurementItem({ measurement, previous, onEdit, onDelete }: Mea
             </div>
 
             {measurement.notes && (
-              <p className="mt-3 text-theme-xs text-gray-500 dark:text-gray-400">{measurement.notes}</p>
+              <p className="mt-3 text-theme-xs text-gray-500 dark:text-gray-400">
+                {measurement.notes}
+              </p>
             )}
 
             <button

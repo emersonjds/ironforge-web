@@ -1,17 +1,21 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
-import { MUSCLE_LABELS, EQUIPMENT_LABELS, type Exercise } from "@/entities/exercise";
-import Button from "@/components/ui/button/Button";
-import Badge from "@/components/ui/badge/Badge";
 import InputField from "@/components/form/input/InputField";
+import Badge from "@/components/ui/badge/Badge";
+import Button from "@/components/ui/button/Button";
+import {
+  EQUIPMENT_LABELS,
+  type Exercise,
+  MUSCLE_LABELS,
+} from "@/entities/exercise";
+import { PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { Card } from "@/shared/ui/card";
 import { TabList } from "@/shared/ui/tabs";
-import { PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
 import { useExerciseLibrary } from "../api/use-exercise-mutations";
-import { ExerciseFormModal } from "./exercise-form-modal";
 import { DeleteExerciseDialog } from "./delete-exercise-dialog";
 import { BaseExerciseName, ExerciseDetailModal } from "./exercise-detail-modal";
+import { ExerciseFormModal } from "./exercise-form-modal";
 
 type FormTarget = { exercise?: Exercise; baseExerciseId?: string } | null;
 type OwnerTab = "all" | "mine" | "catalog";
@@ -32,7 +36,15 @@ export function ExerciseLibrary() {
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
   const [detail, setDetail] = useState<Exercise | null>(null);
   const [ownerTab, setOwnerTab] = useState<OwnerTab>("all");
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useExerciseLibrary(
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useExerciseLibrary(
     deferredSearch,
     ownerTab === "all" ? undefined : ownerTab,
   );
@@ -42,13 +54,19 @@ export function ExerciseLibrary() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Exercícios</h1>
+          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            Exercícios
+          </h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-            Catálogo IronForge e as suas variações. Clique em um exercício para ver o vídeo e criar a sua variação; no
-            treino, todos aparecem no seletor.
+            Catálogo IronForge e as suas variações. Clique em um exercício para
+            ver o vídeo e criar a sua variação; no treino, todos aparecem no
+            seletor.
           </p>
         </div>
-        <Button startIcon={<PlusIcon className="size-4" />} onClick={() => setFormTarget({})}>
+        <Button
+          startIcon={<PlusIcon className="size-4" />}
+          onClick={() => setFormTarget({})}
+        >
           Novo exercício
         </Button>
       </header>
@@ -99,22 +117,32 @@ export function ExerciseLibrary() {
           setDeleteTarget(exercise);
         }}
       />
-      <DeleteExerciseDialog exercise={deleteTarget} onClose={() => setDeleteTarget(null)} />
+      <DeleteExerciseDialog
+        exercise={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+      />
 
       {isLoading ? (
-        <p role="status" className="text-theme-sm text-gray-500 dark:text-gray-400">
+        <p
+          role="status"
+          className="text-theme-sm text-gray-500 dark:text-gray-400"
+        >
           Carregando exercícios…
         </p>
       ) : isError ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
-          <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar os exercícios.</p>
+          <p className="text-theme-sm text-error-600 dark:text-error-400">
+            Não foi possível carregar os exercícios.
+          </p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
             Tentar de novo
           </Button>
         </Card>
       ) : items.length === 0 ? (
         <Card className="p-10 text-center">
-          <p className="text-theme-sm text-gray-500 dark:text-gray-400">Nenhum exercício encontrado.</p>
+          <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+            Nenhum exercício encontrado.
+          </p>
         </Card>
       ) : (
         <Card className="overflow-hidden">
@@ -122,7 +150,10 @@ export function ExerciseLibrary() {
             {items.map((exercise) => {
               const isOwn = !!exercise.ownerCoachId;
               return (
-                <li key={exercise.id} className="flex items-center gap-1 px-2 py-1">
+                <li
+                  key={exercise.id}
+                  className="flex items-center gap-1 px-2 py-1"
+                >
                   <button
                     type="button"
                     onClick={() => setDetail(exercise)}
@@ -134,8 +165,11 @@ export function ExerciseLibrary() {
                       </span>
                       {exercise.primaryMuscle && exercise.equipment && (
                         <span className="block truncate text-theme-xs text-gray-500 dark:text-gray-400">
-                          {MUSCLE_LABELS[exercise.primaryMuscle]} · {EQUIPMENT_LABELS[exercise.equipment]}
-                          {exercise.baseExerciseId && <BaseExerciseName id={exercise.baseExerciseId} />}
+                          {MUSCLE_LABELS[exercise.primaryMuscle]} ·{" "}
+                          {EQUIPMENT_LABELS[exercise.equipment]}
+                          {exercise.baseExerciseId && (
+                            <BaseExerciseName id={exercise.baseExerciseId} />
+                          )}
                         </span>
                       )}
                     </span>
@@ -171,7 +205,12 @@ export function ExerciseLibrary() {
       )}
 
       {hasNextPage && !isError && (
-        <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={isFetchingNextPage}
+          onClick={() => fetchNextPage()}
+        >
           {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
         </Button>
       )}

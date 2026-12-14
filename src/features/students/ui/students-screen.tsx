@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { OPEN_STATUSES, useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
+import { OPEN_STATUSES, useAthletes } from "@/entities/athlete";
+import { Card } from "@/shared/ui/card";
 import { LoadMore } from "@/shared/ui/load-more";
 import { useStudentsFilter } from "../model/use-students-filter";
-import { StudentsFilters } from "./students-filters";
-import { StudentsTable } from "./students-table";
 import { InviteAthleteModal } from "./invite-athlete-modal";
 import { RemoveAthleteModal } from "./remove-athlete-modal";
-import { Card } from "@/shared/ui/card";
+import { StudentsFilters } from "./students-filters";
+import { StudentsTable } from "./students-table";
 
 export function StudentsScreen() {
-  const { search, setSearch, quickFilter, setQuickFilter, clear, isFiltering } = useStudentsFilter();
+  const { search, setSearch, quickFilter, setQuickFilter, clear, isFiltering } =
+    useStudentsFilter();
   const athletes = useAthletes({
     search,
     status: quickFilter.kind === "status" ? quickFilter.status : OPEN_STATUSES,
@@ -50,11 +51,7 @@ export function StudentsScreen() {
       />
 
       {isError && !data ? (
-        <Card
-          variant="alert"
-          role="alert"
-          className="p-6 text-center"
-        >
+        <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">
             Não foi possível carregar seus alunos.
           </p>
@@ -105,7 +102,10 @@ export function StudentsScreen() {
               </button>
             </Card>
           ) : (
-            <StudentsTable items={filtered} onRemove={(a) => setRemoveTarget(a)} />
+            <StudentsTable
+              items={filtered}
+              onRemove={(a) => setRemoveTarget(a)}
+            />
           )}
 
           <LoadMore {...athletes} />

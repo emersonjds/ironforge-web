@@ -1,9 +1,10 @@
-import { http, HttpResponse } from "msw";
+import { HttpResponse, http } from "msw";
+import { type Exercise, ExerciseInputSchema } from "@/entities/exercise";
 import { API_BASE } from "@/shared/lib/api/client";
-import { ExerciseInputSchema, type Exercise } from "@/entities/exercise";
 import { TEST_SESSION } from "./auth-handlers";
 
-const unauthorized = (request: Request) => !request.headers.get("Authorization");
+const unauthorized = (request: Request) =>
+  !request.headers.get("Authorization");
 
 const NAMED_EXERCISES: Exercise[] = [
   { id: "ex_1", name: "Agachamento livre" },
@@ -19,7 +20,10 @@ export function devExercises(): Exercise[] {
     id: `ex_${NAMED_EXERCISES.length + i + 1}`,
     name: `Exercício variado ${i + 1}`,
   }));
-  return [...NAMED_EXERCISES, ...rest].map((exercise) => ({ ...exercise, ownerCoachId: null }));
+  return [...NAMED_EXERCISES, ...rest].map((exercise) => ({
+    ...exercise,
+    ownerCoachId: null,
+  }));
 }
 
 let exercises = devExercises();
@@ -31,20 +35,42 @@ export function resetExercises(): void {
 }
 
 const notFound = () =>
-  HttpResponse.json({ error: { code: "NOT_FOUND", message: "Exercício não encontrado", details: {} } }, { status: 404 });
+  HttpResponse.json(
+    {
+      error: {
+        code: "NOT_FOUND",
+        message: "Exercício não encontrado",
+        details: {},
+      },
+    },
+    { status: 404 },
+  );
 
 const baseNotFound = (baseExerciseId: string | null | undefined) =>
   !!baseExerciseId &&
-  !exercises.some((e) => e.id === baseExerciseId && (!e.ownerCoachId || e.ownerCoachId === TEST_SESSION.user.id));
+  !exercises.some(
+    (e) =>
+      e.id === baseExerciseId &&
+      (!e.ownerCoachId || e.ownerCoachId === TEST_SESSION.user.id),
+  );
 
 const baseNotFoundResponse = () =>
   HttpResponse.json(
-    { error: { code: "BASE_EXERCISE_NOT_FOUND", message: "Exercício base não encontrado", details: {} } },
+    {
+      error: {
+        code: "BASE_EXERCISE_NOT_FOUND",
+        message: "Exercício base não encontrado",
+        details: {},
+      },
+    },
     { status: 404 },
   );
 
 const ownedBy = (id: unknown) =>
-  exercises.find((exercise) => exercise.id === id && exercise.ownerCoachId === TEST_SESSION.user.id);
+  exercises.find(
+    (exercise) =>
+      exercise.id === id && exercise.ownerCoachId === TEST_SESSION.user.id,
+  );
 
 export const exerciseHandlers = [
   http.get(`${API_BASE}/exercises`, ({ request }) => {
@@ -62,7 +88,12 @@ export const exerciseHandlers = [
         (owner !== "catalog" || !e.ownerCoachId) &&
         (!baseExerciseId || e.baseExerciseId === baseExerciseId),
     );
-    return HttpResponse.json({ items: matches.slice(offset, offset + limit), total: matches.length, limit, offset });
+    return HttpResponse.json({
+      items: matches.slice(offset, offset + limit),
+      total: matches.length,
+      limit,
+      offset,
+    });
   }),
 
   http.get(`${API_BASE}/exercises/:id`, ({ request, params }) => {
@@ -75,7 +106,11 @@ export const exerciseHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const input = ExerciseInputSchema.parse(await request.json());
     if (baseNotFound(input.baseExerciseId)) return baseNotFoundResponse();
-    const created: Exercise = { id: `own_${nextId++}`, ...input, ownerCoachId: TEST_SESSION.user.id };
+    const created: Exercise = {
+      id: `own_${nextId++}`,
+      ...input,
+      ownerCoachId: TEST_SESSION.user.id,
+    };
     exercises = [created, ...exercises];
     return HttpResponse.json(created, { status: 201 });
   }),
@@ -87,7 +122,9 @@ export const exerciseHandlers = [
     const input = ExerciseInputSchema.parse(await request.json());
     if (baseNotFound(input.baseExerciseId)) return baseNotFoundResponse();
     const updated: Exercise = { ...current, ...input };
-    exercises = exercises.map((exercise) => (exercise.id === updated.id ? updated : exercise));
+    exercises = exercises.map((exercise) =>
+      exercise.id === updated.id ? updated : exercise,
+    );
     return HttpResponse.json(updated);
   }),
 

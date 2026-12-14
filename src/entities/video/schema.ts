@@ -4,7 +4,12 @@ import { z } from "zod";
 // Zod é a fonte; tipos via z.infer<>.
 export const PerformerGenderSchema = z.enum(["male", "female", "all"]);
 export const VideoSourceSchema = z.enum(["upload", "youtube"]);
-export const VideoStatusSchema = z.enum(["pending", "processing", "ready", "error"]);
+export const VideoStatusSchema = z.enum([
+  "pending",
+  "processing",
+  "ready",
+  "error",
+]);
 export type PerformerGender = z.infer<typeof PerformerGenderSchema>;
 export type VideoSource = z.infer<typeof VideoSourceSchema>;
 export type VideoStatus = z.infer<typeof VideoStatusSchema>;
@@ -47,7 +52,9 @@ export const PlaybackSchema = z.discriminatedUnion("kind", [
 ]);
 export type Playback = z.infer<typeof PlaybackSchema>;
 
-export const VideoWithPlaybackSchema = VideoSchema.extend({ playback: PlaybackSchema });
+export const VideoWithPlaybackSchema = VideoSchema.extend({
+  playback: PlaybackSchema,
+});
 export type VideoWithPlayback = z.infer<typeof VideoWithPlaybackSchema>;
 
 export const VideoListResponseSchema = z.object({
@@ -73,15 +80,21 @@ export const CreateYoutubeVideoInputSchema = z.object({
   title: z.string().min(2, "Título muito curto").max(140),
   performerGender: PerformerGenderSchema.default("all"),
 });
-export type CreateYoutubeVideoInput = z.infer<typeof CreateYoutubeVideoInputSchema>;
+export type CreateYoutubeVideoInput = z.infer<
+  typeof CreateYoutubeVideoInputSchema
+>;
 
 export const CreateVideoUploadInputSchema = z.object({
   title: z.string().min(2, "Título muito curto").max(140),
-  contentType: z.string().regex(/^video\/[a-z0-9.+-]+$/i, "Tipo de arquivo não suportado"),
+  contentType: z
+    .string()
+    .regex(/^video\/[a-z0-9.+-]+$/i, "Tipo de arquivo não suportado"),
   sizeBytes: z.number().int().positive(),
   performerGender: PerformerGenderSchema.default("all"),
 });
-export type CreateVideoUploadInput = z.infer<typeof CreateVideoUploadInputSchema>;
+export type CreateVideoUploadInput = z.infer<
+  typeof CreateVideoUploadInputSchema
+>;
 
 export const VideoUploadTicketSchema = z.object({
   videoId: z.string(),
@@ -100,23 +113,35 @@ export const UpdateVideoInputSchema = z
   .partial();
 export type UpdateVideoInput = z.infer<typeof UpdateVideoInputSchema>;
 
-export const PERFORMER_LABEL: Record<z.infer<typeof PerformerGenderSchema>, string> = {
+export const PERFORMER_LABEL: Record<
+  z.infer<typeof PerformerGenderSchema>,
+  string
+> = {
   male: "Masculino",
   female: "Feminino",
   all: "Ambos",
 };
-export const PERFORMER_LETTER: Record<z.infer<typeof PerformerGenderSchema>, string> = {
+export const PERFORMER_LETTER: Record<
+  z.infer<typeof PerformerGenderSchema>,
+  string
+> = {
   male: "M",
   female: "F",
   all: "M+F",
 };
-export const VIDEO_STATUS_LABEL: Record<z.infer<typeof VideoStatusSchema>, string> = {
+export const VIDEO_STATUS_LABEL: Record<
+  z.infer<typeof VideoStatusSchema>,
+  string
+> = {
   pending: "Enviando",
   processing: "Processando",
   ready: "Pronto",
   error: "Erro",
 };
-export const VIDEO_SOURCE_LABEL: Record<z.infer<typeof VideoSourceSchema>, string> = {
+export const VIDEO_SOURCE_LABEL: Record<
+  z.infer<typeof VideoSourceSchema>,
+  string
+> = {
   upload: "Arquivo",
   youtube: "YouTube",
 };

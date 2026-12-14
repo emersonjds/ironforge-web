@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { server } from "../msw/server";
-import { AuthProvider } from "@/context/AuthContext";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import SignInForm from "@/components/auth/SignInForm";
+import { AuthProvider } from "@/context/AuthContext";
+import { server } from "../msw/server";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -19,13 +19,24 @@ function renderForm() {
 }
 
 function submit(email: string, password: string) {
-  fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText(/^senha/i), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText(/e-mail/i), {
+    target: { value: email },
+  });
+  fireEvent.change(screen.getByLabelText(/^senha/i), {
+    target: { value: password },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
 }
 
 function failLogin(status: number, code: string) {
-  server.use(http.post("*/api/session/login", () => HttpResponse.json({ error: { code, message: code, details: {} } }, { status })));
+  server.use(
+    http.post("*/api/session/login", () =>
+      HttpResponse.json(
+        { error: { code, message: code, details: {} } },
+        { status },
+      ),
+    ),
+  );
 }
 
 afterEach(() => {
@@ -38,28 +49,40 @@ describe("SignInForm", () => {
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
-    expect(await screen.findByLabelText(/e-mail/i)).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText(/^senha/i)).toHaveAttribute("aria-invalid", "true");
+    expect(await screen.findByLabelText(/e-mail/i)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText(/^senha/i)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 
   it("shows invalid credentials on 401", async () => {
     renderForm();
     submit("personal@ironforge.test", "senha-errada");
-    expect(await screen.findByText("E-mail ou senha inválidos.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("E-mail ou senha inválidos."),
+    ).toBeInTheDocument();
   });
 
   it("sends a student account to the app", async () => {
     failLogin(403, "ATHLETE_ACCOUNT");
     renderForm();
     submit("aluno@ironforge.test", "qualquer-senha");
-    expect(await screen.findByText(/esta conta é de aluno/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/esta conta é de aluno/i),
+    ).toBeInTheDocument();
   });
 
   it("shows a generic message for any other failure", async () => {
     failLogin(500, "BOOM");
     renderForm();
     submit("personal@ironforge.test", "qualquer-senha");
-    expect(await screen.findByText("Não foi possível entrar. Tente novamente.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível entrar. Tente novamente."),
+    ).toBeInTheDocument();
   });
 
   it("toggles password visibility from a named button", () => {
@@ -78,8 +101,12 @@ describe("SignInForm", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_DEV_EMAIL", "dev@ironforge.test");
     vi.stubEnv("NEXT_PUBLIC_DEV_PASSWORD", "dev-senha");
-    const { default: DevSignInForm } = await import("@/components/auth/SignInForm");
-    const { AuthProvider: DevAuthProvider } = await import("@/context/AuthContext");
+    const { default: DevSignInForm } = await import(
+      "@/components/auth/SignInForm"
+    );
+    const { AuthProvider: DevAuthProvider } = await import(
+      "@/context/AuthContext"
+    );
     render(
       <DevAuthProvider>
         <DevSignInForm />
@@ -92,8 +119,12 @@ describe("SignInForm", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_DEV_EMAIL", undefined);
     vi.stubEnv("NEXT_PUBLIC_DEV_PASSWORD", undefined);
-    const { default: DevSignInForm } = await import("@/components/auth/SignInForm");
-    const { AuthProvider: DevAuthProvider } = await import("@/context/AuthContext");
+    const { default: DevSignInForm } = await import(
+      "@/components/auth/SignInForm"
+    );
+    const { AuthProvider: DevAuthProvider } = await import(
+      "@/context/AuthContext"
+    );
     render(
       <DevAuthProvider>
         <DevSignInForm />

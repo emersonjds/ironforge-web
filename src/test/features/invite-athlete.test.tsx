@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { delay, http, HttpResponse } from "msw";
+import { delay, HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+import { StudentsScreen } from "@/features/students";
+import { API_BASE } from "@/shared/lib/api/client";
+import { resetAthletes } from "@/shared/lib/msw/handlers";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
-import { StudentsScreen } from "@/features/students";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
 
 const INVITES_PATH = `${API_BASE}/athletes/invites`;
 
@@ -20,9 +20,13 @@ describe("InviteAthleteModal (integração MSW)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
 
-    expect(screen.getByRole("heading", { name: /convidar aluno/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /convidar aluno/i }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /gerar convite/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /gerar convite/i }),
+    ).toBeInTheDocument();
   });
 
   it("gera convite por link puro (e-mail vazio) e revela o link copiável", async () => {
@@ -38,7 +42,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     expect(screen.getByRole("button", { name: /copiar/i })).toBeInTheDocument();
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(within(toastRegion).getByText("Convite criado.")).toBeInTheDocument();
+    expect(
+      within(toastRegion).getByText("Convite criado."),
+    ).toBeInTheDocument();
   });
 
   it("gera convite com e-mail e ele aparece na lista de convites pendentes", async () => {
@@ -51,7 +57,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    expect(await screen.findByText(/convite criado para novato@academia\.com/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/convite criado para novato@academia\.com/i),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
     expect(await screen.findByText("novato@academia.com")).toBeInTheDocument();
@@ -69,11 +77,15 @@ describe("InviteAthleteModal (integração MSW)", () => {
     await screen.findByText(/convite criado/i);
     fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
 
-    const revokeButton = await screen.findByRole("button", { name: /revogar/i });
+    const revokeButton = await screen.findByRole("button", {
+      name: /revogar/i,
+    });
     fireEvent.click(revokeButton);
 
     await waitFor(() => {
-      expect(screen.queryByText("revogar@academia.com")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("revogar@academia.com"),
+      ).not.toBeInTheDocument();
     });
 
     expect(await screen.findByText("Convite revogado.")).toBeInTheDocument();
@@ -91,13 +103,22 @@ describe("InviteAthleteModal (integração MSW)", () => {
     await screen.findByText(/convite criado/i);
     fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
 
-    server.use(http.delete(`${INVITES_PATH}/:id`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.delete(
+        `${INVITES_PATH}/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
 
-    const revokeButton = await screen.findByRole("button", { name: /revogar/i });
+    const revokeButton = await screen.findByRole("button", {
+      name: /revogar/i,
+    });
     fireEvent.click(revokeButton);
 
     expect(
-      await screen.findByText(/não foi possível revogar o convite\. tente novamente\./i),
+      await screen.findByText(
+        /não foi possível revogar o convite\. tente novamente\./i,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("falha-revogar@academia.com")).toBeInTheDocument();
   });
@@ -121,7 +142,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     await screen.findByText(/convite criado/i);
     fireEvent.click(screen.getByRole("button", { name: /convidar outro/i }));
 
-    const revokeButtons = await screen.findAllByRole("button", { name: /revogar/i });
+    const revokeButtons = await screen.findAllByRole("button", {
+      name: /revogar/i,
+    });
     fireEvent.click(revokeButtons[0]);
 
     expect(revokeButtons[0]).toBeDisabled();
@@ -142,8 +165,12 @@ describe("InviteAthleteModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    const toastRegion = await screen.findByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Convite enviado.")).toBeInTheDocument();
+    const toastRegion = await screen.findByRole("status", {
+      name: "Notificações",
+    });
+    expect(
+      await within(toastRegion).findByText("Convite enviado."),
+    ).toBeInTheDocument();
   });
 
   it("desabilita o gerar convite com rótulo de progresso enquanto cria", async () => {
@@ -155,7 +182,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    expect(await screen.findByRole("button", { name: "Gerando…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Gerando…" }),
+    ).toBeDisabled();
   });
 
   it("exibe conflito quando o e-mail já tem convite pendente", async () => {
@@ -175,7 +204,9 @@ describe("InviteAthleteModal (integração MSW)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
-    expect(await screen.findByText(/já existe um convite pendente/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/já existe um convite pendente/i),
+    ).toBeInTheDocument();
   });
 
   it("exibe erro de validação para e-mail inválido sem fazer requisição", async () => {
@@ -197,12 +228,17 @@ describe("InviteAthleteModal (integração MSW)", () => {
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
     expect(screen.getByText(/e-mail inválido/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/e-mail/i)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText(/e-mail/i)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(requestMade).toBe(false);
   });
 
   it("mostra erro de rede quando a API falha", async () => {
-    server.use(http.post(INVITES_PATH, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.post(INVITES_PATH, () => new HttpResponse(null, { status: 500 })),
+    );
 
     renderWithProviders(<StudentsScreen />);
     await screen.findByText("Ana Personal");
@@ -211,6 +247,8 @@ describe("InviteAthleteModal (integração MSW)", () => {
     fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText(/não foi possível criar o convite/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/não foi possível criar o convite/i),
+    ).toBeInTheDocument();
   });
 });

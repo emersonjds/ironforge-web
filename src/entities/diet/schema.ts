@@ -33,7 +33,10 @@ export type DietTemplateFilters = z.infer<typeof DietTemplateFiltersSchema>;
 
 /** Corpo de POST /diet-templates (create). */
 export const DietTemplateInputSchema = z.object({
-  name: z.string().min(2, "Mínimo de 2 caracteres").max(120, "Máx. 120 caracteres"),
+  name: z
+    .string()
+    .min(2, "Mínimo de 2 caracteres")
+    .max(120, "Máx. 120 caracteres"),
   content: z.string().max(20000, "Máx. 20.000 caracteres").optional(),
 });
 export type DietTemplateInput = z.infer<typeof DietTemplateInputSchema>;
@@ -78,4 +81,6 @@ export type DietBulkAssignInput = z.infer<typeof DietBulkAssignInputSchema>;
 export const DietBulkAssignResponseSchema = z.object({
   items: z.array(DietAssignmentSchema),
 });
-export type DietBulkAssignResponse = z.infer<typeof DietBulkAssignResponseSchema>;
+export type DietBulkAssignResponse = z.infer<
+  typeof DietBulkAssignResponseSchema
+>;

@@ -38,18 +38,33 @@ export function DeleteDietModal({ template, onClose }: DeleteDietModalProps) {
   }
 
   return (
-    <Modal isOpen={template !== null} onClose={handleClose} ariaLabelledBy={headingId} className="max-w-md mx-4">
+    <Modal
+      isOpen={template !== null}
+      onClose={handleClose}
+      ariaLabelledBy={headingId}
+      className="max-w-md mx-4"
+    >
       <div className="p-6 sm:p-8">
-        <h2 id={headingId} className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+        <h2
+          id={headingId}
+          className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+        >
           Excluir ficha
         </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Tem certeza que quer excluir{" "}
-          <span className="font-semibold text-gray-800 dark:text-white/90">{template?.name}</span>? Alunos que já
-          receberam essa dieta não são afetados — a cópia deles continua intacta. Essa ação não pode ser desfeita.
+          <span className="font-semibold text-gray-800 dark:text-white/90">
+            {template?.name}
+          </span>
+          ? Alunos que já receberam essa dieta não são afetados — a cópia deles
+          continua intacta. Essa ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível excluir a ficha. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>
+            Não foi possível excluir a ficha. Tente novamente.
+          </InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

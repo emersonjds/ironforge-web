@@ -1,6 +1,6 @@
 "use client";
-import { useTheme } from "@/context/ThemeContext";
 import React from "react";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function ThemeTogglerTwo() {
   const { toggleTheme } = useTheme();

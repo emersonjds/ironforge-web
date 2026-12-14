@@ -1,17 +1,17 @@
 import {
-  MeasurementSchema,
-  MeasurementListSchema,
-  CreateMeasurementInputSchema,
-  UpdateMeasurementInputSchema,
-  CreatePhotoUploadInputSchema,
-  PhotoUploadTicketSchema,
-  ProgressPhotoSchema,
-  ProgressPhotoListSchema,
   type CreateMeasurementInput,
-  type UpdateMeasurementInput,
+  CreateMeasurementInputSchema,
   type CreatePhotoUploadInput,
+  CreatePhotoUploadInputSchema,
+  MeasurementListSchema,
+  MeasurementSchema,
+  PhotoUploadTicketSchema,
+  ProgressPhotoListSchema,
+  ProgressPhotoSchema,
+  type UpdateMeasurementInput,
+  UpdateMeasurementInputSchema,
 } from "@/entities/measurement";
-import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
 /** GET /athletes/{id}/measurements — histórico do aluno, mais recente primeiro. */
 export function getMeasurements(athleteId: string) {
@@ -19,7 +19,10 @@ export function getMeasurements(athleteId: string) {
 }
 
 /** POST /athletes/{id}/measurements */
-export function createMeasurement(athleteId: string, input: CreateMeasurementInput) {
+export function createMeasurement(
+  athleteId: string,
+  input: CreateMeasurementInput,
+) {
   return apiPost(
     `/athletes/${athleteId}/measurements`,
     CreateMeasurementInputSchema.parse(input),
@@ -29,7 +32,11 @@ export function createMeasurement(athleteId: string, input: CreateMeasurementInp
 
 /** PATCH /measurements/{id} */
 export function updateMeasurement(id: string, input: UpdateMeasurementInput) {
-  return apiPatch(`/measurements/${id}`, UpdateMeasurementInputSchema.parse(input), MeasurementSchema);
+  return apiPatch(
+    `/measurements/${id}`,
+    UpdateMeasurementInputSchema.parse(input),
+    MeasurementSchema,
+  );
 }
 
 /** DELETE /measurements/{id} — soft delete no backend. */
@@ -42,7 +49,10 @@ export function deleteMeasurement(id: string) {
  * Peça de novo em vez de guardar o resultado.
  */
 export function getMeasurementPhotos(measurementId: string) {
-  return apiGet(`/measurements/${measurementId}/photos`, ProgressPhotoListSchema);
+  return apiGet(
+    `/measurements/${measurementId}/photos`,
+    ProgressPhotoListSchema,
+  );
 }
 
 /**
@@ -50,7 +60,10 @@ export function getMeasurementPhotos(measurementId: string) {
  * O binário sobe direto para `uploadUrl` com PUT e o mesmo Content-Type, sem
  * passar pela API; depois confirme com `completePhotoUpload`.
  */
-export function createPhotoUpload(measurementId: string, input: CreatePhotoUploadInput) {
+export function createPhotoUpload(
+  measurementId: string,
+  input: CreatePhotoUploadInput,
+) {
   return apiPost(
     `/measurements/${measurementId}/photos/uploads`,
     CreatePhotoUploadInputSchema.parse(input),

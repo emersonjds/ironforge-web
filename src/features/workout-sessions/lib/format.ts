@@ -2,14 +2,25 @@ export function formatSessionDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    : d.toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
 }
 
 /** `null` quando a sessão ainda está em andamento — quem chama decide o rótulo. */
-export function formatDuration(startedAt: string, endedAt: string | null): string | null {
+export function formatDuration(
+  startedAt: string,
+  endedAt: string | null,
+): string | null {
   if (endedAt == null) return null;
 
-  const minutes = Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60_000);
+  const minutes = Math.round(
+    (new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60_000,
+  );
   if (!Number.isFinite(minutes) || minutes < 0) return null;
 
   const hours = Math.floor(minutes / 60);
