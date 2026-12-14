@@ -34,10 +34,9 @@ interface LastWorkoutInfo {
  * sistema, e o vermelho precisa sobrar para quando algo realmente quebra.
  */
 function useLastWorkoutInfo(athleteId: string): LastWorkoutInfo {
-  const { data, isLoading } = useWorkoutSessions(athleteId);
+  const { items: sessions, isLoading } = useWorkoutSessions(athleteId);
   if (isLoading) return { label: "Carregando treinos…", tone: "light" };
 
-  const sessions = data?.items ?? [];
   if (sessions.length === 0) return { label: "Ainda não treinou", tone: "light" };
 
   const lastStartedAt = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0].startedAt;
