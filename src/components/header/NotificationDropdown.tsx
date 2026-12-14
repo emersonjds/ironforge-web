@@ -1,14 +1,18 @@
 "use client";
 import React, { useState } from "react";
 import type { Notification } from "@/entities/notification";
-import { useMarkNotificationsRead, useNotifications } from "@/features/notifications";
+import {
+  useMarkNotificationsRead,
+  useNotifications,
+} from "@/features/notifications";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import Button from "../ui/button/Button";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 
-const EMPTY_TEXT = "Nenhuma notificação ainda. Quando um aluno concluir um treino, ele aparece aqui.";
+const EMPTY_TEXT =
+  "Nenhuma notificação ainda. Quando um aluno concluir um treino, ele aparece aqui.";
 
 function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/);
@@ -18,12 +22,19 @@ function initialsOf(name: string): string {
 }
 
 function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function unreadLabel(count: number): string {
   if (count === 0) return "Notificações";
-  return count === 1 ? "1 notificação não lida" : `${count} notificações não lidas`;
+  return count === 1
+    ? "1 notificação não lida"
+    : `${count} notificações não lidas`;
 }
 
 type NotificationRowProps = {
@@ -49,8 +60,10 @@ function NotificationRow({ notification, onClose }: NotificationRowProps) {
 
         <span className="block min-w-0">
           <span className="mb-1.5 block text-theme-sm text-gray-500 dark:text-gray-400">
-            <span className="font-medium text-gray-800 dark:text-white/90">{notification.athleteName}</span> concluiu
-            um treino
+            <span className="font-medium text-gray-800 dark:text-white/90">
+              {notification.athleteName}
+            </span>{" "}
+            concluiu um treino
           </span>
           {notification.sessionNotes && (
             <blockquote className="mb-1.5 border-l-4 border-brand-500 bg-gray-50 px-3 py-2 text-theme-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">
@@ -60,7 +73,11 @@ function NotificationRow({ notification, onClose }: NotificationRowProps) {
           <span className="flex items-center gap-2 text-gray-500 text-theme-xs dark:text-gray-400">
             <span>Treino</span>
             <span className="w-1 h-1 bg-gray-400 rounded-full"></span>
-            <span>{formatWhen(notification.sessionEndedAt ?? notification.createdAt)}</span>
+            <span>
+              {formatWhen(
+                notification.sessionEndedAt ?? notification.createdAt,
+              )}
+            </span>
           </span>
         </span>
       </DropdownItem>
@@ -93,6 +110,7 @@ export default function NotificationDropdown() {
   return (
     <div className="relative">
       <button
+        type="button"
         className="relative dropdown-toggle flex items-center justify-center text-gray-500 transition-colors bg-white border border-gray-200 rounded-full hover:text-gray-700 h-11 w-11 hover:bg-gray-100 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
         onClick={handleClick}
         aria-label={unreadLabel(unreadCount)}
@@ -106,6 +124,7 @@ export default function NotificationDropdown() {
           </span>
         )}
         <svg
+          aria-hidden="true"
           className="fill-current"
           width="20"
           height="20"
@@ -130,11 +149,13 @@ export default function NotificationDropdown() {
             Notificações
           </h5>
           <button
+            type="button"
             onClick={closeDropdown}
             className="flex h-11 w-11 items-center justify-center text-gray-500 transition dropdown-toggle dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             aria-label="Fechar notificações"
           >
             <svg
+              aria-hidden="true"
               className="fill-current"
               width="24"
               height="24"
@@ -150,22 +171,34 @@ export default function NotificationDropdown() {
             </svg>
           </button>
         </div>
-        {isPending && <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">Carregando notificações…</p>}
+        {isPending && (
+          <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">
+            Carregando notificações…
+          </p>
+        )}
         {isError && (
           <div className="px-4.5 pb-3">
-            <InlineError>Não foi possível carregar as notificações.</InlineError>
+            <InlineError>
+              Não foi possível carregar as notificações.
+            </InlineError>
             <Button size="sm" className="mt-3" onClick={() => refetch()}>
               Tentar novamente
             </Button>
           </div>
         )}
         {data && data.items.length === 0 && (
-          <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">{EMPTY_TEXT}</p>
+          <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">
+            {EMPTY_TEXT}
+          </p>
         )}
         {data && data.items.length > 0 && (
           <ul className="flex flex-col h-auto overflow-y-auto custom-scrollbar">
             {data.items.map((notification) => (
-              <NotificationRow key={notification.id} notification={notification} onClose={closeDropdown} />
+              <NotificationRow
+                key={notification.id}
+                notification={notification}
+                onClose={closeDropdown}
+              />
             ))}
           </ul>
         )}

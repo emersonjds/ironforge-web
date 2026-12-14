@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { type ApiSession, refreshSession } from "@/entities/session";
 import { ApiError } from "@/shared/lib/api/client";
-import { refreshSession, type ApiSession } from "@/entities/session";
 import {
-  REFRESH_COOKIE,
   clearRefreshCookie,
   clientIp,
   forbidden,
   isSameOrigin,
+  REFRESH_COOKIE,
   sessionResponse,
   unauthorized,
   upstreamError,
@@ -16,7 +16,10 @@ import {
 const SHARED_RESULT_MS = 10_000;
 const inFlight = new Map<string, Promise<ApiSession>>();
 
-const refreshShared = (refreshToken: string, ip: string | undefined): Promise<ApiSession> => {
+const refreshShared = (
+  refreshToken: string,
+  ip: string | undefined,
+): Promise<ApiSession> => {
   const key = createHash("sha256").update(refreshToken).digest("hex");
   const existing = inFlight.get(key);
   if (existing) return existing;
@@ -38,9 +41,13 @@ export async function POST(request: NextRequest) {
   if (!refreshToken) return unauthorized();
 
   try {
-    return sessionResponse(await refreshShared(refreshToken, clientIp(request)));
+    return sessionResponse(
+      await refreshShared(refreshToken, clientIp(request)),
+    );
   } catch (error) {
     const response = upstreamError(error);
-    return error instanceof ApiError && error.status === 401 ? clearRefreshCookie(response) : response;
+    return error instanceof ApiError && error.status === 401
+      ? clearRefreshCookie(response)
+      : response;
   }
 }

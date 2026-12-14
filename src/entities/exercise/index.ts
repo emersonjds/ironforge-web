@@ -1,10 +1,10 @@
+export type { Exercise, ExerciseInput, ExerciseListResponse } from "./schema";
 export {
-  ExerciseSchema,
+  EQUIPMENT_LABELS,
   ExerciseInputSchema,
   ExerciseListResponseSchema,
-  MUSCLE_LABELS,
-  EQUIPMENT_LABELS,
+  ExerciseSchema,
   MOVEMENT_PATTERN_LABELS,
+  MUSCLE_LABELS,
 } from "./schema";
-export type { Exercise, ExerciseInput, ExerciseListResponse } from "./schema";
 export { ExercisePicker } from "./ui/exercise-picker";

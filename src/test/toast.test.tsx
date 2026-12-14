@@ -13,7 +13,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function push(...args: Parameters<ReturnType<typeof useToastStore.getState>["push"]>) {
+function push(
+  ...args: Parameters<ReturnType<typeof useToastStore.getState>["push"]>
+) {
   let id = "";
   act(() => {
     id = useToastStore.getState().push(...args);
@@ -81,8 +83,12 @@ describe("ToastViewport", () => {
     const politeRegion = screen.getByRole("status");
     const assertiveRegion = screen.getByRole("alert");
 
-    expect(within(politeRegion).getByText("Salvo com sucesso.")).toBeInTheDocument();
-    expect(within(assertiveRegion).getByText("Não foi possível salvar.")).toBeInTheDocument();
+    expect(
+      within(politeRegion).getByText("Salvo com sucesso."),
+    ).toBeInTheDocument();
+    expect(
+      within(assertiveRegion).getByText("Não foi possível salvar."),
+    ).toBeInTheDocument();
   });
 
   it("keeps at most 3 toasts, dropping the oldest", () => {
@@ -174,7 +180,9 @@ describe("ToastViewport", () => {
     push("success", "Salvo.");
     push("error", "Não foi possível salvar.");
 
-    expect(screen.getAllByRole("button", { name: "Fechar aviso" })).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: "Fechar aviso" }),
+    ).toHaveLength(2);
   });
 
   it("never moves focus away from what the coach is typing", () => {
@@ -211,20 +219,27 @@ describe("useToast", () => {
 
     render(<LiteralOnlyConsumer fromApi="detalhe da infra" />);
 
-    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
-      "Aluno removido.",
-      "detalhe da infra",
-    ]);
+    expect(
+      useToastStore.getState().toasts.map((toast) => toast.message),
+    ).toEqual(["Aluno removido.", "detalhe da infra"]);
   });
 
   function TestConsumer() {
     const toast = useToast();
     return (
       <div>
-        <button onClick={() => toast.success("Sucesso!")}>success</button>
-        <button onClick={() => toast.error("Erro!")}>error</button>
-        <button onClick={() => toast.warning("Aviso!")}>warning</button>
-        <button onClick={() => toast.info("Informação!")}>info</button>
+        <button type="button" onClick={() => toast.success("Sucesso!")}>
+          success
+        </button>
+        <button type="button" onClick={() => toast.error("Erro!")}>
+          error
+        </button>
+        <button type="button" onClick={() => toast.warning("Aviso!")}>
+          warning
+        </button>
+        <button type="button" onClick={() => toast.info("Informação!")}>
+          info
+        </button>
       </div>
     );
   }

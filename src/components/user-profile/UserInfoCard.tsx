@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
-import { Card } from "@/shared/ui/card";
 import { PencilIcon } from "@/icons";
+import { Card } from "@/shared/ui/card";
 
 export interface UserInfoField {
   label: string;
@@ -26,7 +26,11 @@ export default function UserInfoCard({
   className,
 }: UserInfoCardProps) {
   return (
-    <Card as="aside" aria-label={title} className={`p-5 lg:p-6 ${className ?? ""}`}>
+    <Card
+      as="aside"
+      aria-label={title}
+      className={`p-5 lg:p-6 ${className ?? ""}`}
+    >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <h2 className="mb-4 text-theme-sm font-semibold text-gray-800 dark:text-white/90 lg:mb-6">
@@ -35,7 +39,10 @@ export default function UserInfoCard({
 
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-7">
             {fields.map((field) => (
-              <div key={field.label} className={field.wide ? "sm:col-span-2" : undefined}>
+              <div
+                key={field.label}
+                className={field.wide ? "sm:col-span-2" : undefined}
+              >
                 <dt className="mb-2 text-theme-xs leading-normal text-gray-500 dark:text-gray-400">
                   {field.label}
                 </dt>

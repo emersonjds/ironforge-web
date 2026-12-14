@@ -1,17 +1,37 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { ExerciseInput } from "@/entities/exercise";
-import { createExercise, deleteExercise, getExercise, getExercises, updateExercise, type ExerciseFilters } from "@/shared/lib/api/exercises";
+import {
+  createExercise,
+  deleteExercise,
+  type ExerciseFilters,
+  getExercise,
+  getExercises,
+  updateExercise,
+} from "@/shared/lib/api/exercises";
 import { getExerciseDemos } from "@/shared/lib/api/video";
 
 const PAGE_SIZE = 50;
 
-export function useExerciseLibrary(search: string, owner?: ExerciseFilters["owner"]) {
+export function useExerciseLibrary(
+  search: string,
+  owner?: ExerciseFilters["owner"],
+) {
   return useInfiniteQuery({
     queryKey: ["exercises", "library", search, owner],
     queryFn: ({ pageParam }) =>
-      getExercises({ search: search || undefined, owner, limit: PAGE_SIZE, offset: pageParam }),
+      getExercises({
+        search: search || undefined,
+        owner,
+        limit: PAGE_SIZE,
+        offset: pageParam,
+      }),
     initialPageParam: 0,
     getNextPageParam: (page) => {
       const next = page.offset + page.items.length;
@@ -22,11 +42,18 @@ export function useExerciseLibrary(search: string, owner?: ExerciseFilters["owne
 }
 
 export function useExercise(id: string) {
-  return useQuery({ queryKey: ["exercise", id], queryFn: () => getExercise(id), staleTime: Infinity });
+  return useQuery({
+    queryKey: ["exercise", id],
+    queryFn: () => getExercise(id),
+    staleTime: Infinity,
+  });
 }
 
 export function useExerciseDemos(exerciseId: string) {
-  return useQuery({ queryKey: ["exercise-demos", exerciseId], queryFn: () => getExerciseDemos(exerciseId) });
+  return useQuery({
+    queryKey: ["exercise-demos", exerciseId],
+    queryFn: () => getExerciseDemos(exerciseId),
+  });
 }
 
 export function useExerciseVariations(baseExerciseId: string) {
@@ -46,18 +73,25 @@ function useInvalidateExercises() {
 
 export function useCreateExercise() {
   const onSuccess = useInvalidateExercises();
-  return useMutation({ mutationFn: (input: ExerciseInput) => createExercise(input), onSuccess });
+  return useMutation({
+    mutationFn: (input: ExerciseInput) => createExercise(input),
+    onSuccess,
+  });
 }
 
 export function useUpdateExercise() {
   const onSuccess = useInvalidateExercises();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: ExerciseInput }) => updateExercise(id, input),
+    mutationFn: ({ id, input }: { id: string; input: ExerciseInput }) =>
+      updateExercise(id, input),
     onSuccess,
   });
 }
 
 export function useDeleteExercise() {
   const onSuccess = useInvalidateExercises();
-  return useMutation({ mutationFn: (id: string) => deleteExercise(id), onSuccess });
+  return useMutation({
+    mutationFn: (id: string) => deleteExercise(id),
+    onSuccess,
+  });
 }

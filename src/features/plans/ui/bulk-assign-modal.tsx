@@ -1,15 +1,15 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import Button from "@/components/ui/button/Button";
+import DatePicker from "@/components/form/date-picker";
 import Checkbox from "@/components/form/input/Checkbox";
-import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
-import DatePicker from "@/components/form/date-picker";
-import { useAthletes } from "@/entities/athlete";
+import Label from "@/components/form/Label";
+import Button from "@/components/ui/button/Button";
+import { Modal } from "@/components/ui/modal";
 import type { Athlete } from "@/entities/athlete";
+import { useAthletes } from "@/entities/athlete";
 import { GOAL_LABEL } from "@/entities/plan";
 import { ApiError } from "@/shared/lib/api/client";
 import { InlineError } from "@/shared/ui/inline-error";
@@ -39,7 +39,11 @@ interface AthleteRowProps {
 function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
-      <Checkbox checked={checked} onChange={onChange} aria-label={`Selecionar ${athlete.displayName}`} />
+      <Checkbox
+        checked={checked}
+        onChange={onChange}
+        aria-label={`Selecionar ${athlete.displayName}`}
+      />
       <span
         aria-hidden="true"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-theme-xs font-semibold text-brand-600 dark:bg-brand-500/20 dark:text-brand-accent"
@@ -47,7 +51,9 @@ function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
         {initials(athlete.displayName)}
       </span>
       <div className="flex flex-1 flex-col">
-        <span className="text-theme-sm font-medium text-gray-800 dark:text-white/90">{athlete.displayName}</span>
+        <span className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
+          {athlete.displayName}
+        </span>
         <span className="mt-0.5 inline-block w-fit rounded-full bg-brand-50 px-2 py-px text-theme-xs font-medium text-brand-500 dark:bg-brand-500/15 dark:text-brand-accent">
           {GOAL_LABEL[athlete.goal]}
         </span>
@@ -62,7 +68,11 @@ interface BulkAssignModalProps {
   onClose: () => void;
 }
 
-export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssignModalProps) {
+export function BulkAssignModal({
+  templateId,
+  templateName,
+  onClose,
+}: BulkAssignModalProps) {
   const headingId = useId();
 
   const [step, setStep] = useState<Step>(1);
@@ -111,9 +121,15 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
         onSuccess: (data) => {
           const succeeded = data.items.length;
           if (succeeded === athleteIds.length) {
-            toast.success(succeeded > 1 ? `${succeeded} alunos receberam a ficha.` : "Aluno recebeu a ficha.");
+            toast.success(
+              succeeded > 1
+                ? `${succeeded} alunos receberam a ficha.`
+                : "Aluno recebeu a ficha.",
+            );
           } else {
-            toast.warning(`${succeeded} de ${athleteIds.length} alunos receberam a ficha.`);
+            toast.warning(
+              `${succeeded} de ${athleteIds.length} alunos receberam a ficha.`,
+            );
           }
         },
       },
@@ -121,23 +137,36 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
     setStep(3);
   }
 
-  const isConflict = mutation.error instanceof ApiError && mutation.error.status === 422;
+  const isConflict =
+    mutation.error instanceof ApiError && mutation.error.status === 422;
   const requestedCount = mutation.variables?.athleteIds.length ?? 0;
-  const allFiltered = filteredAthletes.length > 0 && filteredAthletes.every((a) => selectedIds.has(a.id));
+  const allFiltered =
+    filteredAthletes.length > 0 &&
+    filteredAthletes.every((a) => selectedIds.has(a.id));
 
   return (
-    <Modal isOpen onClose={onClose} className="max-w-lg mx-4" ariaLabelledBy={headingId}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      className="max-w-lg mx-4"
+      ariaLabelledBy={headingId}
+    >
       <div className="flex max-h-[90dvh] flex-col">
         <div className="border-b border-gray-200 px-6 py-4 pr-14 dark:border-gray-800">
-          <h2 id={headingId} className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+          <h2
+            id={headingId}
+            className="text-theme-sm font-semibold text-gray-800 dark:text-white/90"
+          >
             Enviar p/ turma
           </h2>
-          <p className="mt-0.5 max-w-xs truncate text-theme-xs text-gray-500 dark:text-gray-400">{templateName}</p>
+          <p className="mt-0.5 max-w-xs truncate text-theme-xs text-gray-500 dark:text-gray-400">
+            {templateName}
+          </p>
         </div>
 
-        <div className="flex gap-1 px-6 py-3" aria-label="Etapas">
+        <ol className="flex gap-1 px-6 py-3" aria-label="Etapas">
           {([1, 2, 3] as Step[]).map((s) => (
-            <div
+            <li
               key={s}
               aria-current={step === s ? "step" : undefined}
               className={`h-1 flex-1 rounded-full transition-colors ${
@@ -145,7 +174,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
               }`}
             />
           ))}
-        </div>
+        </ol>
 
         {step === 1 && (
           <>
@@ -183,7 +212,10 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
               {athletesLoading ? (
                 <div className="space-y-2 p-4">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-10 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
+                    <div
+                      key={i}
+                      className="h-10 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800"
+                    />
                   ))}
                 </div>
               ) : filteredAthletes.length === 0 ? (
@@ -191,7 +223,7 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                   {search ? "Nenhum aluno encontrado." : "Nenhum aluno ativo."}
                 </p>
               ) : (
-                <ul role="list" aria-label="Lista de alunos ativos">
+                <ul aria-label="Lista de alunos ativos">
                   {filteredAthletes.map((athlete) => (
                     <AthleteRow
                       key={athlete.id}
@@ -205,7 +237,13 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
 
               {hasNextPage && !athletesLoading && (
                 <div className="px-4 py-3">
-                  <Button variant="outline" size="sm" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={isFetchingNextPage}
+                    onClick={() => fetchNextPage()}
+                  >
                     {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
                   </Button>
                 </div>
@@ -218,7 +256,11 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                   ? "Nenhum aluno selecionado"
                   : `${selectedIds.size} aluno${selectedIds.size > 1 ? "s" : ""} selecionado${selectedIds.size > 1 ? "s" : ""}`}
               </span>
-              <Button size="sm" disabled={selectedIds.size === 0} onClick={() => setStep(2)}>
+              <Button
+                size="sm"
+                disabled={selectedIds.size === 0}
+                onClick={() => setStep(2)}
+              >
                 Próximo &rsaquo;
               </Button>
             </div>
@@ -228,11 +270,18 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
         {step === 2 && (
           <>
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-              <DatePicker id="bulk-start-date" label="Data de início" value={startDate} onChange={setStartDate} required />
+              <DatePicker
+                id="bulk-start-date"
+                label="Data de início"
+                value={startDate}
+                onChange={setStartDate}
+                required
+              />
 
               <div>
                 <Label htmlFor="bulk-notes">
-                  Observações do coach <span className="font-normal text-gray-400">(opcional)</span>
+                  Observações do coach{" "}
+                  <span className="font-normal text-gray-400">(opcional)</span>
                 </Label>
                 <TextArea
                   id="bulk-notes"
@@ -242,7 +291,9 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                   maxLength={280}
                   placeholder="Ex.: Aumentar carga na semana 3…"
                 />
-                <p className="mt-1 text-right text-theme-xs text-gray-400">{coachNotes.length}/280</p>
+                <p className="mt-1 text-right text-theme-xs text-gray-400">
+                  {coachNotes.length}/280
+                </p>
               </div>
             </div>
 
@@ -266,13 +317,17 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                     className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-500"
                     aria-hidden="true"
                   />
-                  <p className="text-theme-sm text-gray-500 dark:text-gray-400">Atribuindo treinos…</p>
+                  <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+                    Atribuindo treinos…
+                  </p>
                 </div>
               )}
 
               {mutation.isError && (
                 <InlineError>
-                  {isConflict ? "Alguns alunos já possuem plano ativo." : "Não foi possível atribuir. Tente novamente."}
+                  {isConflict
+                    ? "Alguns alunos já possuem plano ativo."
+                    : "Não foi possível atribuir. Tente novamente."}
                 </InlineError>
               )}
 
@@ -286,7 +341,12 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M5 13l4 4L19 7"
+                      />
                     </svg>
                     <p className="text-theme-sm font-medium text-success-700 dark:text-success-400">
                       {mutation.data.items.length === requestedCount

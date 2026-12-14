@@ -1,10 +1,9 @@
+import Link from "next/link";
+import type React from "react";
 import GridShape from "@/components/common/GridShape";
 import ThemeTogglerTwo from "@/components/common/ThemeTogglerTwo";
-
 import { ThemeProvider } from "@/context/ThemeContext";
 import { Logo } from "@/shared/ui/logo";
-import Link from "next/link";
-import React from "react";
 
 export default function AuthLayout({
   children,
@@ -21,12 +20,19 @@ export default function AuthLayout({
               {/* <!-- ===== Common Grid Shape Start ===== --> */}
               <GridShape />
               <div className="flex flex-col items-center max-w-xs">
-                <Link href="/" aria-label="IronForge — início" className="mb-4 flex items-center gap-3">
+                <Link
+                  href="/"
+                  aria-label="IronForge — início"
+                  className="mb-4 flex items-center gap-3"
+                >
                   <Logo size={56} />
-                  <span className="text-2xl font-bold tracking-tight text-white">IronForge</span>
+                  <span className="text-2xl font-bold tracking-tight text-white">
+                    IronForge
+                  </span>
                 </Link>
                 <p className="text-center text-gray-400 dark:text-white/60">
-                  Painel do personal — treine seus alunos com método e acompanhe a evolução.
+                  Painel do personal — treine seus alunos com método e acompanhe
+                  a evolução.
                 </p>
               </div>
             </div>

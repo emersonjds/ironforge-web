@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { login, logout, LoginInputSchema } from "@/entities/session";
+import { LoginInputSchema, login, logout } from "@/entities/session";
 import {
   badRequest,
   clearRefreshCookie,
@@ -14,7 +14,9 @@ import {
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbidden();
 
-  const input = LoginInputSchema.safeParse(await request.json().catch(() => null));
+  const input = LoginInputSchema.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!input.success) return badRequest();
 
   const ip = clientIp(request);
@@ -22,8 +24,11 @@ export async function POST(request: NextRequest) {
     const session = await login(input.data, ip);
     if (session.user.coachId) return sessionResponse(session);
 
-    if (session.refreshToken) await logout(session.refreshToken, ip).catch(() => {});
-    return clearRefreshCookie(errorResponse(403, "ATHLETE_ACCOUNT", "Conta de aluno"));
+    if (session.refreshToken)
+      await logout(session.refreshToken, ip).catch(() => {});
+    return clearRefreshCookie(
+      errorResponse(403, "ATHLETE_ACCOUNT", "Conta de aluno"),
+    );
   } catch (error) {
     return upstreamError(error);
   }

@@ -15,17 +15,19 @@ export default defineConfig({
     ["html", { outputFolder: "e2e/evidencias/_report", open: "never" }],
   ],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: process.env.PILOT_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: process.env.PILOT_URL
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: "http://localhost:3000",
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

@@ -7,7 +7,12 @@ describe("mock session handlers", () => {
     await endSession();
     await expect(restoreSession()).rejects.toMatchObject({ status: 401 });
 
-    await signIn({ email: TEST_SESSION.user.email, password: "demo-ironforge-2026" });
-    await expect(restoreSession()).resolves.toMatchObject({ accessToken: TEST_SESSION.accessToken });
+    await signIn({
+      email: TEST_SESSION.user.email,
+      password: "demo-ironforge-2026",
+    });
+    await expect(restoreSession()).resolves.toMatchObject({
+      accessToken: TEST_SESSION.accessToken,
+    });
   });
 });

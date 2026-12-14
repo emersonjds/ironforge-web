@@ -6,7 +6,12 @@ describe("Button destructive variant", () => {
   it("renders an accessible button with the error fill and a 44px target", () => {
     const handleClick = vi.fn();
     render(
-      <Button variant="destructive" size="sm" type="button" onClick={handleClick}>
+      <Button
+        variant="destructive"
+        size="sm"
+        type="button"
+        onClick={handleClick}
+      >
         Excluir
       </Button>,
     );
@@ -22,7 +27,13 @@ describe("Button destructive variant", () => {
   it("stays announced as disabled and does not fire while pending", () => {
     const handleClick = vi.fn();
     render(
-      <Button variant="destructive" type="button" onClick={handleClick} disabled aria-busy>
+      <Button
+        variant="destructive"
+        type="button"
+        onClick={handleClick}
+        disabled
+        aria-busy
+      >
         Excluindo…
       </Button>,
     );

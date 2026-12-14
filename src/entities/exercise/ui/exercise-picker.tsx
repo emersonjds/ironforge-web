@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { getExercise, getExercises } from "@/shared/lib/api/exercises";
 import type { Exercise } from "../schema";
 
@@ -21,21 +21,24 @@ function useExerciseSearch(rawQuery: string) {
   useEffect(() => {
     // Nova busca — reinicia paginação. Efeito genuíno: sincroniza estado
     // local com uma mudança externa (o texto após debounce), não um cálculo.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOffset(0);
     setItems([]);
   }, [debounced]);
 
   const { data, isLoading, isError, isFetching } = useQuery({
     queryKey: ["exercises", "search", debounced, offset],
-    queryFn: () => getExercises({ search: debounced || undefined, limit: PAGE_SIZE, offset }),
+    queryFn: () =>
+      getExercises({
+        search: debounced || undefined,
+        limit: PAGE_SIZE,
+        offset,
+      }),
   });
 
   useEffect(() => {
     // Acumula páginas conforme o usuário pede "carregar mais" — a página
     // recém-chegada precisa se somar ao que já está na tela, não substituí-lo.
     if (!data) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]));
   }, [data, offset]);
 
@@ -53,7 +56,9 @@ function useExerciseSearch(rawQuery: string) {
 }
 
 const exerciseLabel = (exercise: Exercise) =>
-  [exercise.name, exercise.variationType, exercise.equipmentDetail].filter(Boolean).join(" · ");
+  [exercise.name, exercise.variationType, exercise.equipmentDetail]
+    .filter(Boolean)
+    .join(" · ");
 
 interface ExerciseOptionProps {
   exercise: Exercise;
@@ -62,7 +67,12 @@ interface ExerciseOptionProps {
   onSelect: (exercise: Exercise) => void;
 }
 
-function ExerciseOption({ exercise, selected, baseName, onSelect }: ExerciseOptionProps) {
+function ExerciseOption({
+  exercise,
+  selected,
+  baseName,
+  onSelect,
+}: ExerciseOptionProps) {
   return (
     <button
       type="button"
@@ -76,7 +86,11 @@ function ExerciseOption({ exercise, selected, baseName, onSelect }: ExerciseOpti
       }`}
     >
       <span>{exerciseLabel(exercise)}</span>
-      {baseName && <span className="text-theme-xs text-gray-500 dark:text-gray-400">Variação de {baseName}</span>}
+      {baseName && (
+        <span className="text-theme-xs text-gray-500 dark:text-gray-400">
+          Variação de {baseName}
+        </span>
+      )}
     </button>
   );
 }
@@ -88,12 +102,18 @@ interface VariationGroupProps {
   onSelect: (exercise: Exercise) => void;
 }
 
-function VariationGroup({ base, value, excludeId, onSelect }: VariationGroupProps) {
+function VariationGroup({
+  base,
+  value,
+  excludeId,
+  onSelect,
+}: VariationGroupProps) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["exercises", "variations", base.id],
     queryFn: () => getExercises({ baseExerciseId: base.id, limit: 100 }),
   });
-  const variations = data?.items.filter((variation) => variation.id !== excludeId) ?? [];
+  const variations =
+    data?.items.filter((variation) => variation.id !== excludeId) ?? [];
 
   if (isLoading)
     return (
@@ -107,12 +127,24 @@ function VariationGroup({ base, value, excludeId, onSelect }: VariationGroupProp
         Não foi possível carregar as variações.
       </p>
     );
-  if (variations.length === 0) return <p className="px-2 py-2 text-theme-xs text-gray-400">Nenhuma variação.</p>;
+  if (variations.length === 0)
+    return (
+      <p className="px-2 py-2 text-theme-xs text-gray-400">Nenhuma variação.</p>
+    );
   return (
-    <ul role="group" aria-label={`Variações de ${base.name}`} className="ml-3 border-l border-gray-200 pl-2 dark:border-gray-700">
+    // biome-ignore lint/a11y/useSemanticElements: ARIA group of options inside a listbox; fieldset is not allowed there
+    <ul
+      role="group"
+      aria-label={`Variações de ${base.name}`}
+      className="ml-3 border-l border-gray-200 pl-2 dark:border-gray-700"
+    >
       {variations.map((variation) => (
         <li key={variation.id}>
-          <ExerciseOption exercise={variation} selected={variation.id === value} onSelect={onSelect} />
+          <ExerciseOption
+            exercise={variation}
+            selected={variation.id === value}
+            onSelect={onSelect}
+          />
         </li>
       ))}
     </ul>
@@ -128,7 +160,14 @@ interface ExercisePickerProps {
   excludeId?: string;
 }
 
-export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, excludeId }: ExercisePickerProps) {
+export function ExercisePicker({
+  triggerId,
+  value,
+  onChange,
+  invalid,
+  disabled,
+  excludeId,
+}: ExercisePickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -136,12 +175,25 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const { items: foundItems, searching, isLoading, isLoadingMore, isError, hasMore, loadMore } = useExerciseSearch(query);
+  const {
+    items: foundItems,
+    searching,
+    isLoading,
+    isLoadingMore,
+    isError,
+    hasMore,
+    loadMore,
+  } = useExerciseSearch(query);
   const items = foundItems.filter(
-    (candidate) => candidate.id !== excludeId && (searching || !candidate.baseExerciseId),
+    (candidate) =>
+      candidate.id !== excludeId && (searching || !candidate.baseExerciseId),
   );
-  const nameById = new Map(foundItems.map((exercise) => [exercise.id, exercise.name]));
-  const basesWithVariations = new Set(foundItems.map((exercise) => exercise.baseExerciseId));
+  const nameById = new Map(
+    foundItems.map((exercise) => [exercise.id, exercise.name]),
+  );
+  const basesWithVariations = new Set(
+    foundItems.map((exercise) => exercise.baseExerciseId),
+  );
 
   function toggleGroup(id: string) {
     setExpanded((current) => {
@@ -238,15 +290,23 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
 
           <div className="max-h-56 overflow-y-auto">
             {isLoading ? (
-              <p role="status" className="px-2 py-3 text-center text-theme-xs text-gray-400">
+              <p
+                role="status"
+                className="px-2 py-3 text-center text-theme-xs text-gray-400"
+              >
                 Carregando…
               </p>
             ) : isError ? (
-              <p role="alert" className="px-2 py-3 text-center text-theme-xs text-error-500">
+              <p
+                role="alert"
+                className="px-2 py-3 text-center text-theme-xs text-error-500"
+              >
                 Não foi possível buscar exercícios.
               </p>
             ) : items.length === 0 ? (
-              <p className="px-2 py-3 text-center text-theme-xs text-gray-400">Nenhum exercício encontrado.</p>
+              <p className="px-2 py-3 text-center text-theme-xs text-gray-400">
+                Nenhum exercício encontrado.
+              </p>
             ) : (
               <ul>
                 {items.map((ex) => (
@@ -255,7 +315,11 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
                       <ExerciseOption
                         exercise={ex}
                         selected={ex.id === value}
-                        baseName={searching && ex.baseExerciseId ? nameById.get(ex.baseExerciseId) : undefined}
+                        baseName={
+                          searching && ex.baseExerciseId
+                            ? nameById.get(ex.baseExerciseId)
+                            : undefined
+                        }
                         onSelect={selectExercise}
                       />
                       {!searching && basesWithVariations.has(ex.id) && (
@@ -271,7 +335,12 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
                       )}
                     </div>
                     {!searching && expanded.has(ex.id) && (
-                      <VariationGroup base={ex} value={value} excludeId={excludeId} onSelect={selectExercise} />
+                      <VariationGroup
+                        base={ex}
+                        value={value}
+                        excludeId={excludeId}
+                        onSelect={selectExercise}
+                      />
                     )}
                   </li>
                 ))}

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearLegacySession, clearSession, getAccessToken, getSession, saveSession, type Session } from "./session";
+import {
+  clearLegacySession,
+  clearSession,
+  getAccessToken,
+  getSession,
+  type Session,
+  saveSession,
+} from "./session";
 
 const SESSION: Session = {
   accessToken: "access-token-1",

@@ -27,6 +27,7 @@ export function VideoPlayer({ playback, title }: VideoPlayerProps) {
 
   if (playback.kind === "file") {
     return (
+      // biome-ignore lint/a11y/useMediaCaption: user-uploaded video has no caption source
       <video
         controls
         preload="metadata"
@@ -47,7 +48,9 @@ export function VideoPlayer({ playback, title }: VideoPlayerProps) {
       <p className="text-theme-sm font-medium text-gray-700 dark:text-gray-200">
         Vídeo indisponível
       </p>
-      <p className="text-theme-xs text-gray-500 dark:text-gray-400">{playback.reason}</p>
+      <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+        {playback.reason}
+      </p>
     </div>
   );
 }

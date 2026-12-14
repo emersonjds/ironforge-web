@@ -1,11 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
 import Image from "next/image";
-import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES, type PhotoAngle, type ProgressPhoto } from "@/entities/measurement";
+import { useRef, useState } from "react";
+import {
+  MAX_PHOTO_BYTES,
+  PHOTO_MIME_TYPES,
+  type PhotoAngle,
+  type ProgressPhoto,
+} from "@/entities/measurement";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
-import { useMeasurementPhotos, useUploadPhoto } from "../api/use-measurement-photos";
+import {
+  useMeasurementPhotos,
+  useUploadPhoto,
+} from "../api/use-measurement-photos";
 
 const ANGLE_LABEL: Record<PhotoAngle, string> = {
   front: "Frente",
@@ -26,7 +34,12 @@ interface MeasurementPhotosProps {
 }
 
 export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
-  const { data: photos, isLoading, isError, refetch } = useMeasurementPhotos(measurementId);
+  const {
+    data: photos,
+    isLoading,
+    isError,
+    refetch,
+  } = useMeasurementPhotos(measurementId);
   const upload = useUploadPhoto(measurementId);
   const toast = useToast();
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -41,7 +54,9 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
     if (!file) return;
     setUploadError(null);
 
-    if (!PHOTO_MIME_TYPES.includes(file.type as (typeof PHOTO_MIME_TYPES)[number])) {
+    if (
+      !PHOTO_MIME_TYPES.includes(file.type as (typeof PHOTO_MIME_TYPES)[number])
+    ) {
       setUploadError("Formato inválido. Envie JPEG, PNG ou WebP.");
       return;
     }
@@ -63,7 +78,11 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
 
   if (isLoading) {
     return (
-      <p role="status" aria-live="polite" className="text-theme-xs text-gray-400">
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-theme-xs text-gray-400"
+      >
         Carregando fotos…
       </p>
     );
@@ -72,7 +91,10 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
   if (isError) {
     return (
       <div className="rounded-lg bg-error-50 px-3 py-2.5 dark:bg-error-500/10">
-        <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
+        <p
+          role="alert"
+          className="text-theme-xs text-error-600 dark:text-error-400"
+        >
           Não foi possível carregar as fotos.
         </p>
         <button
@@ -105,13 +127,21 @@ export function MeasurementPhotos({ measurementId }: MeasurementPhotosProps) {
                   unoptimized
                 />
               ) : photo?.status === "pending" ? (
-                <span className="text-theme-xs text-gray-400 dark:text-gray-500">Processando…</span>
+                <span className="text-theme-xs text-gray-400 dark:text-gray-500">
+                  Processando…
+                </span>
               ) : isUploadingThis ? (
-                <span role="status" aria-live="polite" className="text-theme-xs text-gray-400 dark:text-gray-500">
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="text-theme-xs text-gray-400 dark:text-gray-500"
+                >
                   Enviando…
                 </span>
               ) : (
-                <span className="text-theme-xs text-gray-300 dark:text-gray-600">Sem foto</span>
+                <span className="text-theme-xs text-gray-300 dark:text-gray-600">
+                  Sem foto
+                </span>
               )}
             </div>
 

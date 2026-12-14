@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { renderWithProviders } from "../test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlansScreen } from "@/features/plans";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
-import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
+import {
+  resetAssignments,
+  resetPlanTemplates,
+} from "@/shared/lib/msw/plan-handlers";
+import { renderWithProviders } from "../test-utils";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -29,7 +32,9 @@ describe("trava de rolagem dos diálogos", () => {
     renderWithProviders(<PlansScreen />);
     const article = await openPlanCard(/full body 3x/i);
 
-    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /atribuir a um aluno/i }),
+    );
     expect(document.body.style.overflow).toBe("hidden");
 
     fireEvent.keyDown(document, { key: "Escape" });
@@ -41,7 +46,9 @@ describe("trava de rolagem dos diálogos", () => {
     renderWithProviders(<PlansScreen />);
     const article = await openPlanCard(/full body 3x/i);
 
-    fireEvent.click(within(article).getByRole("button", { name: /enviar p\/ turma/i }));
+    fireEvent.click(
+      within(article).getByRole("button", { name: /enviar p\/ turma/i }),
+    );
     expect(document.body.style.overflow).toBe("hidden");
 
     fireEvent.keyDown(document, { key: "Escape" });

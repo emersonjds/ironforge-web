@@ -2,18 +2,23 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { createVideoUpload, completeVideoUpload, updateVideo, linkExerciseDemo } from "@/shared/lib/api/video";
-import { ApiError } from "@/shared/lib/api/client";
 import type { PerformerGender } from "@/entities/video";
-import { xhrPut, type XhrPutHandle } from "../lib/xhr-put";
+import { ApiError } from "@/shared/lib/api/client";
+import {
+  completeVideoUpload,
+  createVideoUpload,
+  linkExerciseDemo,
+  updateVideo,
+} from "@/shared/lib/api/video";
+import { type XhrPutHandle, xhrPut } from "../lib/xhr-put";
 import {
   addItem,
   nextQueued,
   progressPercent,
-  removeItem,
-  updateItem,
   type QueueErrorCause,
   type QueueItem,
+  removeItem,
+  updateItem,
 } from "./queue-reducer";
 
 // Arquivos não sobrevivem a reload (o browser não permite persistir um File);
@@ -21,17 +26,29 @@ import {
 const fileById = new Map<string, File>();
 const activeUploads = new Map<string, XhrPutHandle>();
 
-function causeFromError(err: unknown): { cause: QueueErrorCause; message: string } {
+function causeFromError(err: unknown): {
+  cause: QueueErrorCause;
+  message: string;
+} {
   if (err instanceof ApiError) {
     if (err.code === "STORAGE_UNAVAILABLE") {
-      return { cause: "storage_unavailable", message: "Envio de arquivo indisponível no momento." };
+      return {
+        cause: "storage_unavailable",
+        message: "Envio de arquivo indisponível no momento.",
+      };
     }
     if (err.code === "UPLOAD_NOT_FOUND") {
-      return { cause: "upload_not_found", message: "O arquivo não chegou completo." };
+      return {
+        cause: "upload_not_found",
+        message: "O arquivo não chegou completo.",
+      };
     }
   }
   if (err instanceof Error && err.message === "network") {
-    return { cause: "network", message: "Envio interrompido. Seus dados foram salvos." };
+    return {
+      cause: "network",
+      message: "Envio interrompido. Seus dados foram salvos.",
+    };
   }
   return { cause: "unknown", message: "Não foi possível enviar o vídeo." };
 }
@@ -49,7 +66,20 @@ interface EnqueueInput {
 interface UploadQueueState {
   items: QueueItem[];
   enqueue: (input: EnqueueInput) => string;
-  updateMetadata: (id: string, patch: Partial<Pick<QueueItem, "title" | "performerGender" | "exerciseId" | "exerciseName" | "isPrimary" | "coachNote">>) => void;
+  updateMetadata: (
+    id: string,
+    patch: Partial<
+      Pick<
+        QueueItem,
+        | "title"
+        | "performerGender"
+        | "exerciseId"
+        | "exerciseName"
+        | "isPrimary"
+        | "coachNote"
+      >
+    >,
+  ) => void;
   cancel: (id: string) => void;
   retry: (id: string, file: File) => void;
   dismiss: (id: string) => void;
@@ -82,12 +112,24 @@ export const useUploadQueueStore = create<UploadQueueState>()(
             });
             videoId = ticket.videoId;
             uploadUrl = ticket.uploadUrl;
-            patch(id, { videoId, uploadUrl, uploadUrlExpiresAt: ticket.expiresAt });
+            patch(id, {
+              videoId,
+              uploadUrl,
+              uploadUrlExpiresAt: ticket.expiresAt,
+            });
           }
 
-          patch(id, { status: "uploading", startedAt: Date.now(), errorCause: null, errorMessage: null });
+          patch(id, {
+            status: "uploading",
+            startedAt: Date.now(),
+            errorCause: null,
+            errorMessage: null,
+          });
           const handle = xhrPut(uploadUrl, file, file.type, (loaded, total) => {
-            patch(id, { loadedBytes: loaded, progress: progressPercent(loaded, total) });
+            patch(id, {
+              loadedBytes: loaded,
+              progress: progressPercent(loaded, total),
+            });
           });
           activeUploads.set(id, handle);
           await handle.promise;
@@ -112,7 +154,11 @@ export const useUploadQueueStore = create<UploadQueueState>()(
           // cancelamento explícito já removeu o item — não reporta como falha
           if (!get().items.some((i) => i.id === id)) return;
           const { cause, message } = causeFromError(err);
-          patch(id, { status: "error", errorCause: cause, errorMessage: message });
+          patch(id, {
+            status: "error",
+            errorCause: cause,
+            errorMessage: message,
+          });
         } finally {
           processNext();
         }
@@ -159,8 +205,14 @@ export const useUploadQueueStore = create<UploadQueueState>()(
           patch(id, changes);
           // Reservado significa que POST /videos/uploads já rodou com o título
           // antigo — mantém o backend em sincronia quando o coach edita depois.
-          if (item?.videoId && changes.title !== undefined && changes.title !== item.title) {
-            void updateVideo(item.videoId, { title: changes.title }).catch(() => {});
+          if (
+            item?.videoId &&
+            changes.title !== undefined &&
+            changes.title !== item.title
+          ) {
+            void updateVideo(item.videoId, { title: changes.title }).catch(
+              () => {},
+            );
           }
         },
 
@@ -205,7 +257,9 @@ export const useUploadQueueStore = create<UploadQueueState>()(
       onRehydrateStorage: () => (state) => {
         if (!state) return;
         state.items = state.items.map((item) =>
-          item.status === "done" || item.status === "error" || item.status === "interrupted"
+          item.status === "done" ||
+          item.status === "error" ||
+          item.status === "interrupted"
             ? item
             : { ...item, status: "interrupted", progress: 0 },
         );

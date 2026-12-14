@@ -1,15 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { renderHook } from "@testing-library/react";
-import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { resetNotifications } from "@/shared/lib/msw/notification-handlers";
-import { ThemeProvider, useTheme } from "@/context/ThemeContext";
-import { SidebarProvider } from "@/context/SidebarContext";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/context/AuthContext";
+import { SidebarProvider } from "@/context/SidebarContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import AppHeader from "@/layout/AppHeader";
 import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
+import { resetNotifications } from "@/shared/lib/msw/notification-handlers";
 
 const pushMock = vi.fn();
 let mockPathname = "/students";
@@ -20,24 +26,29 @@ vi.mock("next/navigation", () => ({
 }));
 
 function Shell() {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   return (
     <QueryClientProvider client={queryClient}>
-    <ThemeProvider>
-      <AuthProvider>
-        <SidebarProvider>
-          <AppSidebar />
-          <Backdrop />
-          <AppHeader />
-        </SidebarProvider>
-      </AuthProvider>
-    </ThemeProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SidebarProvider>
+            <AppSidebar />
+            <Backdrop />
+            <AppHeader />
+          </SidebarProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
 
 function setViewport(width: number) {
-  Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: width,
+  });
 }
 
 const sidebar = () => screen.getByRole("complementary");
@@ -63,8 +74,12 @@ describe("shell do painel — desktop", () => {
     for (const name of ["Dashboard", "Alunos", "Treinos", "Dietas", "Vídeos"]) {
       expect(nav.getByRole("link", { name })).toBeInTheDocument();
     }
-    expect(nav.getByRole("link", { name: "Alunos" })).toHaveClass("menu-item-active");
-    expect(nav.getByRole("link", { name: "Treinos" })).toHaveClass("menu-item-inactive");
+    expect(nav.getByRole("link", { name: "Alunos" })).toHaveClass(
+      "menu-item-active",
+    );
+    expect(nav.getByRole("link", { name: "Treinos" })).toHaveClass(
+      "menu-item-inactive",
+    );
     expect(nav.getByText("Menu")).toBeInTheDocument();
   });
 
@@ -112,13 +127,20 @@ describe("shell do painel — mobile", () => {
     expect(sidebar()).not.toHaveAttribute("inert");
     expect(within(sidebar()).getByText("Alunos")).toBeInTheDocument();
 
-    const backdrop = document.querySelector('[aria-hidden="true"].fixed') as HTMLElement;
+    const backdrop = document.querySelector(
+      '[aria-hidden="true"].fixed',
+    ) as HTMLElement;
     fireEvent.click(backdrop);
-    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByRole("button", { name: "Abrir menu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Abrir menu" }),
+    ).toBeInTheDocument();
   });
 
   it("o menu de mais opções fecha com Escape, clique fora e troca de rota", () => {
@@ -133,7 +155,9 @@ describe("shell do painel — mobile", () => {
     fireEvent.click(more());
     fireEvent.keyDown(document, { key: "Enter" });
     expect(more()).toHaveAttribute("aria-expanded", "true");
-    fireEvent.mouseDown(screen.getByPlaceholderText("Search or type command..."));
+    fireEvent.mouseDown(
+      screen.getByPlaceholderText("Search or type command..."),
+    );
     expect(more()).toHaveAttribute("aria-expanded", "true");
     fireEvent.mouseDown(document.body);
     expect(more()).toHaveAttribute("aria-expanded", "false");
@@ -162,7 +186,9 @@ describe("tema", () => {
 
   it("useTheme fora do provider falha com mensagem clara", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => renderHook(() => useTheme())).toThrow("useTheme must be used within a ThemeProvider");
+    expect(() => renderHook(() => useTheme())).toThrow(
+      "useTheme must be used within a ThemeProvider",
+    );
   });
 });
 
@@ -180,9 +206,15 @@ describe("menus do header", () => {
   it("as notificações abrem e fecham pelo botão de fechar", () => {
     render(<Shell />);
     fireEvent.click(screen.getByRole("button", { name: "Notificações" }));
-    expect(screen.getByRole("button", { name: "Fechar notificações" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Fechar notificações" }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Fechar notificações" }));
-    expect(screen.queryByRole("button", { name: "Fechar notificações" })).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fechar notificações" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Fechar notificações" }),
+    ).not.toBeInTheDocument();
   });
 });

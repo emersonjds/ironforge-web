@@ -3,9 +3,23 @@ import { z } from "zod";
 // Réplica de ../ironforge-api/docs/openapi.json (schema Athlete e endpoints
 // /athletes*). Zod é a fonte; tipos via z.infer<>.
 
-export const GoalSchema = z.enum(["hypertrophy", "strength", "cutting", "recomp"]);
-export const ExperienceSchema = z.enum(["beginner", "intermediate", "advanced"]);
-export const AthleteStatusSchema = z.enum(["pending", "active", "suspended", "terminated"]);
+export const GoalSchema = z.enum([
+  "hypertrophy",
+  "strength",
+  "cutting",
+  "recomp",
+]);
+export const ExperienceSchema = z.enum([
+  "beginner",
+  "intermediate",
+  "advanced",
+]);
+export const AthleteStatusSchema = z.enum([
+  "pending",
+  "active",
+  "suspended",
+  "terminated",
+]);
 export const UnitSystemSchema = z.enum(["kg", "lb"]);
 
 export type Goal = z.infer<typeof GoalSchema>;

@@ -14,7 +14,9 @@ function hexagonPoints(cx: number, cy: number, r: number): string {
   const pts: string[] = [];
   for (let i = 0; i < 6; i++) {
     const angle = (Math.PI / 180) * (60 * i - 90);
-    pts.push(`${(cx + r * Math.cos(angle)).toFixed(2)},${(cy + r * Math.sin(angle)).toFixed(2)}`);
+    pts.push(
+      `${(cx + r * Math.cos(angle)).toFixed(2)},${(cy + r * Math.sin(angle)).toFixed(2)}`,
+    );
   }
   return pts.join(" ");
 }
@@ -38,7 +40,13 @@ export function Logo({ size = 36, className = "" }: LogoProps) {
       className={`inline-flex shrink-0 items-center justify-center bg-brand-500 text-white ${className}`}
       style={{ width: size, height: size, borderRadius: round }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} fill="none">
+      <svg
+        aria-hidden="true"
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        fill="none"
+      >
         <polygon
           points={hexagonPoints(c, c, radius)}
           fill="none"
@@ -46,9 +54,30 @@ export function Logo({ size = 36, className = "" }: LogoProps) {
           strokeWidth={stroke}
           strokeLinejoin="round"
         />
-        <rect x={c - barW / 2} y={c - barH / 2} width={barW} height={barH} rx={rx} fill="currentColor" />
-        <rect x={c - barW / 2 - plateW / 2} y={c - plateH / 2} width={plateW} height={plateH} rx={rx} fill="currentColor" />
-        <rect x={c + barW / 2 - plateW / 2} y={c - plateH / 2} width={plateW} height={plateH} rx={rx} fill="currentColor" />
+        <rect
+          x={c - barW / 2}
+          y={c - barH / 2}
+          width={barW}
+          height={barH}
+          rx={rx}
+          fill="currentColor"
+        />
+        <rect
+          x={c - barW / 2 - plateW / 2}
+          y={c - plateH / 2}
+          width={plateW}
+          height={plateH}
+          rx={rx}
+          fill="currentColor"
+        />
+        <rect
+          x={c + barW / 2 - plateW / 2}
+          y={c - plateH / 2}
+          width={plateW}
+          height={plateH}
+          rx={rx}
+          fill="currentColor"
+        />
       </svg>
     </span>
   );

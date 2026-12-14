@@ -1,9 +1,9 @@
 "use client";
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSidebar } from "../context/SidebarContext";
+import type React from "react";
 import { Logo } from "@/shared/ui/logo";
+import { useSidebar } from "../context/SidebarContext";
 import {
   BoxCubeIcon,
   DocsIcon,
@@ -29,7 +29,6 @@ const navItems: NavItem[] = [
   { icon: <DocsIcon />, name: "Dietas", path: "/diets" },
   { icon: <BoxCubeIcon />, name: "Vídeos", path: "/videos" },
 ];
-
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobile, isMobileOpen, isHovered, setIsHovered } =
@@ -65,6 +64,7 @@ const AppSidebar: React.FC = () => {
   );
 
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: hover expansion is a pointer enhancement; the header toggle is the keyboard path
     <aside
       inert={isMobile && !isMobileOpen}
       className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-5 left-0 bg-white dark:bg-gray-900 dark:border-stroke-dark text-gray-900 h-[calc(100dvh-4rem)] lg:h-dvh transition-all duration-300 ease-in-out z-50 border-r border-gray-200
@@ -72,8 +72,8 @@ const AppSidebar: React.FC = () => {
           isExpanded || isMobileOpen
             ? "w-72.5"
             : isHovered
-            ? "w-72.5"
-            : "w-22.5"
+              ? "w-72.5"
+              : "w-22.5"
         }
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0`}
@@ -85,7 +85,11 @@ const AppSidebar: React.FC = () => {
           !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
         }`}
       >
-        <Link href="/" aria-label="IronForge — início" className="flex items-center gap-2.5">
+        <Link
+          href="/"
+          aria-label="IronForge — início"
+          className="flex items-center gap-2.5"
+        >
           <Logo size={36} />
           {isExpanded || isHovered || isMobileOpen ? (
             <span className="text-title-sm font-bold tracking-tight text-gray-900 dark:text-white">
@@ -113,8 +117,6 @@ const AppSidebar: React.FC = () => {
               </h2>
               {renderMenuItems(navItems)}
             </div>
-
-
           </div>
         </nav>
       </div>

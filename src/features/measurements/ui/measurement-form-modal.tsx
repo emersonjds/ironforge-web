@@ -1,13 +1,16 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { Modal } from "@/components/ui/modal";
-import Button from "@/components/ui/button/Button";
-import Label from "@/components/form/Label";
+import { type FormEvent, useId, useState } from "react";
+import DatePicker from "@/components/form/date-picker";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
-import DatePicker from "@/components/form/date-picker";
-import type { CreateMeasurementInput, Measurement } from "@/entities/measurement";
+import Label from "@/components/form/Label";
+import Button from "@/components/ui/button/Button";
+import { Modal } from "@/components/ui/modal";
+import type {
+  CreateMeasurementInput,
+  Measurement,
+} from "@/entities/measurement";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useCreateMeasurement } from "../api/use-create-measurement";
@@ -54,15 +57,27 @@ function toDateInputValue(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 }
 
-export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: MeasurementFormModalProps) {
+export function MeasurementFormModal({
+  athleteId,
+  isOpen,
+  onClose,
+  editing,
+}: MeasurementFormModalProps) {
   const dateId = useId();
   const notesId = useId();
 
   const [measuredAt, setMeasuredAt] = useState(() =>
-    editing ? toDateInputValue(editing.measuredAt) : new Date().toISOString().slice(0, 10),
+    editing
+      ? toDateInputValue(editing.measuredAt)
+      : new Date().toISOString().slice(0, 10),
   );
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(FIELDS.map((f) => [f.key, editing?.[f.key] != null ? String(editing[f.key]) : ""])),
+    Object.fromEntries(
+      FIELDS.map((f) => [
+        f.key,
+        editing?.[f.key] != null ? String(editing[f.key]) : "",
+      ]),
+    ),
   );
   const [notes, setNotes] = useState(editing?.notes ?? "");
 
@@ -149,7 +164,12 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
                     min="0"
                     step={field.step}
                     value={values[field.key] ?? ""}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    onChange={(e) =>
+                      setValues((prev) => ({
+                        ...prev,
+                        [field.key]: e.target.value,
+                      }))
+                    }
                     disabled={mutation.isPending}
                   />
                 </div>
@@ -159,16 +179,35 @@ export function MeasurementFormModal({ athleteId, isOpen, onClose, editing }: Me
 
           <div>
             <Label htmlFor={notesId}>Observações</Label>
-            <TextArea id={notesId} rows={2} value={notes} onChange={setNotes} disabled={mutation.isPending} />
+            <TextArea
+              id={notesId}
+              rows={2}
+              value={notes}
+              onChange={setNotes}
+              disabled={mutation.isPending}
+            />
           </div>
 
-          {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
+          {mutation.isError && (
+            <InlineError>Não foi possível salvar. Tente novamente.</InlineError>
+          )}
 
           <div className="flex justify-end gap-3">
-            <Button type="button" size="sm" variant="outline" onClick={resetAndClose} disabled={mutation.isPending}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={resetAndClose}
+              disabled={mutation.isPending}
+            >
               Cancelar
             </Button>
-            <Button type="submit" size="sm" disabled={mutation.isPending} aria-busy={mutation.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={mutation.isPending}
+              aria-busy={mutation.isPending}
+            >
               {mutation.isPending ? "Salvando…" : "Salvar"}
             </Button>
           </div>

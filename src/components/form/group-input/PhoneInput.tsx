@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 
 interface CountryCode {
   code: string;
@@ -24,7 +25,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
 
   const countryCodes: Record<string, string> = countries.reduce(
     (acc, { code, label }) => ({ ...acc, [code]: label }),
-    {}
+    {},
   );
 
   const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -66,6 +67,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
           </select>
           <div className="absolute inset-y-0 flex items-center text-gray-700 pointer-events-none bg-none right-3 dark:text-gray-400">
             <svg
+              aria-hidden="true"
               className="stroke-current"
               width="20"
               height="20"
@@ -116,6 +118,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
           </select>
           <div className="absolute inset-y-0 flex items-center text-gray-700 pointer-events-none right-3 dark:text-gray-400">
             <svg
+              aria-hidden="true"
               className="stroke-current"
               width="20"
               height="20"

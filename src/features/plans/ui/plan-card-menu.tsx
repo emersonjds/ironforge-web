@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 interface PlanCardMenuProps {
   templateName: string;
@@ -18,7 +18,11 @@ export function PlanCardMenu({ templateName, onDelete }: PlanCardMenuProps) {
     if (!isOpen) return;
     function handleClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      if (
+        menuRef.current?.contains(target) ||
+        triggerRef.current?.contains(target)
+      )
+        return;
       setIsOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
@@ -48,7 +52,12 @@ export function PlanCardMenu({ templateName, onDelete }: PlanCardMenuProps) {
         aria-label={`Mais ações para ${templateName}`}
         className="flex size-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
       >
-        <svg aria-hidden="true" className="size-4" fill="currentColor" viewBox="0 0 20 20">
+        <svg
+          aria-hidden="true"
+          className="size-4"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
           <circle cx="10" cy="4" r="1.5" />
           <circle cx="10" cy="10" r="1.5" />
           <circle cx="10" cy="16" r="1.5" />

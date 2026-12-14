@@ -1,17 +1,17 @@
 import {
-  AssignmentSchema,
-  BulkAssignResponseSchema,
-  PlanTemplateListSchema,
-  PlanTemplateSchema,
   type AssignInput,
   type Assignment,
+  AssignmentSchema,
   type BulkAssignInput,
   type BulkAssignResponse,
+  BulkAssignResponseSchema,
   type PlanTemplate,
   type PlanTemplateFilters,
   type PlanTemplateInput,
   type PlanTemplateList,
+  PlanTemplateListSchema,
   type PlanTemplatePatchInput,
+  PlanTemplateSchema,
 } from "@/entities/plan";
 import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
@@ -22,20 +22,28 @@ function toQueryString(filters?: PlanTemplateFilters): string {
   if (filters.targetGoal) params.set("targetGoal", filters.targetGoal);
   if (filters.search) params.set("search", filters.search);
   if (filters.limit !== undefined) params.set("limit", String(filters.limit));
-  if (filters.offset !== undefined) params.set("offset", String(filters.offset));
+  if (filters.offset !== undefined)
+    params.set("offset", String(filters.offset));
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
 
-export function getPlanTemplates(filters?: PlanTemplateFilters): Promise<PlanTemplateList> {
-  return apiGet(`/plan-templates${toQueryString(filters)}`, PlanTemplateListSchema);
+export function getPlanTemplates(
+  filters?: PlanTemplateFilters,
+): Promise<PlanTemplateList> {
+  return apiGet(
+    `/plan-templates${toQueryString(filters)}`,
+    PlanTemplateListSchema,
+  );
 }
 
 export function getPlanTemplate(id: string): Promise<PlanTemplate> {
   return apiGet(`/plan-templates/${id}`, PlanTemplateSchema);
 }
 
-export function createPlanTemplate(input: PlanTemplateInput): Promise<PlanTemplate> {
+export function createPlanTemplate(
+  input: PlanTemplateInput,
+): Promise<PlanTemplate> {
   return apiPost("/plan-templates", input, PlanTemplateSchema);
 }
 
@@ -50,13 +58,24 @@ export function deletePlanTemplate(id: string): Promise<void> {
   return apiDelete(`/plan-templates/${id}`);
 }
 
-export function assignPlanTemplate(templateId: string, input: AssignInput): Promise<Assignment> {
-  return apiPost(`/plan-templates/${templateId}/assign`, input, AssignmentSchema);
+export function assignPlanTemplate(
+  templateId: string,
+  input: AssignInput,
+): Promise<Assignment> {
+  return apiPost(
+    `/plan-templates/${templateId}/assign`,
+    input,
+    AssignmentSchema,
+  );
 }
 
 export function bulkAssignPlanTemplate(
   templateId: string,
   input: BulkAssignInput,
 ): Promise<BulkAssignResponse> {
-  return apiPost(`/plan-templates/${templateId}/bulk-assign`, input, BulkAssignResponseSchema);
+  return apiPost(
+    `/plan-templates/${templateId}/bulk-assign`,
+    input,
+    BulkAssignResponseSchema,
+  );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import React from "react";
+import type React from "react";
 
 interface AlertProps {
   variant: "success" | "error" | "warning" | "info"; // Alert type
@@ -46,6 +46,7 @@ const Alert: React.FC<AlertProps> = ({
   const icons = {
     success: (
       <svg
+        aria-hidden="true"
         className="fill-current"
         width="24"
         height="24"
@@ -61,6 +62,7 @@ const Alert: React.FC<AlertProps> = ({
     ),
     error: (
       <svg
+        aria-hidden="true"
         className="fill-current"
         width="24"
         height="24"
@@ -78,6 +80,7 @@ const Alert: React.FC<AlertProps> = ({
     ),
     warning: (
       <svg
+        aria-hidden="true"
         className="fill-current"
         width="24"
         height="24"
@@ -95,6 +98,7 @@ const Alert: React.FC<AlertProps> = ({
     ),
     info: (
       <svg
+        aria-hidden="true"
         className="fill-current"
         width="24"
         height="24"

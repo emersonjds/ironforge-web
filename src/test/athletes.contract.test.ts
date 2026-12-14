@@ -1,13 +1,22 @@
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
-import { http, HttpResponse } from "msw";
 import { z } from "zod";
-import { server } from "./msw/server";
-import { makeAthlete, resetAthletes } from "./msw/handlers";
-import { API_BASE, ApiError } from "@/shared/lib/api/client";
-import { getAthletes, getAthlete, updateAthlete, deleteAthlete } from "@/shared/lib/api/athletes";
-import { getInvites, createInvite, deleteInvite } from "@/shared/lib/api/invitations";
 import { AthleteSchema } from "@/entities/athlete";
+import {
+  deleteAthlete,
+  getAthlete,
+  getAthletes,
+  updateAthlete,
+} from "@/shared/lib/api/athletes";
+import { API_BASE, ApiError } from "@/shared/lib/api/client";
+import {
+  createInvite,
+  deleteInvite,
+  getInvites,
+} from "@/shared/lib/api/invitations";
 import { clearSession } from "@/shared/lib/auth/session";
+import { makeAthlete, resetAthletes } from "./msw/handlers";
+import { server } from "./msw/server";
 
 /**
  * Teste de integração de CONTRATO: valida os endpoints /athletes* e
@@ -54,20 +63,31 @@ describe("GET /athletes (contrato)", () => {
   });
 
   it("trata lista vazia (coach novo)", async () => {
-    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json({ items: [], total: 0 })));
+    server.use(
+      http.get(`${API_BASE}/athletes`, () =>
+        HttpResponse.json({ items: [], total: 0 }),
+      ),
+    );
     const page = await getAthletes();
     expect(page).toEqual({ items: [], total: 0 });
   });
 
   it("falha o parse quando o servidor devolve o array antigo", async () => {
-    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json([makeAthlete()])));
+    server.use(
+      http.get(`${API_BASE}/athletes`, () =>
+        HttpResponse.json([makeAthlete()]),
+      ),
+    );
     await expect(getAthletes()).rejects.toBeInstanceOf(z.ZodError);
   });
 
   it("falha o parse quando o servidor quebra o contrato (shape inválido)", async () => {
     server.use(
       http.get(`${API_BASE}/athletes`, () =>
-        HttpResponse.json({ items: [{ ...makeAthlete(), goal: "powerlifting" }], total: 1 }),
+        HttpResponse.json({
+          items: [{ ...makeAthlete(), goal: "powerlifting" }],
+          total: 1,
+        }),
       ),
     );
     await expect(getAthletes()).rejects.toBeInstanceOf(z.ZodError);
@@ -81,13 +101,18 @@ describe("GET /athletes/{id} (contrato)", () => {
   });
 
   it("404 quando o aluno não pertence ao coach (isolamento multi-tenant)", async () => {
-    await expect(getAthlete("nao-existe")).rejects.toMatchObject({ status: 404 });
+    await expect(getAthlete("nao-existe")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
 
 describe("PATCH /athletes/{id} (contrato)", () => {
   it("atualiza campos editáveis e retorna o aluno completo", async () => {
-    const updated = await updateAthlete("ath_1", { goal: "cutting", bodyweightKg: 70 });
+    const updated = await updateAthlete("ath_1", {
+      goal: "cutting",
+      bodyweightKg: 70,
+    });
     expect(updated.goal).toBe("cutting");
     expect(updated.bodyweightKg).toBe(70);
     expect(updated.displayName).toBe("Ana Personal");
@@ -96,14 +121,21 @@ describe("PATCH /athletes/{id} (contrato)", () => {
   it("422 quando o body é inválido", async () => {
     server.use(
       http.patch(`${API_BASE}/athletes/ath_1`, () =>
-        HttpResponse.json({ error: { code: "VALIDATION_ERROR", message: "inválido" } }, { status: 422 }),
+        HttpResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "inválido" } },
+          { status: 422 },
+        ),
       ),
     );
-    await expect(updateAthlete("ath_1", { goal: "cutting" })).rejects.toMatchObject({ status: 422 });
+    await expect(
+      updateAthlete("ath_1", { goal: "cutting" }),
+    ).rejects.toMatchObject({ status: 422 });
   });
 
   it("404 quando o aluno não existe", async () => {
-    await expect(updateAthlete("nao-existe", { goal: "cutting" })).rejects.toMatchObject({ status: 404 });
+    await expect(
+      updateAthlete("nao-existe", { goal: "cutting" }),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -111,11 +143,15 @@ describe("DELETE /athletes/{id} (contrato)", () => {
   it("remove o aluno (204) e ele some da listagem", async () => {
     await expect(deleteAthlete("ath_1")).resolves.toBeUndefined();
     const athletes = await getAthletes();
-    expect(athletes.items.find((athlete) => athlete.id === "ath_1")).toBeUndefined();
+    expect(
+      athletes.items.find((athlete) => athlete.id === "ath_1"),
+    ).toBeUndefined();
   });
 
   it("404 quando o aluno não existe", async () => {
-    await expect(deleteAthlete("nao-existe")).rejects.toMatchObject({ status: 404 });
+    await expect(deleteAthlete("nao-existe")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
 
@@ -139,7 +175,9 @@ describe("/athletes/invites (contrato)", () => {
 
   it("409 ao duplicar convite para o mesmo e-mail", async () => {
     await createInvite("dup@academia.com");
-    await expect(createInvite("dup@academia.com")).rejects.toMatchObject({ status: 409 });
+    await expect(createInvite("dup@academia.com")).rejects.toMatchObject({
+      status: 409,
+    });
   });
 
   it("revoga convite (204) e ele some da listagem", async () => {
@@ -150,6 +188,8 @@ describe("/athletes/invites (contrato)", () => {
   });
 
   it("404 ao revogar convite inexistente", async () => {
-    await expect(deleteInvite("nao-existe")).rejects.toMatchObject({ status: 404 });
+    await expect(deleteInvite("nao-existe")).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });

@@ -28,10 +28,17 @@ export const useToastStore = create<ToastStore>((set) => ({
   toasts: [],
   push: (tone, message) => {
     const id = crypto.randomUUID();
-    const toast: Toast = { id, tone, message, duration: DURATION_BY_TONE[tone] };
+    const toast: Toast = {
+      id,
+      tone,
+      message,
+      duration: DURATION_BY_TONE[tone],
+    };
     set((state) => ({ toasts: [...state.toasts, toast].slice(-MAX_TOASTS) }));
     return id;
   },
   dismiss: (id) =>
-    set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
+    set((state) => ({
+      toasts: state.toasts.filter((toast) => toast.id !== id),
+    })),
 }));

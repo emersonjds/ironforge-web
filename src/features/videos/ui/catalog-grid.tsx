@@ -1,9 +1,9 @@
 "use client";
 
-import type { Video } from "@/entities/video";
-import { Card } from "@/shared/ui/card";
-import { EyeIcon, PlusIcon } from "@/icons";
 import Button from "@/components/ui/button/Button";
+import type { Video } from "@/entities/video";
+import { EyeIcon, PlusIcon } from "@/icons";
+import { Card } from "@/shared/ui/card";
 import { PerformerChip } from "./performer-chip";
 
 interface CatalogGridProps {
@@ -13,13 +13,21 @@ interface CatalogGridProps {
   onPreview: (video: Video) => void;
 }
 
-export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridProps) {
+export function CatalogGrid({
+  items,
+  isLoading,
+  onUse,
+  onPreview,
+}: CatalogGridProps) {
   if (isLoading) {
     return (
       <div role="status" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <span className="sr-only">Carregando catálogo…</span>
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
+          <div
+            key={i}
+            className="h-56 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800"
+          />
         ))}
       </div>
     );
@@ -28,7 +36,11 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {items.map((video) => (
-        <Card key={video.id} as="article" className="flex h-full flex-col overflow-hidden">
+        <Card
+          key={video.id}
+          as="article"
+          className="flex h-full flex-col overflow-hidden"
+        >
           <button
             type="button"
             onClick={() => onPreview(video)}
@@ -37,14 +49,16 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
           >
             <div className="flex aspect-video items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-700">
               {video.thumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
                 <img
                   src={video.thumbnailUrl}
                   alt=""
                   className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                 />
               ) : (
-                <span aria-hidden className="text-3xl text-gray-300">▶</span>
+                <span aria-hidden className="text-3xl text-gray-300">
+                  ▶
+                </span>
               )}
             </div>
             {/* Só aparece no hover: a grade é para escanear, não para poluir. */}
@@ -54,7 +68,10 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
                 Pré-visualizar
               </span>
             </span>
-            <PerformerChip value={video.performerGender} className="absolute left-2 top-2" />
+            <PerformerChip
+              value={video.performerGender}
+              className="absolute left-2 top-2"
+            />
           </button>
           <div className="flex flex-1 flex-col gap-3 p-4">
             {/* Altura fixa de duas linhas: sem isso, título curto encurta o card

@@ -1,9 +1,9 @@
 "use client";
 
-import type { QuickFilter } from "@/entities/athlete";
-import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
+import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
+import type { QuickFilter } from "@/entities/athlete";
 
 const CHIPS: { label: string; value: QuickFilter }[] = [
   { label: "Todos", value: { kind: "all" } },
@@ -20,7 +20,8 @@ const GOALS = [
 
 function chipActive(chip: QuickFilter, current: QuickFilter): boolean {
   if (chip.kind !== current.kind) return false;
-  if (chip.kind === "status" && current.kind === "status") return chip.status === current.status;
+  if (chip.kind === "status" && current.kind === "status")
+    return chip.status === current.status;
   return true;
 }
 
@@ -51,7 +52,10 @@ export function StudentsFilters({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros rápidos">
+      <fieldset
+        className="flex min-w-0 flex-wrap items-center gap-2"
+        aria-label="Filtros rápidos"
+      >
         {CHIPS.map((chip) => {
           const active = chipActive(chip.value, quickFilter);
           return (
@@ -80,13 +84,18 @@ export function StudentsFilters({
           value={quickFilter.kind === "goal" ? quickFilter.goal : ""}
           onChange={(value) =>
             onQuickFilter(
-              value ? { kind: "goal", goal: value as (typeof GOALS)[number]["goal"] } : { kind: "all" },
+              value
+                ? {
+                    kind: "goal",
+                    goal: value as (typeof GOALS)[number]["goal"],
+                  }
+                : { kind: "all" },
             )
           }
           options={GOALS.map((g) => ({ value: g.goal, label: g.label }))}
           className="h-11 min-h-11 w-auto rounded-full py-0"
         />
-      </div>
+      </fieldset>
     </div>
   );
 }

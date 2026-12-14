@@ -1,20 +1,23 @@
 "use client";
-import Label from "@/components/form/Label";
-import Button from "@/components/ui/button/Button";
-import Alert from "@/components/ui/alert/Alert";
-import { EyeCloseIcon, EyeIcon } from "@/icons";
-import { resetPassword } from "@/entities/session";
-import { ApiError } from "@/shared/lib/api/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import Label from "@/components/form/Label";
+import Alert from "@/components/ui/alert/Alert";
+import Button from "@/components/ui/button/Button";
+import { resetPassword } from "@/entities/session";
+import { EyeCloseIcon, EyeIcon } from "@/icons";
+import { ApiError } from "@/shared/lib/api/client";
 
 const ResetPasswordInputSchema = z
   .object({
-    password: z.string().min(8, "A senha precisa de pelo menos 8 caracteres.").max(128),
+    password: z
+      .string()
+      .min(8, "A senha precisa de pelo menos 8 caracteres.")
+      .max(128),
     confirmation: z.string(),
   })
   .refine((data) => data.password === data.confirmation, {
@@ -49,7 +52,9 @@ export default function ResetPasswordForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordInput>({ resolver: zodResolver(ResetPasswordInputSchema) });
+  } = useForm<ResetPasswordInput>({
+    resolver: zodResolver(ResetPasswordInputSchema),
+  });
 
   const onSubmit = async (values: ResetPasswordInput) => {
     setFormError(null);
@@ -86,7 +91,11 @@ export default function ResetPasswordForm() {
           title="Senha alterada"
           message="Sua senha foi redefinida e todas as sessões abertas foram encerradas. Entre novamente com a nova senha."
         />
-        <Button className="w-full mt-5" size="sm" onClick={() => router.push("/signin")}>
+        <Button
+          className="w-full mt-5"
+          size="sm"
+          onClick={() => router.push("/signin")}
+        >
           Ir para o login
         </Button>
       </div>
@@ -108,7 +117,11 @@ export default function ResetPasswordForm() {
         <div className="space-y-5">
           {formError ? (
             <div className="space-y-3">
-              <Alert variant="error" title="Não deu para redefinir" message={formError} />
+              <Alert
+                variant="error"
+                title="Não deu para redefinir"
+                message={formError}
+              />
               <Link
                 href="/forgot-password"
                 className="inline-block text-sm text-brand-500 hover:text-brand-600"
@@ -130,7 +143,9 @@ export default function ResetPasswordForm() {
                 placeholder="Pelo menos 8 caracteres"
                 className={FIELD}
                 aria-invalid={errors.password ? "true" : "false"}
-                aria-describedby={errors.password ? "password-error" : undefined}
+                aria-describedby={
+                  errors.password ? "password-error" : undefined
+                }
                 {...register("password")}
               />
               <button
@@ -147,7 +162,11 @@ export default function ResetPasswordForm() {
               </button>
             </div>
             {errors.password ? (
-              <p id="password-error" role="alert" className="mt-1.5 text-xs text-error-500">
+              <p
+                id="password-error"
+                role="alert"
+                className="mt-1.5 text-xs text-error-500"
+              >
                 {errors.password.message}
               </p>
             ) : null}
@@ -163,11 +182,17 @@ export default function ResetPasswordForm() {
               autoComplete="new-password"
               className={FIELD}
               aria-invalid={errors.confirmation ? "true" : "false"}
-              aria-describedby={errors.confirmation ? "confirmation-error" : undefined}
+              aria-describedby={
+                errors.confirmation ? "confirmation-error" : undefined
+              }
               {...register("confirmation")}
             />
             {errors.confirmation ? (
-              <p id="confirmation-error" role="alert" className="mt-1.5 text-xs text-error-500">
+              <p
+                id="confirmation-error"
+                role="alert"
+                className="mt-1.5 text-xs text-error-500"
+              >
                 {errors.confirmation.message}
               </p>
             ) : null}

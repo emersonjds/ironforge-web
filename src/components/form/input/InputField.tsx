@@ -1,11 +1,21 @@
-import React, { forwardRef } from "react";
+import type React from "react";
+import { forwardRef } from "react";
 
 interface InputProps
   extends Omit<
     React.InputHTMLAttributes<HTMLInputElement>,
     "value" | "defaultValue" | "onChange" | "className" | "type"
   > {
-  type?: "text" | "number" | "email" | "password" | "date" | "time" | "url" | "search" | string;
+  type?:
+    | "text"
+    | "number"
+    | "email"
+    | "password"
+    | "date"
+    | "time"
+    | "url"
+    | "search"
+    | string;
   defaultValue?: string | number;
   /** Controlled value. When provided, `defaultValue` is ignored. */
   value?: string | number;
@@ -71,7 +81,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {hint && (
           <p
             className={`mt-1.5 text-xs ${
-              error ? "text-error-500" : success ? "text-success-500" : "text-gray-500"
+              error
+                ? "text-error-500"
+                : success
+                  ? "text-success-500"
+                  : "text-gray-500"
             }`}
           >
             {hint}

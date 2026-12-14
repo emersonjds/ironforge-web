@@ -1,11 +1,11 @@
 "use client";
 
-import { Card } from "@/shared/ui/card";
 import { useState } from "react";
 import type { Assignment } from "@/entities/plan";
+import { Card } from "@/shared/ui/card";
 import { useAssignments } from "../api/use-assignments";
-import { SwitchPlanModal } from "./switch-plan-modal";
 import { CancelAssignmentModal } from "./cancel-assignment-modal";
+import { SwitchPlanModal } from "./switch-plan-modal";
 
 const STATUS_LABEL: Record<Assignment["status"], string> = {
   active: "Ativo",
@@ -24,18 +24,28 @@ function formatDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("pt-BR");
 }
 
-export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps) {
+export function CurrentPlanCard({
+  athleteId,
+  athleteName,
+}: CurrentPlanCardProps) {
   const { data, isLoading, isError, refetch } = useAssignments({ athleteId });
   const [isSwitchOpen, setIsSwitchOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<Assignment | null>(null);
 
   const items = data?.items ?? [];
-  const sorted = [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const current = sorted.find((a) => a.status === "active") ?? sorted[0] ?? null;
+  const sorted = [...items].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
+  const current =
+    sorted.find((a) => a.status === "active") ?? sorted[0] ?? null;
   const history = sorted.filter((a) => a.id !== current?.id);
 
   return (
-    <Card as="section" aria-labelledby="current-plan-heading" className="space-y-4 p-5">
+    <Card
+      as="section"
+      aria-labelledby="current-plan-heading"
+      className="space-y-4 p-5"
+    >
       <div className="flex items-center justify-between">
         <h3
           id="current-plan-heading"
@@ -55,12 +65,19 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
       </div>
 
       {isLoading ? (
-        <p role="status" aria-live="polite" className="text-theme-sm text-gray-400">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-theme-sm text-gray-400"
+        >
           Carregando plano…
         </p>
       ) : isError ? (
         <div className="rounded-lg bg-error-50 px-3 py-2.5 dark:bg-error-500/10">
-          <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
+          <p
+            role="alert"
+            className="text-theme-xs text-error-600 dark:text-error-400"
+          >
             Não foi possível carregar o plano deste aluno.
           </p>
           <button
@@ -75,9 +92,12 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
         <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{current.name}</p>
+              <p className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+                {current.name}
+              </p>
               <p className="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
-                Início em {formatDate(current.startDate)} · {current.weeks} semanas
+                Início em {formatDate(current.startDate)} · {current.weeks}{" "}
+                semanas
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
@@ -97,7 +117,9 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
           )}
         </div>
       ) : (
-        <p className="text-theme-sm text-gray-400 dark:text-gray-500">Nenhum plano atribuído a este aluno.</p>
+        <p className="text-theme-sm text-gray-400 dark:text-gray-500">
+          Nenhum plano atribuído a este aluno.
+        </p>
       )}
 
       {!isLoading && !isError && history.length > 0 && (
@@ -130,7 +152,10 @@ export function CurrentPlanCard({ athleteId, athleteName }: CurrentPlanCardProps
         />
       )}
 
-      <CancelAssignmentModal assignment={cancelTarget} onClose={() => setCancelTarget(null)} />
+      <CancelAssignmentModal
+        assignment={cancelTarget}
+        onClose={() => setCancelTarget(null)}
+      />
     </Card>
   );
 }

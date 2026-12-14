@@ -19,4 +19,7 @@ export const SPECIALTY_LABELS: Record<Specialty, string> = {
   core: "Core",
 };
 
-export const SPECIALTY_OPTIONS = Object.entries(SPECIALTY_LABELS) as [Specialty, string][];
+export const SPECIALTY_OPTIONS = Object.entries(SPECIALTY_LABELS) as [
+  Specialty,
+  string,
+][];

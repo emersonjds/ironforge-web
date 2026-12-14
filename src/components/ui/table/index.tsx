@@ -1,4 +1,5 @@
-import React, { ReactNode } from "react";
+import type React from "react";
+import type { ReactNode } from "react";
 
 // Props for Table
 interface TableProps {
@@ -67,4 +68,4 @@ const TableCell: React.FC<TableCellProps> = ({
   );
 };
 
-export { Table, TableHeader, TableBody, TableRow, TableCell };
+export { Table, TableBody, TableCell, TableHeader, TableRow };

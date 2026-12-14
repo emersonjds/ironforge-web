@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useRef } from "react";
 
 export interface TabItem {
   id: string;
@@ -16,7 +16,14 @@ interface TabListProps {
   className?: string;
 }
 
-export function TabList({ idPrefix, label, tabs, activeId, onChange, className }: TabListProps) {
+export function TabList({
+  idPrefix,
+  label,
+  tabs,
+  activeId,
+  onChange,
+  className,
+}: TabListProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function selectByIndex(index: number) {
@@ -91,6 +98,7 @@ export function TabPanel({ idPrefix, id, children, className }: TabPanelProps) {
       role="tabpanel"
       id={`${idPrefix}-panel-${id}`}
       aria-labelledby={`${idPrefix}-tab-${id}`}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: WAI-ARIA APG tabs pattern makes the panel focusable
       tabIndex={0}
       className={className}
     >
