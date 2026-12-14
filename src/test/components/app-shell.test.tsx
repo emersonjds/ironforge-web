@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { resetNotifications } from "@/shared/lib/msw/notification-handlers";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -17,7 +20,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 function Shell() {
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
+    <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <AuthProvider>
         <SidebarProvider>
@@ -27,6 +32,7 @@ function Shell() {
         </SidebarProvider>
       </AuthProvider>
     </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -43,7 +49,10 @@ beforeEach(() => {
   document.documentElement.classList.remove("dark");
 });
 
-afterEach(() => setViewport(1024));
+afterEach(() => {
+  setViewport(1024);
+  resetNotifications();
+});
 
 describe("shell do painel — desktop", () => {
   beforeEach(() => setViewport(1280));
@@ -171,9 +180,9 @@ describe("menus do header", () => {
   it("as notificações abrem e fecham pelo botão de fechar", () => {
     render(<Shell />);
     fireEvent.click(screen.getByRole("button", { name: "Notificações" }));
-    expect(screen.getByText(/está há 7 dias sem treinar/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar notificações" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar notificações" }));
-    expect(screen.queryByText(/está há 7 dias sem treinar/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fechar notificações" })).not.toBeInTheDocument();
   });
 });
