@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import type { Video } from "@/entities/video";
 import { InlineError } from "@/shared/ui/inline-error";
@@ -50,14 +51,15 @@ export function DeleteVideoDialog({ video, onClose }: DeleteVideoDialogProps) {
           <button type="button" onClick={handleClose} disabled={mutation.isPending} className="btn-outline px-4 py-2.5 text-theme-sm disabled:opacity-50">
             Cancelar
           </button>
-          <button
+          <Button
+            variant="destructive"
+            size="sm"
             type="button"
             onClick={handleConfirm}
             disabled={mutation.isPending}
-            className="rounded-lg bg-error-600 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-error-700 disabled:opacity-50 dark:bg-error-500 dark:hover:bg-error-600"
           >
             {mutation.isPending ? "Excluindo…" : "Excluir"}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>
