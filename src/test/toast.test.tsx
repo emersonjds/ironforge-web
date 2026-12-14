@@ -228,10 +228,18 @@ describe("useToast", () => {
     const toast = useToast();
     return (
       <div>
-        <button onClick={() => toast.success("Sucesso!")}>success</button>
-        <button onClick={() => toast.error("Erro!")}>error</button>
-        <button onClick={() => toast.warning("Aviso!")}>warning</button>
-        <button onClick={() => toast.info("Informação!")}>info</button>
+        <button type="button" onClick={() => toast.success("Sucesso!")}>
+          success
+        </button>
+        <button type="button" onClick={() => toast.error("Erro!")}>
+          error
+        </button>
+        <button type="button" onClick={() => toast.warning("Aviso!")}>
+          warning
+        </button>
+        <button type="button" onClick={() => toast.info("Informação!")}>
+          info
+        </button>
       </div>
     );
   }
