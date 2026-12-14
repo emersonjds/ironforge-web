@@ -6,6 +6,7 @@ import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { nextPageOffset } from "@/shared/lib/api/paging";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { Card } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { PlusIcon } from "@/icons";
@@ -22,12 +23,13 @@ interface AssignTarget {
 }
 
 export function PlansScreen() {
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const templates = useInfiniteQuery({
     queryKey: ["coach", "plan-templates", "list"],
     queryFn: ({ pageParam }) => getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: nextPageOffset,
   });
+  const { data, isLoading, isError, refetch } = templates;
   const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
@@ -48,7 +50,7 @@ export function PlansScreen() {
         </Button>
       </header>
 
-      {isError ? (
+      {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar suas fichas.</p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
@@ -113,11 +115,7 @@ export function PlansScreen() {
         </div>
       )}
 
-      {hasNextPage && !isError && (
-        <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-          {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
-        </Button>
-      )}
+      <LoadMore {...templates} />
 
       {bulkTarget && (
         <BulkAssignModal
