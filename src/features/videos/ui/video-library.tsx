@@ -9,6 +9,7 @@ import Button from "@/components/ui/button/Button";
 import InputField from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
 import { TabList } from "@/shared/ui/tabs";
+import { LoadMore } from "@/shared/ui/load-more";
 import { PlusIcon } from "@/icons";
 import { VideosTable } from "./videos-table";
 import { CatalogGrid } from "./catalog-grid";
@@ -56,19 +57,23 @@ export function VideoLibrary() {
 
   const isOnline = useOnlineStatus();
 
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useVideos({
+  const filters = {
     search: search.trim() || undefined,
     performerGender: performerFilter || undefined,
     status: statusFilter || undefined,
     source: sourceFilter || undefined,
-  });
+  };
+  const mine = useVideos({ ...filters, owner: "mine" });
+  const catalog = useVideos({ ...filters, owner: "catalog" });
+  const videos = tab === "mine" ? mine : catalog;
+  const { data, isLoading, isError, refetch } = videos;
 
-  const allItems = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
-  const mineItems = useMemo(() => allItems.filter((v) => v.coachId !== null), [allItems]);
-  const catalogItems = useMemo(() => allItems.filter((v) => v.coachId === null), [allItems]);
-  const visibleItems = tab === "mine" ? mineItems : catalogItems;
+  const visibleItems = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
+  const mineTotal = mine.data?.pages[0]?.total ?? 0;
+  const catalogTotal = catalog.data?.pages[0]?.total ?? 0;
   const hasAnyFilter = Boolean(search.trim() || performerFilter || statusFilter || sourceFilter);
-  const isTrulyEmpty = !isLoading && !isError && allItems.length === 0 && !hasAnyFilter;
+  const isTrulyEmpty =
+    mine.isSuccess && catalog.isSuccess && mineTotal + catalogTotal === 0 && !hasAnyFilter;
 
   // "Colar é global": URL do YouTube colada em qualquer ponto da rota abre o sheet preenchido.
   useEffect(() => {
@@ -112,7 +117,7 @@ export function VideoLibrary() {
     setPastedUrl(undefined);
   }
 
-  const selectedVideos = allItems.filter((v) => selectedIds.has(v.id));
+  const selectedVideos = visibleItems.filter((v) => selectedIds.has(v.id));
 
   return (
     <div className="space-y-5">
@@ -148,7 +153,7 @@ export function VideoLibrary() {
       />
       <VideoPreviewModal videoId={previewId} onClose={() => setPreviewId(null)} />
 
-      {isError ? (
+      {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar seus vídeos.</p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
@@ -179,8 +184,8 @@ export function VideoLibrary() {
             activeId={tab}
             onChange={(id) => setTab(id as Tab)}
             tabs={[
-              { id: "mine", label: `Meus vídeos (${mineItems.length})` },
-              { id: "catalog", label: `Catálogo IronForge (${catalogItems.length})` },
+              { id: "mine", label: `Meus vídeos (${mineTotal})` },
+              { id: "catalog", label: `Catálogo IronForge (${catalogTotal})` },
             ]}
           />
 
@@ -332,11 +337,7 @@ export function VideoLibrary() {
             </>
           )}
 
-          {hasNextPage && !isLoading && (
-            <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-              {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
-            </Button>
-          )}
+          <LoadMore {...videos} />
         </>
       )}
     </div>
