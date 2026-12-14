@@ -39,7 +39,8 @@ export const AthletePageSchema = z.object({
 export type AthletePage = z.infer<typeof AthletePageSchema>;
 
 export interface AthleteFilters {
-  status?: AthleteStatus;
+  status?: AthleteStatus | AthleteStatus[];
+  goal?: Goal;
   q?: string;
   limit?: number;
   offset?: number;

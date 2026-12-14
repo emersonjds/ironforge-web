@@ -1,6 +1,6 @@
 "use client";
 
-import { useAthleteCount, useAthletes, type Athlete } from "@/entities/athlete";
+import { GoalSchema, useAthleteCount, useAthleteGoalCounts, type Athlete } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
 
 const GOAL_LABEL: Record<Athlete["goal"], string> = {
@@ -29,26 +29,22 @@ export function CoachDashboard() {
   const active = useAthleteCount("active");
   const pending = useAthleteCount("pending", 5);
   const suspended = useAthleteCount("suspended", 5);
-  const sample = useAthletes();
-  const counts = [active, pending, suspended];
+  const goalCounts = useAthleteGoalCounts();
+  const queries = [active, pending, suspended, ...goalCounts];
 
-  const isLoading = counts.some((query) => query.isLoading);
-  const isError = counts.some((query) => query.isError) || sample.isError;
+  const isLoading = queries.some((query) => query.isLoading);
+  const isError = queries.some((query) => query.isError);
   const refetch = () => {
-    for (const query of counts) if (query.isError) void query.refetch();
-    if (sample.isError) void sample.refetch();
+    for (const query of queries) if (query.isError) void query.refetch();
   };
   const activeTotal = active.data?.total ?? 0;
   const pendingTotal = pending.data?.total ?? 0;
   const suspendedTotal = suspended.data?.total ?? 0;
 
-  const byGoal = sample.items
-    .filter((a) => a.status !== "terminated")
-    .reduce<Record<string, number>>((acc, a) => {
-      acc[a.goal] = (acc[a.goal] ?? 0) + 1;
-      return acc;
-    }, {});
-  const maxGoal = Math.max(1, ...Object.values(byGoal));
+  const byGoal = GoalSchema.options
+    .map((goal, index): [Athlete["goal"], number] => [goal, goalCounts[index].data?.total ?? 0])
+    .filter(([, total]) => total > 0);
+  const maxGoal = Math.max(1, ...byGoal.map(([, total]) => total));
 
   const needsAttention = [...(pending.data?.items ?? []), ...(suspended.data?.items ?? [])].filter(
     (a): a is Athlete & { status: "pending" | "suspended" } =>
@@ -90,13 +86,15 @@ export function CoachDashboard() {
         <Card as="section" className="p-5 lg:col-span-1">
           <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Alunos por objetivo</h2>
           <ul className="mt-4 space-y-3">
-            {Object.entries(byGoal).length === 0 ? (
+            {isLoading ? (
+              <li className="text-theme-sm text-gray-400">Carregando…</li>
+            ) : byGoal.length === 0 ? (
               <li className="text-theme-sm text-gray-400">Sem dados ainda.</li>
             ) : (
-              Object.entries(byGoal).map(([goal, n]) => (
+              byGoal.map(([goal, n]) => (
                 <li key={goal}>
                   <div className="flex justify-between text-theme-xs text-gray-500 dark:text-gray-400">
-                    <span>{GOAL_LABEL[goal as Athlete["goal"]]}</span>
+                    <span>{GOAL_LABEL[goal]}</span>
                     <span>{n}</span>
                   </div>
                   <div className="mt-1 h-2 rounded-full bg-gray-100 dark:bg-gray-800">

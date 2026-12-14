@@ -12,7 +12,9 @@ import { apiGet, apiPatch, apiDelete } from "./client";
 export function getAthletes(filters: AthleteFilters = {}): Promise<AthletePage> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
-    if (value !== undefined && value !== "") params.set(key, String(value));
+    for (const item of [value].flat()) {
+      if (item !== undefined && item !== "") params.append(key, String(item));
+    }
   }
   const qs = params.toString();
   return apiGet(`/athletes${qs ? `?${qs}` : ""}`, AthletePageSchema);

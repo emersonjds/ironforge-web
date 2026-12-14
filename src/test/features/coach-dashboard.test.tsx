@@ -19,7 +19,8 @@ describe("CoachDashboard (integração MSW)", () => {
     renderWithProviders(<CoachDashboard />);
 
     expect(within(kpi("Alunos ativos")).getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("Carregando…")).toBeInTheDocument();
+    expect(screen.getAllByText("Carregando…")).toHaveLength(2);
+    expect(screen.queryByText("Sem dados ainda.")).not.toBeInTheDocument();
 
     expect(await screen.findByText("Bruno Aluno")).toBeInTheDocument();
     expect(within(kpi("Alunos ativos")).getByText("1")).toBeInTheDocument();
@@ -43,6 +44,12 @@ describe("CoachDashboard (integração MSW)", () => {
       http.get(`${API_BASE}/athletes`, ({ request }) => {
         const params = new URL(request.url).searchParams;
         limits.push(params.get("limit"));
+        const goal = params.get("goal");
+        if (goal) {
+          expect(params.getAll("status")).toEqual(["active", "pending", "suspended"]);
+          const goalTotals: Record<string, number> = { hypertrophy: 120, strength: 70, cutting: 0, recomp: 10 };
+          return HttpResponse.json({ items: [], total: goalTotals[goal] });
+        }
         const totals: Record<string, number> = { active: 180, pending: 12, suspended: 8 };
         return HttpResponse.json({ items: [], total: totals[params.get("status") ?? ""] ?? 0 });
       }),
@@ -50,6 +57,11 @@ describe("CoachDashboard (integração MSW)", () => {
     renderWithProviders(<CoachDashboard />);
 
     expect(await within(kpi("Alunos ativos")).findByText("180")).toBeInTheDocument();
+    expect(within(kpi("Hipertrofia")).getByText("120")).toBeInTheDocument();
+    expect(within(kpi("Força")).getByText("70")).toBeInTheDocument();
+    expect(within(kpi("Recomp")).getByText("10")).toBeInTheDocument();
+    expect(screen.queryByText("Cutting")).not.toBeInTheDocument();
+    expect(limits).not.toContain("50");
     expect(within(kpi("Convites pendentes")).getByText("12")).toBeInTheDocument();
     expect(within(kpi("Suspensos")).getByText("8")).toBeInTheDocument();
     expect(within(kpi("Total de alunos")).getByText("200")).toBeInTheDocument();
