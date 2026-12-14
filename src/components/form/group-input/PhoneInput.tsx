@@ -67,6 +67,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
           </select>
           <div className="absolute inset-y-0 flex items-center text-gray-700 pointer-events-none bg-none right-3 dark:text-gray-400">
             <svg
+              aria-hidden="true"
               className="stroke-current"
               width="20"
               height="20"
@@ -117,6 +118,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
           </select>
           <div className="absolute inset-y-0 flex items-center text-gray-700 pointer-events-none right-3 dark:text-gray-400">
             <svg
+              aria-hidden="true"
               className="stroke-current"
               width="20"
               height="20"

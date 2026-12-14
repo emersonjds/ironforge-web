@@ -98,6 +98,7 @@ export function TabPanel({ idPrefix, id, children, className }: TabPanelProps) {
       role="tabpanel"
       id={`${idPrefix}-panel-${id}`}
       aria-labelledby={`${idPrefix}-tab-${id}`}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: WAI-ARIA APG tabs pattern makes the panel focusable
       tabIndex={0}
       className={className}
     >

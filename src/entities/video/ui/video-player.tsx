@@ -27,6 +27,7 @@ export function VideoPlayer({ playback, title }: VideoPlayerProps) {
 
   if (playback.kind === "file") {
     return (
+      // biome-ignore lint/a11y/useMediaCaption: user-uploaded video has no caption source
       <video
         controls
         preload="metadata"
