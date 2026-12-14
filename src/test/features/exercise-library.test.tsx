@@ -229,4 +229,102 @@ describe("ExerciseLibrary", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  describe("exercise detail", () => {
+    const demo = (videoId: string, title: string, isPrimary: boolean) => ({
+      exerciseId: "ex_3",
+      videoId,
+      isPrimary,
+      coachNote: null,
+      title,
+      source: "youtube",
+      performerGender: "male",
+      ownedByCoach: false,
+      coach: null,
+      playback: {
+        kind: "youtube",
+        youtubeVideoId: "dQw4w9WgXcQ",
+        watchUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        embedUrl: "https://www.youtube.com/embed/dQw4w9WgXcQ",
+        thumbnailUrl: "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+      },
+    });
+
+    const openDetail = async (name: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
+      return screen.findByRole("dialog", { name });
+    };
+
+    it("opens the detail of a catalog row with the primary demo video", async () => {
+      server.use(
+        http.get(`${API_BASE}/exercises/:id/demos`, () =>
+          HttpResponse.json([demo("vid_2", "Supino lateral", false), demo("vid_1", "Supino técnica", true)]),
+        ),
+      );
+      renderWithToasts(<ExerciseLibrary />);
+      const dialog = await openDetail("Supino reto");
+      expect(await within(dialog).findByTitle("Supino técnica")).toBeInTheDocument();
+      expect(within(dialog).queryByTitle("Supino lateral")).not.toBeInTheDocument();
+    });
+
+    it("shows an empty state with a link to the video library when there is no demo", async () => {
+      renderWithToasts(<ExerciseLibrary />);
+      const dialog = await openDetail("Supino reto");
+      expect(await within(dialog).findByText("Sem vídeo de demonstração ainda.")).toBeInTheDocument();
+      expect(within(dialog).getByRole("link", { name: "Adicionar na biblioteca de vídeos" })).toHaveAttribute(
+        "href",
+        "/videos",
+      );
+      expect(await within(dialog).findByText("Nenhuma variação ainda.")).toBeInTheDocument();
+    });
+
+    it("lists variations and opens a variation detail on click", async () => {
+      renderWithToasts(<ExerciseLibrary />);
+      await screen.findByText("Supino reto");
+      await createWithBase("Supino pegada fechada");
+      await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const dialog = await openDetail("Supino reto");
+      fireEvent.click(await within(dialog).findByRole("button", { name: /Supino pegada fechada/ }));
+      const variation = await screen.findByRole("dialog", { name: "Supino pegada fechada" });
+      expect(await within(variation).findByText(/Variação de Supino reto/)).toBeInTheDocument();
+    });
+
+    it("creates a variation from the detail with the base preselected", async () => {
+      let body: unknown;
+      server.use(
+        http.post(`${API_BASE}/exercises`, async ({ request }) => {
+          body = await request.clone().json();
+        }),
+      );
+      renderWithToasts(<ExerciseLibrary />);
+      const dialog = await openDetail("Supino reto");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Criar variação" }));
+      await waitFor(() => expect(screen.getByLabelText("Variação de")).toHaveTextContent("Supino reto"));
+      fillForm("Supino inclinado halter");
+      fireEvent.click(screen.getByRole("button", { name: "Criar exercício" }));
+      await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+      expect(body).toMatchObject({ baseExerciseId: "ex_3" });
+    });
+
+    it("offers edit and delete in the detail of an own exercise", async () => {
+      renderWithToasts(<ExerciseLibrary />);
+      await screen.findByText("Supino reto");
+      await createOwn("Leg press 45");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const dialog = await openDetail("Leg press 45");
+      expect(within(dialog).getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Editar" }));
+      expect(await screen.findByLabelText("Nome")).toHaveValue("Leg press 45");
+    });
+
+    it("does not open the detail from the row edit icon", async () => {
+      renderWithToasts(<ExerciseLibrary />);
+      await screen.findByText("Supino reto");
+      await createOwn("Leg press 45");
+      fireEvent.click(await screen.findByRole("button", { name: "Editar Leg press 45" }));
+      expect(screen.getByLabelText("Nome")).toHaveValue("Leg press 45");
+      expect(screen.queryByRole("button", { name: "Criar variação" })).not.toBeInTheDocument();
+    });
+  });
 });
