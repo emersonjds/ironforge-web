@@ -7,6 +7,7 @@ import { VideoLibrary, useUploadQueueStore } from "@/features/videos";
 import { UploadTray } from "@/widgets/upload-tray";
 import { API_BASE } from "@/shared/lib/api/client";
 import { resetVideos, setStorageAvailable } from "@/shared/lib/msw/video-handlers";
+import { createYoutubeVideo } from "@/shared/lib/api/video";
 import { saveSession } from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 
@@ -60,6 +61,26 @@ afterEach(() => {
 });
 
 describe("VideoLibrary (integração MSW)", () => {
+  it("pagina a biblioteca de 50 em 50 com 'Carregar mais'", async () => {
+    for (let index = 1; index <= 55; index++) {
+      await createYoutubeVideo({ url: `https://youtu.be/dQw4w9WgX${String(index).padStart(2, "0")}`, title: `Demo ${index}`, performerGender: "all" });
+    }
+    const offsets: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname.endsWith("/videos")) {
+        expect(url.searchParams.get("limit")).toBe("50");
+        offsets.push(url.searchParams.get("offset"));
+      }
+    });
+    renderLibrary();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument());
+    expect(offsets).toEqual(["0", "50"]);
+    server.events.removeAllListeners();
+  });
+
   it("mostra loading e depois os vídeos em Meus vídeos", async () => {
     renderLibrary();
     expect(await screen.findByText("Agachamento livre — técnica")).toBeInTheDocument();

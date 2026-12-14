@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
+import { nextPageOffset } from "@/shared/lib/api/paging";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { Card } from "@/shared/ui/card";
 import Badge from "@/components/ui/badge/Badge";
@@ -13,17 +14,21 @@ import { AssignModal } from "./assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
 import { PlanCardMenu } from "./plan-card-menu";
 
+const PAGE_SIZE = 50;
+
 interface AssignTarget {
   templateId: string;
   templateName: string;
 }
 
 export function PlansScreen() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["coach", "plan-templates"],
-    queryFn: () => getPlanTemplates(),
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["coach", "plan-templates", "list"],
+    queryFn: ({ pageParam }) => getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: nextPageOffset,
   });
-  const items = data?.items ?? [];
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -106,6 +111,12 @@ export function PlansScreen() {
             </Card>
           ))}
         </div>
+      )}
+
+      {hasNextPage && !isError && (
+        <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+          {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+        </Button>
       )}
 
       {bulkTarget && (

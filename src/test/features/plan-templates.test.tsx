@@ -9,6 +9,7 @@ import { ToastViewport } from "@/shared/ui/toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
+import { createPlanTemplate } from "@/shared/lib/api/plans";
 import type { Athlete } from "@/entities/athlete";
 
 function athleteFixture(over: Partial<Athlete> = {}): Athlete {
@@ -50,6 +51,27 @@ afterEach(() => {
 });
 
 describe("PlanBuilder (integração MSW)", () => {
+  it("pagina as fichas de 50 em 50 com 'Carregar mais'", async () => {
+    for (let index = 1; index <= 55; index++) await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
+    const pages: (string | null)[][] = [];
+    server.events.on("request:start", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      if (request.method === "GET" && new URL(request.url).pathname.endsWith("/plan-templates")) {
+        pages.push([params.get("limit"), params.get("offset")]);
+      }
+    });
+    renderWithProviders(<PlansScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByText("Ficha 55")).toBeInTheDocument();
+    expect(screen.getByText("Ficha 1")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Ficha \d+$/)).toHaveLength(55);
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
+    expect(pages).toEqual([["50", "0"], ["50", "50"]]);
+    server.events.removeAllListeners();
+  });
+
   it("cria uma ficha nova (POST /plan-templates), mostra um toast e volta para a listagem", async () => {
     renderWithToasts(<PlanBuilder />);
 

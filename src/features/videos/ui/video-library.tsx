@@ -56,14 +56,14 @@ export function VideoLibrary() {
 
   const isOnline = useOnlineStatus();
 
-  const { data, isLoading, isError, refetch } = useVideos({
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useVideos({
     search: search.trim() || undefined,
     performerGender: performerFilter || undefined,
     status: statusFilter || undefined,
     source: sourceFilter || undefined,
   });
 
-  const allItems = useMemo(() => data?.items ?? [], [data]);
+  const allItems = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
   const mineItems = useMemo(() => allItems.filter((v) => v.coachId !== null), [allItems]);
   const catalogItems = useMemo(() => allItems.filter((v) => v.coachId === null), [allItems]);
   const visibleItems = tab === "mine" ? mineItems : catalogItems;
@@ -330,6 +330,12 @@ export function VideoLibrary() {
               </p>
               <CatalogGrid items={visibleItems} onUse={setLinkTarget} onPreview={(v) => setPreviewId(v.id)} />
             </>
+          )}
+
+          {hasNextPage && !isLoading && (
+            <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+              {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+            </Button>
           )}
         </>
       )}
