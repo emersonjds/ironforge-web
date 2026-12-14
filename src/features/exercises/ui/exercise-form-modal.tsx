@@ -134,6 +134,7 @@ export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps)
               value={baseExerciseId ?? ""}
               onChange={(id) => setValue("baseExerciseId", id)}
               invalid={baseNotFound}
+              excludeId={exercise?.id}
             />
             {baseExerciseId && (
               <button

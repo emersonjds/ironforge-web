@@ -191,6 +191,17 @@ describe("ExerciseLibrary", () => {
     expect(body).toMatchObject({ baseExerciseId: null });
   });
 
+  it("never offers the exercise being edited as its own base", async () => {
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createWithBase("Supino pegada fechada");
+    await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar Supino pegada fechada" }));
+    fireEvent.click(screen.getByLabelText("Variação de"));
+    await screen.findByRole("option", { name: "Supino reto" });
+    expect(screen.queryByRole("option", { name: "Supino pegada fechada" })).not.toBeInTheDocument();
+  });
+
   it("shows a field error when the base exercise is not found", async () => {
     server.use(
       http.post(`${API_BASE}/exercises`, () =>

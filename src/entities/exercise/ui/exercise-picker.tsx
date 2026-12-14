@@ -57,16 +57,18 @@ interface ExercisePickerProps {
   onChange: (id: string) => void;
   invalid?: boolean;
   disabled?: boolean;
+  excludeId?: string;
 }
 
-export function ExercisePicker({ triggerId, value, onChange, invalid, disabled }: ExercisePickerProps) {
+export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, excludeId }: ExercisePickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { items, isLoading, isLoadingMore, isError, hasMore, loadMore } = useExerciseSearch(query);
+  const { items: foundItems, isLoading, isLoadingMore, isError, hasMore, loadMore } = useExerciseSearch(query);
+  const items = excludeId ? foundItems.filter((candidate) => candidate.id !== excludeId) : foundItems;
 
   const { data: selected } = useQuery({
     queryKey: ["exercise", value],
