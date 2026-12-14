@@ -1,5 +1,6 @@
 "use client";
 
+import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import type { Measurement } from "@/entities/measurement";
 import { InlineError } from "@/shared/ui/inline-error";
@@ -65,14 +66,15 @@ export function DeleteMeasurementModal({ athleteId, measurement, onClose }: Dele
           >
             Cancelar
           </button>
-          <button
+          <Button
+            variant="destructive"
+            size="sm"
             type="button"
             onClick={handleConfirm}
             disabled={mutation.isPending}
-            className="rounded-lg bg-error-600 px-4 py-2.5 text-theme-sm font-medium text-white hover:bg-error-700 disabled:opacity-50 dark:bg-error-500 dark:hover:bg-error-600"
           >
             {mutation.isPending ? "Apagando…" : "Apagar medida"}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>
