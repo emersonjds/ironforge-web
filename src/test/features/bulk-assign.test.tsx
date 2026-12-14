@@ -64,6 +64,21 @@ describe("BulkAssignModal (integração MSW)", () => {
     expect(screen.queryByText("Carla Inácio")).not.toBeInTheDocument();
   });
 
+  it("carrega mais alunos na lista da turma", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithProviders(<PlansScreen />);
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+    const dialog = screen.getByRole("dialog", { name: /enviar p\/ turma/i });
+
+    expect(await within(dialog).findByText("Aluno 50")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Carregar mais" }));
+    expect(await within(dialog).findByText("Aluno 60")).toBeInTheDocument();
+  });
+
   it("busca alunos no servidor e diz quando ninguém corresponde", async () => {
     const queries: (string | null)[] = [];
     server.events.on("request:start", ({ request }) => {

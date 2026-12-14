@@ -132,6 +132,23 @@ describe("DietsScreen (integração MSW)", () => {
     expect(within(toastRegion).getByText(/dieta atribuída a ana personal/i)).toBeInTheDocument();
   });
 
+  it("o seletor de aluno carrega mais páginas e avisa quando a busca não acha ninguém", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return makeAthlete({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithToasts(<DietsScreen />);
+    await screen.findByText("Cutting — 2200 kcal");
+    fireEvent.click(within(findCard(/cutting — 2200 kcal/i)).getByRole("button", { name: /atribuir a um aluno/i }));
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    expect(await within(dialog).findByRole("option", { name: "Aluno 50" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Carregar mais" }));
+    expect(await within(dialog).findByRole("option", { name: "Aluno 60" })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "zzz" } });
+    expect(await within(dialog).findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+  });
+
   it("o seletor de aluno da atribuição busca no servidor", async () => {
     mockActiveAthletesWithCarla();
     const queries: (string | null)[] = [];

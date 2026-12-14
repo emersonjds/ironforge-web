@@ -22,9 +22,9 @@ export function useAthletes({ status, search = "" }: { status?: AthleteStatus; s
 }
 
 /** First `limit` athletes plus the envelope `total`: counts without loading the list. */
-export function useAthleteCount(status?: AthleteStatus, limit = 1) {
+export function useAthleteCount(status: AthleteStatus, limit = 1) {
   return useQuery({
-    queryKey: ["athletes", status ?? "all", "count", limit],
+    queryKey: ["athletes", status, "count", limit],
     queryFn: () => getAthletes({ status, limit }),
   });
 }
