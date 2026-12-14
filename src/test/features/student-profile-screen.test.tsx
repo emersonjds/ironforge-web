@@ -151,12 +151,33 @@ describe("StudentProfileScreen (integração MSW)", () => {
     });
 
     it("a busca automática pela sessão para em 10 páginas", async () => {
-      seedManySessions(250);
+      const startedAt = new Date().toISOString();
+      server.use(
+        http.get(`${API_BASE}/sessions`, ({ request }) => {
+          const offset = Number(new URL(request.url).searchParams.get("offset"));
+          const session = {
+            id: `page_${offset}`,
+            athleteId: ATHLETE_ID,
+            assignedPlanId: null,
+            planDayId: null,
+            startedAt,
+            endedAt: null,
+            bodyweightKg: null,
+            perceivedFatigue: null,
+            notes: null,
+            version: 1,
+            createdAt: startedAt,
+            updatedAt: startedAt,
+            setCount: 0,
+          };
+          return HttpResponse.json({ items: [session], total: 1000, limit: 20, offset });
+        }),
+      );
       mockSessionParam = "sessao-inexistente";
       const paths = requestedPaths();
       renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
 
-      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(200), { timeout: 5000 });
+      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(10));
       expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled();
       expect(sessionOffsets(paths)).toHaveLength(10);
       paths.unsubscribe();
