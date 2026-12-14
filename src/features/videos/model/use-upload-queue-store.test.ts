@@ -1,12 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { server } from "@/test/msw/server";
+import { HttpResponse, http } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { API_BASE } from "@/shared/lib/api/client";
-import { resetVideos, setStorageAvailable } from "@/shared/lib/msw/video-handlers";
+import {
+  resetVideos,
+  setStorageAvailable,
+} from "@/shared/lib/msw/video-handlers";
+import { server } from "@/test/msw/server";
 import { useUploadQueueStore } from "./use-upload-queue-store";
 
-const file = () => new File(["video-bytes"], "agachamento.mp4", { type: "video/mp4" });
+const file = () =>
+  new File(["video-bytes"], "agachamento.mp4", { type: "video/mp4" });
 
 const enqueue = () =>
   useUploadQueueStore.getState().enqueue({
@@ -19,7 +23,8 @@ const enqueue = () =>
     coachNote: null,
   });
 
-const item = (id: string) => useUploadQueueStore.getState().items.find((entry) => entry.id === id);
+const item = (id: string) =>
+  useUploadQueueStore.getState().items.find((entry) => entry.id === id);
 
 async function settled(id: string) {
   await waitFor(() => expect(["done", "error"]).toContain(item(id)?.status));
@@ -42,22 +47,37 @@ describe("fila de upload de vídeo", () => {
 
     const uploaded = await settled(enqueue());
 
-    expect(uploaded).toMatchObject({ status: "error", errorCause: "storage_unavailable" });
-    expect(uploaded?.errorMessage).toBe("Envio de arquivo indisponível no momento.");
+    expect(uploaded).toMatchObject({
+      status: "error",
+      errorCause: "storage_unavailable",
+    });
+    expect(uploaded?.errorMessage).toBe(
+      "Envio de arquivo indisponível no momento.",
+    );
   });
 
   it("upload que não chegou completo vira upload_not_found", async () => {
     server.use(
       http.post(`${API_BASE}/videos/:id/complete`, () =>
-        HttpResponse.json({ error: { code: "UPLOAD_NOT_FOUND", message: "x", details: {} } }, { status: 409 }),
+        HttpResponse.json(
+          { error: { code: "UPLOAD_NOT_FOUND", message: "x", details: {} } },
+          { status: 409 },
+        ),
       ),
     );
 
-    expect(await settled(enqueue())).toMatchObject({ status: "error", errorCause: "upload_not_found" });
+    expect(await settled(enqueue())).toMatchObject({
+      status: "error",
+      errorCause: "upload_not_found",
+    });
   });
 
   it("queda de rede no PUT avisa que os dados foram salvos e o retry conclui", async () => {
-    server.use(http.put(`${API_BASE}/mock-storage/:id`, () => HttpResponse.error(), { once: true }));
+    server.use(
+      http.put(`${API_BASE}/mock-storage/:id`, () => HttpResponse.error(), {
+        once: true,
+      }),
+    );
     const id = enqueue();
 
     expect(await settled(id)).toMatchObject({
@@ -73,7 +93,12 @@ describe("fila de upload de vídeo", () => {
   });
 
   it("erro desconhecido usa a mensagem genérica", async () => {
-    server.use(http.post(`${API_BASE}/videos/uploads`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.post(
+        `${API_BASE}/videos/uploads`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
 
     expect(await settled(enqueue())).toMatchObject({
       status: "error",
@@ -93,8 +118,12 @@ describe("fila de upload de vídeo", () => {
     const id = enqueue();
     await settled(id);
 
-    useUploadQueueStore.getState().updateMetadata(id, { title: "Agachamento livre" });
-    useUploadQueueStore.getState().updateMetadata(id, { title: "Agachamento livre" });
+    useUploadQueueStore
+      .getState()
+      .updateMetadata(id, { title: "Agachamento livre" });
+    useUploadQueueStore
+      .getState()
+      .updateMetadata(id, { title: "Agachamento livre" });
 
     await waitFor(() => expect(renamed).toEqual(["Agachamento livre"]));
     expect(item(id)?.title).toBe("Agachamento livre");

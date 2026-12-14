@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Athlete } from "@/entities/athlete";
 import type { Video } from "@/entities/video";
 import { StudentsTable } from "@/features/students/ui/students-table";
-import { VideosTable } from "@/features/videos/ui/videos-table";
 import { RowMenu } from "@/features/videos/ui/row-menu";
+import { VideosTable } from "@/features/videos/ui/videos-table";
 
 const MENU_WIDTH = 208;
 const VIEWPORT_MARGIN = 8;
@@ -43,7 +43,12 @@ const athlete: Athlete = {
 function openMenuWithTriggerRight(triggerRight: number) {
   const spy = vi
     .spyOn(HTMLButtonElement.prototype, "getBoundingClientRect")
-    .mockReturnValue({ ...new DOMRect(), right: triggerRight, bottom: 100, top: 60 } as DOMRect);
+    .mockReturnValue({
+      ...new DOMRect(),
+      right: triggerRight,
+      bottom: 100,
+      top: 60,
+    } as DOMRect);
 
   render(
     <RowMenu
@@ -66,7 +71,9 @@ describe("RowMenu — posição dentro da viewport", () => {
 
   it("não deixa o menu sair pela borda esquerda", () => {
     window.innerWidth = 360;
-    expect(openMenuWithTriggerRight(50)).toHaveStyle({ left: `${VIEWPORT_MARGIN}px` });
+    expect(openMenuWithTriggerRight(50)).toHaveStyle({
+      left: `${VIEWPORT_MARGIN}px`,
+    });
   });
 
   it("não deixa o menu sair pela borda direita", () => {
@@ -78,7 +85,9 @@ describe("RowMenu — posição dentro da viewport", () => {
 
   it("alinha o menu à direita do gatilho quando há espaço", () => {
     window.innerWidth = 1024;
-    expect(openMenuWithTriggerRight(600)).toHaveStyle({ left: `${600 - MENU_WIDTH}px` });
+    expect(openMenuWithTriggerRight(600)).toHaveStyle({
+      left: `${600 - MENU_WIDTH}px`,
+    });
   });
 });
 
@@ -87,8 +96,12 @@ describe("Tabelas com colunas secundárias ocultas no mobile", () => {
     render(<StudentsTable items={[athlete]} onRemove={vi.fn()} />);
 
     expect(screen.getByText("Hipertrofia · 62 kg")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Objetivo" })).toHaveClass("hidden");
-    expect(screen.getByRole("columnheader", { name: "Aluno" })).not.toHaveClass("hidden");
+    expect(screen.getByRole("columnheader", { name: "Objetivo" })).toHaveClass(
+      "hidden",
+    );
+    expect(screen.getByRole("columnheader", { name: "Aluno" })).not.toHaveClass(
+      "hidden",
+    );
   });
 
   it("VideosTable resume origem e duração na linha do vídeo", () => {
@@ -106,7 +119,11 @@ describe("Tabelas com colunas secundárias ocultas no mobile", () => {
     );
 
     expect(screen.getAllByText("YouTube · 1:35").length).toBeGreaterThan(0);
-    expect(screen.getByRole("columnheader", { name: "Miniatura" })).toHaveClass("hidden");
-    expect(screen.getByRole("columnheader", { name: "Título" })).not.toHaveClass("hidden");
+    expect(screen.getByRole("columnheader", { name: "Miniatura" })).toHaveClass(
+      "hidden",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Título" }),
+    ).not.toHaveClass("hidden");
   });
 });

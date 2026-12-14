@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 const apiOrigin = new URL(
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333",
@@ -10,7 +10,8 @@ const apiOrigin = new URL(
  * isso. Só em desenvolvimento: em produção o React nunca chama eval(), e abrir
  * essa brecha lá desmontaria a defesa contra XSS que o nonce constrói.
  */
-const scriptSrcExtras = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+const scriptSrcExtras =
+  process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
 export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -33,7 +34,10 @@ export function middleware(request: NextRequest) {
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
   response.headers.set("X-Frame-Options", "DENY");
 
   return response;

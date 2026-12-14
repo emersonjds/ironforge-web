@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Regressão de navegação e camadas no celular.
@@ -53,7 +53,9 @@ test.describe("Shell no celular", () => {
     await expect(drawer(page)).toBeHidden();
   });
 
-  test("o aluno abre em página própria, sem modal sobre o header", async ({ page }) => {
+  test("o aluno abre em página própria, sem modal sobre o header", async ({
+    page,
+  }) => {
     await page.goto("/students");
     await page.getByText("Bruno Aluno").first().click();
 
@@ -62,13 +64,17 @@ test.describe("Shell no celular", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("a régua de abas do aluno não rola a página na horizontal", async ({ page }) => {
+  test("a régua de abas do aluno não rola a página na horizontal", async ({
+    page,
+  }) => {
     await page.goto("/students");
     await page.getByText("Bruno Aluno").first().click();
     await expect(page.getByRole("tablist")).toBeVisible();
 
     const overflows = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
 
     expect(overflows).toBe(false);

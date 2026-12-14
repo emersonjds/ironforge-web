@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import flatpickr from "flatpickr";
 import type { Instance } from "flatpickr/dist/types/instance";
+import { useEffect, useRef } from "react";
 import "flatpickr/dist/flatpickr.css";
 import { Portuguese } from "flatpickr/dist/l10n/pt.js";
-import Label from "./Label";
 import { CalenderIcon } from "../../icons";
+import Label from "./Label";
 
 interface DatePickerProps {
   id: string;
@@ -74,8 +74,11 @@ export default function DatePicker({
       locale: Portuguese,
       dateFormat: "d/m/Y",
       allowInput: true,
-      defaultDate: initialValueRef.current ? fromIsoDate(initialValueRef.current) : undefined,
-      onChange: (dates) => onChangeRef.current(dates[0] ? toIsoDate(dates[0]) : ""),
+      defaultDate: initialValueRef.current
+        ? fromIsoDate(initialValueRef.current)
+        : undefined,
+      onChange: (dates) =>
+        onChangeRef.current(dates[0] ? toIsoDate(dates[0]) : ""),
     });
     instanceRef.current = instance;
 
@@ -100,7 +103,10 @@ export default function DatePicker({
   }, [value]);
 
   useEffect(() => {
-    instanceRef.current?.set("minDate", minDate ? fromIsoDate(minDate) : undefined);
+    instanceRef.current?.set(
+      "minDate",
+      minDate ? fromIsoDate(minDate) : undefined,
+    );
   }, [minDate]);
 
   return (
@@ -125,7 +131,11 @@ export default function DatePicker({
       </div>
 
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-theme-xs text-error-500">
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-1.5 text-theme-xs text-error-500"
+        >
           {error}
         </p>
       )}

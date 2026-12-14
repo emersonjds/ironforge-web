@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
 import Checkbox from "@/components/form/input/Checkbox";
+import Input from "@/components/form/input/InputField";
+import Label from "@/components/form/Label";
+import { Modal } from "@/components/ui/modal";
 import type { PerformerGender, Video } from "@/entities/video";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -19,7 +19,8 @@ interface EditVideoModalProps {
 export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
   const titleId = useId();
   const [title, setTitle] = useState("");
-  const [performerGender, setPerformerGender] = useState<PerformerGender>("all");
+  const [performerGender, setPerformerGender] =
+    useState<PerformerGender>("all");
   const [verified, setVerified] = useState(false);
   const toast = useToast();
   const mutation = useUpdateVideo();
@@ -50,15 +51,26 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
   return (
     <Modal isOpen={video !== null} onClose={onClose} className="max-w-md mx-4">
       <div className="px-6 py-8 sm:px-8">
-        <h2 className="mb-6 text-title-sm font-semibold text-gray-800 dark:text-white/90">Editar vídeo</h2>
+        <h2 className="mb-6 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          Editar vídeo
+        </h2>
 
         <div className="mb-5">
           <Label htmlFor={titleId}>Título</Label>
-          <Input id={titleId} type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input
+            id={titleId}
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </div>
 
         <div className="mb-5">
-          <PerformerField name="editPerformerGender" value={performerGender} onChange={setPerformerGender} />
+          <PerformerField
+            name="editPerformerGender"
+            value={performerGender}
+            onChange={setPerformerGender}
+          />
         </div>
 
         <div className="mb-6">
@@ -69,10 +81,16 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
           />
         </div>
 
-        {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível salvar. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" onClick={onClose} className="btn-outline px-4 py-2.5 text-theme-sm">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-outline px-4 py-2.5 text-theme-sm"
+          >
             Cancelar
           </button>
           <button

@@ -1,11 +1,15 @@
-import { describe, expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { renderWithProviders } from "../test-utils";
-import { server } from "../msw/server";
+import { HttpResponse, http } from "msw";
+import { describe, expect, it } from "vitest";
 import { CoachDashboard } from "@/features/dashboard";
 import { API_BASE } from "@/shared/lib/api/client";
-import { devAthletes, makeAthlete, serveAthletes } from "@/shared/lib/msw/handlers";
+import {
+  devAthletes,
+  makeAthlete,
+  serveAthletes,
+} from "@/shared/lib/msw/handlers";
+import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
 
 function kpi(label: string) {
   return screen.getByText(label).parentElement as HTMLElement;
@@ -14,7 +18,14 @@ function kpi(label: string) {
 describe("CoachDashboard (integração MSW)", () => {
   it("mostra traço enquanto carrega e depois os KPIs, objetivos e quem precisa de atenção", async () => {
     server.use(
-      serveAthletes([...devAthletes(), makeAthlete({ id: "ath_9", displayName: "Zé Saiu", status: "terminated" })]),
+      serveAthletes([
+        ...devAthletes(),
+        makeAthlete({
+          id: "ath_9",
+          displayName: "Zé Saiu",
+          status: "terminated",
+        }),
+      ]),
     );
     renderWithProviders(<CoachDashboard />);
 
@@ -24,7 +35,9 @@ describe("CoachDashboard (integração MSW)", () => {
 
     expect(await screen.findByText("Bruno Aluno")).toBeInTheDocument();
     expect(within(kpi("Alunos ativos")).getByText("1")).toBeInTheDocument();
-    expect(within(kpi("Convites pendentes")).getByText("1")).toBeInTheDocument();
+    expect(
+      within(kpi("Convites pendentes")).getByText("1"),
+    ).toBeInTheDocument();
     expect(within(kpi("Suspensos")).getByText("1")).toBeInTheDocument();
     expect(within(kpi("Total de alunos")).getByText("3")).toBeInTheDocument();
 
@@ -46,23 +59,43 @@ describe("CoachDashboard (integração MSW)", () => {
         limits.push(params.get("limit"));
         const goal = params.get("goal");
         if (goal) {
-          expect(params.getAll("status")).toEqual(["active", "pending", "suspended"]);
-          const goalTotals: Record<string, number> = { hypertrophy: 120, strength: 70, cutting: 0, recomp: 10 };
+          expect(params.getAll("status")).toEqual([
+            "active",
+            "pending",
+            "suspended",
+          ]);
+          const goalTotals: Record<string, number> = {
+            hypertrophy: 120,
+            strength: 70,
+            cutting: 0,
+            recomp: 10,
+          };
           return HttpResponse.json({ items: [], total: goalTotals[goal] });
         }
-        const totals: Record<string, number> = { active: 180, pending: 12, suspended: 8 };
-        return HttpResponse.json({ items: [], total: totals[params.get("status") ?? ""] ?? 0 });
+        const totals: Record<string, number> = {
+          active: 180,
+          pending: 12,
+          suspended: 8,
+        };
+        return HttpResponse.json({
+          items: [],
+          total: totals[params.get("status") ?? ""] ?? 0,
+        });
       }),
     );
     renderWithProviders(<CoachDashboard />);
 
-    expect(await within(kpi("Alunos ativos")).findByText("180")).toBeInTheDocument();
+    expect(
+      await within(kpi("Alunos ativos")).findByText("180"),
+    ).toBeInTheDocument();
     expect(within(kpi("Hipertrofia")).getByText("120")).toBeInTheDocument();
     expect(within(kpi("Força")).getByText("70")).toBeInTheDocument();
     expect(within(kpi("Recomp")).getByText("10")).toBeInTheDocument();
     expect(screen.queryByText("Cutting")).not.toBeInTheDocument();
     expect(limits).not.toContain("50");
-    expect(within(kpi("Convites pendentes")).getByText("12")).toBeInTheDocument();
+    expect(
+      within(kpi("Convites pendentes")).getByText("12"),
+    ).toBeInTheDocument();
     expect(within(kpi("Suspensos")).getByText("8")).toBeInTheDocument();
     expect(within(kpi("Total de alunos")).getByText("200")).toBeInTheDocument();
     expect(limits).not.toContain(null);
@@ -79,10 +112,17 @@ describe("CoachDashboard (integração MSW)", () => {
   });
 
   it("com falha mostra erro e tenta de novo", async () => {
-    server.use(http.get(`${API_BASE}/athletes`, () => new HttpResponse(null, { status: 500 })));
+    server.use(
+      http.get(
+        `${API_BASE}/athletes`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
     renderWithProviders(<CoachDashboard />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar o painel.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível carregar o painel.",
+    );
 
     server.resetHandlers();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));

@@ -6,9 +6,17 @@ import type { Video } from "@/entities/video";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useLinkExerciseDemo } from "../api/use-link-exercise-demo";
-import { LinkExerciseField, type LinkExerciseValue } from "./link-exercise-field";
+import {
+  LinkExerciseField,
+  type LinkExerciseValue,
+} from "./link-exercise-field";
 
-const EMPTY_LINK: LinkExerciseValue = { exerciseId: null, exerciseName: null, isPrimary: false, coachNote: null };
+const EMPTY_LINK: LinkExerciseValue = {
+  exerciseId: null,
+  exerciseName: null,
+  isPrimary: false,
+  coachNote: null,
+};
 
 interface LinkVideoModalProps {
   video: Video | null;
@@ -31,7 +39,11 @@ export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
     mutation.mutate(
       {
         exerciseId: link.exerciseId,
-        input: { videoId: video.id, isPrimary: link.isPrimary, coachNote: link.coachNote },
+        input: {
+          videoId: video.id,
+          isPrimary: link.isPrimary,
+          coachNote: link.coachNote,
+        },
       },
       {
         onSuccess: () => {
@@ -45,15 +57,29 @@ export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
   return (
     <Modal isOpen={video !== null} onClose={onClose} className="max-w-md mx-4">
       <div className="px-6 py-8 sm:px-8">
-        <h2 className="mb-1 text-title-sm font-semibold text-gray-800 dark:text-white/90">Vincular a exercício</h2>
-        <p className="mb-6 text-theme-sm text-gray-500 dark:text-gray-400">{video?.title}</p>
+        <h2 className="mb-1 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          Vincular a exercício
+        </h2>
+        <p className="mb-6 text-theme-sm text-gray-500 dark:text-gray-400">
+          {video?.title}
+        </p>
 
-        <LinkExerciseField value={link} onChange={setLink} currentVideoId={video?.id} />
+        <LinkExerciseField
+          value={link}
+          onChange={setLink}
+          currentVideoId={video?.id}
+        />
 
-        {mutation.isError && <InlineError>Não foi possível vincular. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível vincular. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" onClick={onClose} className="btn-outline px-4 py-2.5 text-theme-sm">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-outline px-4 py-2.5 text-theme-sm"
+          >
             Cancelar
           </button>
           <button

@@ -1,5 +1,5 @@
-import { PERFORMER_LABEL, type PerformerGender } from "@/entities/video";
 import Badge from "@/components/ui/badge/Badge";
+import { PERFORMER_LABEL, type PerformerGender } from "@/entities/video";
 
 interface PerformerChipProps {
   value: PerformerGender;

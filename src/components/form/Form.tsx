@@ -1,4 +1,4 @@
-import React, { FC, ReactNode, FormEvent } from "react";
+import React, { type FC, type FormEvent, type ReactNode } from "react";
 
 interface FormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;

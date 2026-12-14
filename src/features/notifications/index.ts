@@ -1,1 +1,4 @@
-export { useNotifications, useMarkNotificationsRead } from "./api/use-notifications";
+export {
+  useMarkNotificationsRead,
+  useNotifications,
+} from "./api/use-notifications";

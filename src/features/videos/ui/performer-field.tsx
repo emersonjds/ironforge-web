@@ -1,7 +1,7 @@
-import type { PerformerGender } from "@/entities/video";
 import Radio from "@/components/form/input/Radio";
-import { PerformerChip } from "./performer-chip";
+import type { PerformerGender } from "@/entities/video";
 import { HelpDisclosure } from "./help-disclosure";
+import { PerformerChip } from "./performer-chip";
 
 const OPTIONS: PerformerGender[] = ["male", "female", "all"];
 

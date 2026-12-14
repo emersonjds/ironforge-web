@@ -1,2 +1,12 @@
-export { ExerciseDemoSchema, LinkExerciseDemoInputSchema, ExerciseDemoLinkSchema, DemoCoachSchema } from "./schema";
-export type { ExerciseDemo, LinkExerciseDemoInput, ExerciseDemoLink, DemoCoach } from "./schema";
+export type {
+  DemoCoach,
+  ExerciseDemo,
+  ExerciseDemoLink,
+  LinkExerciseDemoInput,
+} from "./schema";
+export {
+  DemoCoachSchema,
+  ExerciseDemoLinkSchema,
+  ExerciseDemoSchema,
+  LinkExerciseDemoInputSchema,
+} from "./schema";

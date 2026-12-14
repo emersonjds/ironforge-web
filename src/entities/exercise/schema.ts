@@ -63,7 +63,11 @@ export const ExerciseSchema = z.object({
 export type Exercise = z.infer<typeof ExerciseSchema>;
 
 export const ExerciseInputSchema = z.object({
-  name: z.string().trim().min(2, "Informe ao menos 2 caracteres").max(120, "Máx. 120 caracteres"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Informe ao menos 2 caracteres")
+    .max(120, "Máx. 120 caracteres"),
   primaryMuscle: MuscleSchema,
   equipment: EquipmentSchema,
   movementPattern: MovementPatternSchema,

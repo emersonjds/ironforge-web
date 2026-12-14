@@ -2,7 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationListResponse } from "@/entities/notification";
-import { getNotifications, markNotificationsRead } from "@/shared/lib/api/notifications";
+import {
+  getNotifications,
+  markNotificationsRead,
+} from "@/shared/lib/api/notifications";
 
 const NOTIFICATIONS_KEY = ["coach", "notifications"];
 
@@ -24,13 +27,16 @@ export function useMarkNotificationsRead(onError: () => void) {
     mutationFn: markNotificationsRead,
     onMutate: async (ids: string[]) => {
       await queryClient.cancelQueries({ queryKey: NOTIFICATIONS_KEY });
-      const previous = queryClient.getQueryData<NotificationListResponse>(NOTIFICATIONS_KEY);
+      const previous =
+        queryClient.getQueryData<NotificationListResponse>(NOTIFICATIONS_KEY);
       if (previous) {
         const readAt = new Date().toISOString();
         queryClient.setQueryData<NotificationListResponse>(NOTIFICATIONS_KEY, {
           ...previous,
           items: previous.items.map((notification) =>
-            ids.includes(notification.id) ? { ...notification, readAt } : notification,
+            ids.includes(notification.id)
+              ? { ...notification, readAt }
+              : notification,
           ),
           unreadCount: Math.max(0, previous.unreadCount - ids.length),
         });
@@ -38,9 +44,11 @@ export function useMarkNotificationsRead(onError: () => void) {
       return { previous };
     },
     onError: (_error, _ids, context) => {
-      if (context?.previous) queryClient.setQueryData(NOTIFICATIONS_KEY, context.previous);
+      if (context?.previous)
+        queryClient.setQueryData(NOTIFICATIONS_KEY, context.previous);
       onError();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
   });
 }

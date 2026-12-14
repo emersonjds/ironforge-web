@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import {
   Controller,
   FormProvider,
@@ -11,15 +17,23 @@ import {
   useFormContext,
   useWatch,
 } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { createPlanTemplate, getPlanTemplate, updatePlanTemplate } from "@/shared/lib/api/plans";
-import { getExercise } from "@/shared/lib/api/exercises";
-import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/entities/plan";
+import { ExercisePicker } from "@/entities/exercise";
 import type { PlanTemplateInput } from "@/entities/plan";
+import {
+  GOAL_LABEL,
+  LEVEL_LABEL,
+  PlanGoalSchema,
+  PlanLevelSchema,
+} from "@/entities/plan";
+import { getExercise } from "@/shared/lib/api/exercises";
+import {
+  createPlanTemplate,
+  getPlanTemplate,
+  updatePlanTemplate,
+} from "@/shared/lib/api/plans";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
-import { ExercisePicker } from "@/entities/exercise";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const WEEKDAY_LABEL: Record<number, string> = {
@@ -80,7 +94,12 @@ function letterFor(index: number): string {
 }
 
 function makeDay(index: number): FormValues["days"][number] {
-  return { slotLabel: letterFor(index), name: `Dia ${letterFor(index)}`, targetDaysOfWeek: [], exercises: [] };
+  return {
+    slotLabel: letterFor(index),
+    name: `Dia ${letterFor(index)}`,
+    targetDaysOfWeek: [],
+    exercises: [],
+  };
 }
 
 function useExerciseNames(ids: string[]): Map<string, string> {
@@ -115,14 +134,21 @@ function makeExercise(exerciseId: string): ExerciseFormValue {
 
 const inputBase =
   "rounded-lg border border-gray-200 bg-white px-3 py-2 text-base text-gray-800 sm:text-theme-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/30 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 aria-invalid:border-error-400";
-const labelBase = "mb-1 block text-theme-xs font-medium text-gray-700 dark:text-gray-300";
+const labelBase =
+  "mb-1 block text-theme-xs font-medium text-gray-700 dark:text-gray-300";
 const errorText = "mt-1 text-theme-xs text-error-500";
 
 // ---------------------------------------------------------------------------
 // DayKebabMenu — menu de ações do dia (acessível, sem dependência externa)
 // ---------------------------------------------------------------------------
 
-function DayKebabMenu({ onDuplicate, onRemove }: { onDuplicate: () => void; onRemove: () => void }) {
+function DayKebabMenu({
+  onDuplicate,
+  onRemove,
+}: {
+  onDuplicate: () => void;
+  onRemove: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -159,7 +185,13 @@ function DayKebabMenu({ onDuplicate, onRemove }: { onDuplicate: () => void; onRe
         onClick={() => setOpen((v) => !v)}
         className="flex size-11 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.06] dark:hover:text-gray-300"
       >
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+        >
           <circle cx="8" cy="3" r="1.25" />
           <circle cx="8" cy="8" r="1.25" />
           <circle cx="8" cy="13" r="1.25" />
@@ -214,7 +246,12 @@ interface ExerciseRowProps {
   onRemove: () => void;
 }
 
-function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseRowProps) {
+function ExerciseRow({
+  dayIndex,
+  exIndex,
+  supersetOptions,
+  onRemove,
+}: ExerciseRowProps) {
   const { register, control, formState } = useFormContext<FormValues>();
   const rowErrors = formState.errors.days?.[dayIndex]?.exercises?.[exIndex];
   const base = `days.${dayIndex}.exercises.${exIndex}` as const;
@@ -238,7 +275,11 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
               />
             )}
           />
-          {rowErrors?.exerciseId && <p role="alert" className={errorText}>{rowErrors.exerciseId.message}</p>}
+          {rowErrors?.exerciseId && (
+            <p role="alert" className={errorText}>
+              {rowErrors.exerciseId.message}
+            </p>
+          )}
         </div>
 
         <div>
@@ -281,7 +322,11 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
             aria-invalid={!!rowErrors?.repRangeMax}
             className={`${inputBase} w-full text-center`}
           />
-          {rowErrors?.repRangeMax && <p role="alert" className={errorText}>{rowErrors.repRangeMax.message}</p>}
+          {rowErrors?.repRangeMax && (
+            <p role="alert" className={errorText}>
+              {rowErrors.repRangeMax.message}
+            </p>
+          )}
         </div>
 
         <div>
@@ -321,11 +366,23 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
             aria-label="Remover exercício"
             className="flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-gray-400 hover:text-error-500 focus-visible:outline-2 focus-visible:outline-brand-500 sm:size-11 sm:px-0"
           >
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <line x1="2" y1="2" x2="12" y2="12" />
               <line x1="12" y1="2" x2="2" y2="12" />
             </svg>
-            <span aria-hidden="true" className="text-theme-xs font-medium sm:hidden">
+            <span
+              aria-hidden="true"
+              className="text-theme-xs font-medium sm:hidden"
+            >
               Remover exercício
             </span>
           </button>
@@ -335,7 +392,8 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div>
           <label className={labelBase} htmlFor={`${base}.isSupersetWith`}>
-            Superset com <span className="font-normal text-gray-400">(opcional)</span>
+            Superset com{" "}
+            <span className="font-normal text-gray-400">(opcional)</span>
           </label>
           <select
             id={`${base}.isSupersetWith`}
@@ -353,7 +411,8 @@ function ExerciseRow({ dayIndex, exIndex, supersetOptions, onRemove }: ExerciseR
         </div>
         <div>
           <label className={labelBase} htmlFor={`${base}.coachNote`}>
-            Nota do coach <span className="font-normal text-gray-400">(opcional)</span>
+            Nota do coach{" "}
+            <span className="font-normal text-gray-400">(opcional)</span>
           </label>
           <input
             id={`${base}.coachNote`}
@@ -381,9 +440,14 @@ interface DayCardProps {
 
 function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
   const { control, register, formState } = useFormContext<FormValues>();
-  const exercisesArray = useFieldArray({ control, name: `days.${dayIndex}.exercises` });
-  const watchedExercises = useWatch({ control, name: `days.${dayIndex}.exercises` }) ?? [];
-  const watchedTargetDays = useWatch({ control, name: `days.${dayIndex}.targetDaysOfWeek` }) ?? [];
+  const exercisesArray = useFieldArray({
+    control,
+    name: `days.${dayIndex}.exercises`,
+  });
+  const watchedExercises =
+    useWatch({ control, name: `days.${dayIndex}.exercises` }) ?? [];
+  const watchedTargetDays =
+    useWatch({ control, name: `days.${dayIndex}.targetDaysOfWeek` }) ?? [];
   const dayErrors = formState.errors.days?.[dayIndex];
   const exerciseNames = useExerciseNames(
     watchedExercises.filter((ex) => ex.savedId).map((ex) => ex.exerciseId),
@@ -432,7 +496,11 @@ function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
             placeholder="Ex.: Peito e tríceps"
             className={`${inputBase} w-full font-semibold`}
           />
-          {dayErrors?.name && <p role="alert" className={errorText}>{dayErrors.name.message}</p>}
+          {dayErrors?.name && (
+            <p role="alert" className={errorText}>
+              {dayErrors.name.message}
+            </p>
+          )}
         </div>
         <DayKebabMenu onDuplicate={onDuplicate} onRemove={onRemove} />
       </div>
@@ -442,7 +510,11 @@ function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
           control={control}
           name={`days.${dayIndex}.targetDaysOfWeek`}
           render={({ field }) => (
-            <div role="group" aria-label="Dias da semana recorrentes" className="flex flex-wrap gap-1.5">
+            <div
+              role="group"
+              aria-label="Dias da semana recorrentes"
+              className="flex flex-wrap gap-1.5"
+            >
               {WEEKDAYS.map((wd) => {
                 const active = watchedTargetDays.includes(wd);
                 return (
@@ -452,7 +524,9 @@ function DayCard({ dayIndex, onDuplicate, onRemove }: DayCardProps) {
                     aria-pressed={active}
                     onClick={() =>
                       field.onChange(
-                        active ? field.value.filter((v) => v !== wd) : [...field.value, wd].sort((a, b) => a - b),
+                        active
+                          ? field.value.filter((v) => v !== wd)
+                          : [...field.value, wd].sort((a, b) => a - b),
                       )
                     }
                     className={`rounded-full px-3 py-1 text-theme-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-500 ${
@@ -570,7 +644,8 @@ export function PlanBuilder() {
   }, [existing, reset]);
 
   const save = useMutation({
-    mutationFn: (input: PlanTemplateInput) => (id ? updatePlanTemplate(id, input) : createPlanTemplate(input)),
+    mutationFn: (input: PlanTemplateInput) =>
+      id ? updatePlanTemplate(id, input) : createPlanTemplate(input),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["coach", "plan-templates"] });
       toast.success(id ? "Ficha atualizada." : "Ficha criada.");
@@ -620,7 +695,10 @@ export function PlanBuilder() {
     });
   }
 
-  const totalExercises = daysArray.fields.reduce((n, _f, i) => n + getValues(`days.${i}.exercises`).length, 0);
+  const totalExercises = daysArray.fields.reduce(
+    (n, _f, i) => n + getValues(`days.${i}.exercises`).length,
+    0,
+  );
 
   if (id && isLoadingExisting) {
     return (
@@ -649,7 +727,11 @@ export function PlanBuilder() {
                   aria-invalid={!!errors.name}
                   className={`${inputBase} w-full text-theme-lg font-semibold`}
                 />
-                {errors.name && <p role="alert" className={errorText}>{errors.name.message}</p>}
+                {errors.name && (
+                  <p role="alert" className={errorText}>
+                    {errors.name.message}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-end gap-3">
@@ -657,7 +739,11 @@ export function PlanBuilder() {
                   <label htmlFor="plan-goal" className={labelBase}>
                     Objetivo
                   </label>
-                  <select id="plan-goal" {...register("targetGoal")} className={inputBase}>
+                  <select
+                    id="plan-goal"
+                    {...register("targetGoal")}
+                    className={inputBase}
+                  >
                     {Object.entries(GOAL_LABEL).map(([v, l]) => (
                       <option key={v} value={v}>
                         {l}
@@ -669,7 +755,11 @@ export function PlanBuilder() {
                   <label htmlFor="plan-level" className={labelBase}>
                     Nível
                   </label>
-                  <select id="plan-level" {...register("targetLevel")} className={inputBase}>
+                  <select
+                    id="plan-level"
+                    {...register("targetLevel")}
+                    className={inputBase}
+                  >
                     {Object.entries(LEVEL_LABEL).map(([v, l]) => (
                       <option key={v} value={v}>
                         {l}
@@ -690,7 +780,11 @@ export function PlanBuilder() {
                     aria-invalid={!!errors.weeks}
                     className={`${inputBase} w-20 text-center`}
                   />
-                  {errors.weeks && <p role="alert" className={errorText}>{errors.weeks.message}</p>}
+                  {errors.weeks && (
+                    <p role="alert" className={errorText}>
+                      {errors.weeks.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -703,8 +797,13 @@ export function PlanBuilder() {
               >
                 {save.isPending ? "Salvando…" : "Salvar ficha"}
               </button>
-              <p aria-live="polite" className="text-theme-xs text-gray-400 tabular-nums whitespace-nowrap">
-                {daysArray.fields.length} {daysArray.fields.length === 1 ? "dia" : "dias"} · {totalExercises}{" "}
+              <p
+                aria-live="polite"
+                className="text-theme-xs text-gray-400 tabular-nums whitespace-nowrap"
+              >
+                {daysArray.fields.length}{" "}
+                {daysArray.fields.length === 1 ? "dia" : "dias"} ·{" "}
+                {totalExercises}{" "}
                 {totalExercises === 1 ? "exercício" : "exercícios"}
               </p>
             </div>
@@ -712,7 +811,8 @@ export function PlanBuilder() {
 
           <div className="mt-3 max-w-2xl">
             <label htmlFor="plan-description" className={labelBase}>
-              Descrição <span className="font-normal text-gray-400">(opcional)</span>
+              Descrição{" "}
+              <span className="font-normal text-gray-400">(opcional)</span>
             </label>
             <textarea
               id="plan-description"
@@ -725,12 +825,16 @@ export function PlanBuilder() {
           </div>
         </header>
 
-        {save.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
+        {save.isError && (
+          <InlineError>Não foi possível salvar. Tente novamente.</InlineError>
+        )}
 
         {daysArray.fields.length === 0 ? (
           <div className="flex justify-center">
             <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-gray-300 px-8 py-12 dark:border-gray-700">
-              <p className="text-theme-sm text-gray-500 dark:text-gray-400">Nenhum dia de treino adicionado</p>
+              <p className="text-theme-sm text-gray-500 dark:text-gray-400">
+                Nenhum dia de treino adicionado
+              </p>
               <button
                 type="button"
                 onClick={addDay}

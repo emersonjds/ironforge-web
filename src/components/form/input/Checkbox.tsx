@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FC } from "react";
+import { type FC, useEffect, useRef } from "react";
 
 interface CheckboxProps {
   label?: string;

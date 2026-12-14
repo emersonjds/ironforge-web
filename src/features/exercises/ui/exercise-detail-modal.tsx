@@ -1,12 +1,20 @@
 "use client";
 
-import { useId } from "react";
 import Link from "next/link";
-import { Modal } from "@/components/ui/modal";
+import { useId } from "react";
 import Button from "@/components/ui/button/Button";
-import { EQUIPMENT_LABELS, MUSCLE_LABELS, type Exercise } from "@/entities/exercise";
+import { Modal } from "@/components/ui/modal";
+import {
+  EQUIPMENT_LABELS,
+  type Exercise,
+  MUSCLE_LABELS,
+} from "@/entities/exercise";
 import { VideoPlayer } from "@/entities/video";
-import { useExercise, useExerciseDemos, useExerciseVariations } from "../api/use-exercise-mutations";
+import {
+  useExercise,
+  useExerciseDemos,
+  useExerciseVariations,
+} from "../api/use-exercise-mutations";
 
 export function BaseExerciseName({ id }: { id: string }) {
   const { data } = useExercise(id);
@@ -15,10 +23,18 @@ export function BaseExerciseName({ id }: { id: string }) {
 
 const statusText = "text-theme-sm text-gray-500 dark:text-gray-400";
 
-function RetryAlert({ message, onRetry }: { message: string; onRetry: () => void }) {
+function RetryAlert({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
     <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-theme-sm text-error-600 dark:text-error-400">{message}</p>
+      <p className="text-theme-sm text-error-600 dark:text-error-400">
+        {message}
+      </p>
       <Button size="sm" variant="outline" onClick={onRetry}>
         Tentar de novo
       </Button>
@@ -31,11 +47,20 @@ function DemoVideo({ exerciseId }: { exerciseId: string }) {
 
   if (isLoading)
     return (
-      <div role="status" className="flex aspect-video items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800">
+      <div
+        role="status"
+        className="flex aspect-video items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-800"
+      >
         <span className="sr-only">Carregando vídeo…</span>
       </div>
     );
-  if (isError || !data) return <RetryAlert message="Não foi possível carregar o vídeo." onRetry={() => refetch()} />;
+  if (isError || !data)
+    return (
+      <RetryAlert
+        message="Não foi possível carregar o vídeo."
+        onRetry={() => refetch()}
+      />
+    );
 
   const demo = data.find((candidate) => candidate.isPrimary) ?? data[0];
   if (!demo)
@@ -53,8 +78,15 @@ function DemoVideo({ exerciseId }: { exerciseId: string }) {
   return <VideoPlayer playback={demo.playback} title={demo.title} />;
 }
 
-function Variations({ baseExerciseId, onSelect }: { baseExerciseId: string; onSelect: (exercise: Exercise) => void }) {
-  const { data, isLoading, isError, refetch } = useExerciseVariations(baseExerciseId);
+function Variations({
+  baseExerciseId,
+  onSelect,
+}: {
+  baseExerciseId: string;
+  onSelect: (exercise: Exercise) => void;
+}) {
+  const { data, isLoading, isError, refetch } =
+    useExerciseVariations(baseExerciseId);
 
   if (isLoading)
     return (
@@ -62,8 +94,15 @@ function Variations({ baseExerciseId, onSelect }: { baseExerciseId: string; onSe
         Carregando variações…
       </p>
     );
-  if (isError || !data) return <RetryAlert message="Não foi possível carregar as variações." onRetry={() => refetch()} />;
-  if (data.items.length === 0) return <p className={statusText}>Nenhuma variação ainda.</p>;
+  if (isError || !data)
+    return (
+      <RetryAlert
+        message="Não foi possível carregar as variações."
+        onRetry={() => refetch()}
+      />
+    );
+  if (data.items.length === 0)
+    return <p className={statusText}>Nenhuma variação ainda.</p>;
   return (
     <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-stroke-dark dark:border-stroke-dark">
       {data.items.map((variation) => (
@@ -90,21 +129,39 @@ interface ExerciseDetailModalProps {
   onDelete: (exercise: Exercise) => void;
 }
 
-export function ExerciseDetailModal({ exercise, onClose, onSelect, onCreateVariation, onEdit, onDelete }: ExerciseDetailModalProps) {
+export function ExerciseDetailModal({
+  exercise,
+  onClose,
+  onSelect,
+  onCreateVariation,
+  onEdit,
+  onDelete,
+}: ExerciseDetailModalProps) {
   const headingId = useId();
 
   return (
-    <Modal isOpen={exercise !== null} onClose={onClose} ariaLabelledBy={headingId} className="max-w-2xl mx-4">
+    <Modal
+      isOpen={exercise !== null}
+      onClose={onClose}
+      ariaLabelledBy={headingId}
+      className="max-w-2xl mx-4"
+    >
       {exercise && (
         <div className="max-h-[90dvh] space-y-5 overflow-y-auto p-6 sm:p-8">
           <div className="pr-10 sm:pr-14">
-            <h2 id={headingId} className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            <h2
+              id={headingId}
+              className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+            >
               {exercise.name}
             </h2>
             {exercise.primaryMuscle && exercise.equipment && (
               <p className={statusText}>
-                {MUSCLE_LABELS[exercise.primaryMuscle]} · {EQUIPMENT_LABELS[exercise.equipment]}
-                {exercise.baseExerciseId && <BaseExerciseName id={exercise.baseExerciseId} />}
+                {MUSCLE_LABELS[exercise.primaryMuscle]} ·{" "}
+                {EQUIPMENT_LABELS[exercise.equipment]}
+                {exercise.baseExerciseId && (
+                  <BaseExerciseName id={exercise.baseExerciseId} />
+                )}
               </p>
             )}
           </div>
@@ -112,12 +169,16 @@ export function ExerciseDetailModal({ exercise, onClose, onSelect, onCreateVaria
           <DemoVideo key={exercise.id} exerciseId={exercise.id} />
 
           <section className="space-y-2">
-            <h3 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">Variações</h3>
+            <h3 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+              Variações
+            </h3>
             <Variations baseExerciseId={exercise.id} onSelect={onSelect} />
           </section>
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={() => onCreateVariation(exercise)}>Criar variação</Button>
+            <Button onClick={() => onCreateVariation(exercise)}>
+              Criar variação
+            </Button>
             {exercise.ownerCoachId && (
               <>
                 <Button variant="outline" onClick={() => onEdit(exercise)}>

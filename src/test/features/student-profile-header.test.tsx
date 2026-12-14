@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
-import { renderWithProviders } from "../test-utils";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Athlete } from "@/entities/athlete";
-import { resetWorkoutSessions } from "@/shared/lib/msw/workout-session-handlers";
 import { StudentProfileHeader } from "@/features/students/ui/student-profile-header";
+import { resetWorkoutSessions } from "@/shared/lib/msw/workout-session-handlers";
+import { renderWithProviders } from "../test-utils";
 
 afterEach(() => resetWorkoutSessions());
 
@@ -28,8 +28,13 @@ describe("StudentProfileHeader", () => {
   it("usa h1 para o nome do aluno, dentro do cabeçalho", async () => {
     renderWithProviders(<StudentProfileHeader athlete={baseAthlete} />);
 
-    const heading = await screen.findByRole("heading", { level: 1, name: "Ana Personal" });
-    expect(within(screen.getByRole("banner")).getByText("Ana Personal")).toBe(heading);
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Ana Personal",
+    });
+    expect(within(screen.getByRole("banner")).getByText("Ana Personal")).toBe(
+      heading,
+    );
   });
 
   it("treino de hoje é uma pill de tom success, nunca error", async () => {

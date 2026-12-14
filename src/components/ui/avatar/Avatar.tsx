@@ -1,5 +1,5 @@
 import Image from "next/image";
-import React from "react";
+import type React from "react";
 
 interface AvatarProps {
   src: string; // URL of the avatar image

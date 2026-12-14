@@ -18,7 +18,10 @@ const LEVEL_LABEL: Record<Athlete["experienceLevel"], string> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return new Date(iso).toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+  });
 }
 
 function formatWeight(kg: number | null): string {
@@ -27,7 +30,14 @@ function formatWeight(kg: number | null): string {
 
 function EditIcon() {
   return (
-    <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -72,7 +82,14 @@ function Avatar({ athlete }: { athlete: Athlete }) {
 
 function RemoveIcon() {
   return (
-    <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      strokeWidth={2}
+    >
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -85,7 +102,11 @@ function RemoveIcon() {
 // ── StudentsTable ────────────────────────────────────────────────────────────
 
 const SECONDARY_CELL = "hidden sm:table-cell";
-const COLS: readonly { label: string; secondary?: boolean; trailing?: boolean }[] = [
+const COLS: readonly {
+  label: string;
+  secondary?: boolean;
+  trailing?: boolean;
+}[] = [
   { label: "Aluno" },
   { label: "Objetivo", secondary: true },
   { label: "Nível", secondary: true },
@@ -100,10 +121,17 @@ export interface StudentsTableProps {
   onRemove: (athlete: Athlete) => void;
 }
 
-export function StudentsTable({ items, isLoading, onRemove }: StudentsTableProps) {
+export function StudentsTable({
+  items,
+  isLoading,
+  onRemove,
+}: StudentsTableProps) {
   return (
     <Card className="overflow-x-auto rounded-xl">
-      <table className="min-w-full text-left" aria-busy={isLoading ? true : undefined}>
+      <table
+        className="min-w-full text-left"
+        aria-busy={isLoading ? true : undefined}
+      >
         <thead>
           <tr className="border-b border-gray-200 dark:border-stroke-dark">
             {COLS.map((c) => (
@@ -122,7 +150,10 @@ export function StudentsTable({ items, isLoading, onRemove }: StudentsTableProps
             ? Array.from({ length: 5 }).map((_, i) => (
                 <tr key={`sk-${i}`}>
                   {COLS.map((c) => (
-                    <td key={c.label} className={`px-5 py-4 ${c.secondary ? SECONDARY_CELL : ""}`}>
+                    <td
+                      key={c.label}
+                      className={`px-5 py-4 ${c.secondary ? SECONDARY_CELL : ""}`}
+                    >
                       <div className="h-4 w-24 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
                     </td>
                   ))}
@@ -132,7 +163,10 @@ export function StudentsTable({ items, isLoading, onRemove }: StudentsTableProps
                 const isSuspended = a.status === "suspended";
                 const isPending = a.status === "pending";
                 return (
-                  <tr key={a.id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02]">
+                  <tr
+                    key={a.id}
+                    className="hover:bg-gray-50 dark:hover:bg-white/[0.02]"
+                  >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <Avatar athlete={a} />
@@ -159,40 +193,49 @@ export function StudentsTable({ items, isLoading, onRemove }: StudentsTableProps
                             )}
                           </div>
                           <p className="mt-0.5 text-theme-xs text-gray-500 sm:hidden dark:text-gray-400">
-                            {GOAL_LABEL[a.goal]} · {formatWeight(a.bodyweightKg)}
+                            {GOAL_LABEL[a.goal]} ·{" "}
+                            {formatWeight(a.bodyweightKg)}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
+                    <td
+                      className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}
+                    >
                       {GOAL_LABEL[a.goal]}
                     </td>
-                    <td className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
+                    <td
+                      className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}
+                    >
                       {LEVEL_LABEL[a.experienceLevel]}
                     </td>
-                    <td className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
+                    <td
+                      className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}
+                    >
                       {formatWeight(a.bodyweightKg)}
                     </td>
-                    <td className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}>
+                    <td
+                      className={`px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300 ${SECONDARY_CELL}`}
+                    >
                       {formatDate(a.startedAt)}
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/students/${a.id}`}
-                        aria-label={`Ver e editar ${a.displayName}`}
-                        className="flex size-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-                      >
-                        <EditIcon />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => onRemove(a)}
-                        aria-label={`Remover ${a.displayName}`}
-                        className="flex size-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-error-50 hover:text-error-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-error-500/10 dark:hover:text-error-400"
-                      >
-                        <RemoveIcon />
-                      </button>
+                        <Link
+                          href={`/students/${a.id}`}
+                          aria-label={`Ver e editar ${a.displayName}`}
+                          className="flex size-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                        >
+                          <EditIcon />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => onRemove(a)}
+                          aria-label={`Remover ${a.displayName}`}
+                          className="flex size-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-error-50 hover:text-error-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-500 dark:hover:bg-error-500/10 dark:hover:text-error-400"
+                        >
+                          <RemoveIcon />
+                        </button>
                       </div>
                     </td>
                   </tr>

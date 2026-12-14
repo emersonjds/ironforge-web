@@ -1,15 +1,15 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import {
+  AssignInputSchema,
+  type Assignment,
+  AssignmentUpdateInputSchema,
+  BulkAssignInputSchema,
+  type PlanDayInput,
+  type PlanTemplate,
   PlanTemplateInputSchema,
   PlanTemplatePatchSchema,
-  AssignInputSchema,
-  BulkAssignInputSchema,
-  AssignmentUpdateInputSchema,
-  type PlanTemplate,
-  type PlanDayInput,
-  type Assignment,
 } from "@/entities/plan";
+import { API_BASE } from "@/shared/lib/api/client";
 
 // Store in-memory do worker (persiste durante a sessão do browser/teste).
 
@@ -185,9 +185,14 @@ export function resetAssignments(): void {
   assignmentsStore = seedAssignments();
 }
 
-const unauthorized = (request: Request) => !request.headers.get("Authorization");
+const unauthorized = (request: Request) =>
+  !request.headers.get("Authorization");
 
-function errorBody(code: string, message: string, details: Record<string, unknown> = {}) {
+function errorBody(
+  code: string,
+  message: string,
+  details: Record<string, unknown> = {},
+) {
   return { error: { code, message, details } };
 }
 
@@ -224,9 +229,12 @@ export const planHandlers = [
     const offset = Number(url.searchParams.get("offset") ?? 0);
 
     let filtered = store;
-    if (targetLevel) filtered = filtered.filter((t) => t.targetLevel === targetLevel);
-    if (targetGoal) filtered = filtered.filter((t) => t.targetGoal === targetGoal);
-    if (search) filtered = filtered.filter((t) => t.name.toLowerCase().includes(search));
+    if (targetLevel)
+      filtered = filtered.filter((t) => t.targetLevel === targetLevel);
+    if (targetGoal)
+      filtered = filtered.filter((t) => t.targetGoal === targetGoal);
+    if (search)
+      filtered = filtered.filter((t) => t.name.toLowerCase().includes(search));
 
     return HttpResponse.json({
       items: filtered.slice(offset, offset + limit),
@@ -240,7 +248,10 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const t = store.find((x) => x.id === params.id);
     if (!t) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Treino não encontrado"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Treino não encontrado"),
+        { status: 404 },
+      );
     }
     return HttpResponse.json(t);
   }),
@@ -250,7 +261,9 @@ export const planHandlers = [
     const parsed = PlanTemplateInputSchema.safeParse(await request.json());
     if (!parsed.success) {
       return HttpResponse.json(
-        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
+        errorBody("VALIDATION_ERROR", "Dados inválidos", {
+          issues: parsed.error.issues,
+        }),
         { status: 422 },
       );
     }
@@ -276,12 +289,17 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const idx = store.findIndex((x) => x.id === params.id);
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Treino não encontrado"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Treino não encontrado"),
+        { status: 404 },
+      );
     }
     const parsed = PlanTemplatePatchSchema.safeParse(await request.json());
     if (!parsed.success) {
       return HttpResponse.json(
-        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
+        errorBody("VALIDATION_ERROR", "Dados inválidos", {
+          issues: parsed.error.issues,
+        }),
         { status: 422 },
       );
     }
@@ -293,7 +311,9 @@ export const planHandlers = [
       targetLevel: parsed.data.targetLevel ?? current.targetLevel,
       targetGoal: parsed.data.targetGoal ?? current.targetGoal,
       description:
-        parsed.data.description !== undefined ? parsed.data.description : current.description,
+        parsed.data.description !== undefined
+          ? parsed.data.description
+          : current.description,
       days: parsed.data.days ? materializeDays(parsed.data.days) : current.days,
       version: current.version + 1,
       updatedAt: new Date().toISOString(),
@@ -306,7 +326,10 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const idx = store.findIndex((x) => x.id === params.id);
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Treino não encontrado"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Treino não encontrado"),
+        { status: 404 },
+      );
     }
     store = store.filter((_, i) => i !== idx);
     return new HttpResponse(null, { status: 204 });
@@ -314,90 +337,109 @@ export const planHandlers = [
 
   // POST /plan-templates/:id/assign — atribuição a um único aluno.
   // ath_3 sempre falha (422) para exercitar o caminho de erro.
-  http.post(`${API_BASE}/plan-templates/:id/assign`, async ({ request, params }) => {
-    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
-    const template = store.find((t) => t.id === params.id);
-    if (!template) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Treino não encontrado"), { status: 404 });
-    }
-    const parsed = AssignInputSchema.safeParse(await request.json());
-    if (!parsed.success) {
-      return HttpResponse.json(
-        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
-        { status: 422 },
-      );
-    }
-    if (parsed.data.athleteId === "ath_3") {
-      return HttpResponse.json(
-        errorBody("ALREADY_ASSIGNED", "Aluno já possui plano ativo"),
-        { status: 422 },
-      );
-    }
-    const now = new Date().toISOString();
-    const assignment: Assignment = {
-      id: uid("asg"),
-      athleteId: parsed.data.athleteId,
-      coachId: template.coachId,
-      templateId: template.id,
-      name: template.name,
-      weeks: template.weeks,
-      startDate: parsed.data.startDate,
-      status: "active",
-      days: materializeDays(template.days),
-      weekConfigs: parsed.data.weekConfigs ?? [],
-      weekVisibility: "current_and_next",
-      coachNotes: parsed.data.coachNotes ?? null,
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-    };
-    assignmentsStore = [assignment, ...assignmentsStore];
-    return HttpResponse.json(assignment, { status: 201 });
-  }),
+  http.post(
+    `${API_BASE}/plan-templates/:id/assign`,
+    async ({ request, params }) => {
+      if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+      const template = store.find((t) => t.id === params.id);
+      if (!template) {
+        return HttpResponse.json(
+          errorBody("NOT_FOUND", "Treino não encontrado"),
+          { status: 404 },
+        );
+      }
+      const parsed = AssignInputSchema.safeParse(await request.json());
+      if (!parsed.success) {
+        return HttpResponse.json(
+          errorBody("VALIDATION_ERROR", "Dados inválidos", {
+            issues: parsed.error.issues,
+          }),
+          { status: 422 },
+        );
+      }
+      if (parsed.data.athleteId === "ath_3") {
+        return HttpResponse.json(
+          errorBody("ALREADY_ASSIGNED", "Aluno já possui plano ativo"),
+          { status: 422 },
+        );
+      }
+      const now = new Date().toISOString();
+      const assignment: Assignment = {
+        id: uid("asg"),
+        athleteId: parsed.data.athleteId,
+        coachId: template.coachId,
+        templateId: template.id,
+        name: template.name,
+        weeks: template.weeks,
+        startDate: parsed.data.startDate,
+        status: "active",
+        days: materializeDays(template.days),
+        weekConfigs: parsed.data.weekConfigs ?? [],
+        weekVisibility: "current_and_next",
+        coachNotes: parsed.data.coachNotes ?? null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      };
+      assignmentsStore = [assignment, ...assignmentsStore];
+      return HttpResponse.json(assignment, { status: 201 });
+    },
+  ),
 
   // POST /plan-templates/:id/bulk-assign — o contrato real não tem split
   // succeeded/failed (é { items: Assignment[] }), então a falha é tudo ou
   // nada: se ath_3 (já tem plano ativo) estiver no lote, o lote inteiro 422s.
-  http.post(`${API_BASE}/plan-templates/:id/bulk-assign`, async ({ request, params }) => {
-    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
-    const template = store.find((t) => t.id === params.id);
-    if (!template) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Treino não encontrado"), { status: 404 });
-    }
-    const parsed = BulkAssignInputSchema.safeParse(await request.json());
-    if (!parsed.success) {
-      return HttpResponse.json(
-        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
-        { status: 422 },
-      );
-    }
-    if (parsed.data.athleteIds.includes("ath_3")) {
-      return HttpResponse.json(
-        errorBody("ALREADY_ASSIGNED", "Um ou mais alunos já possuem plano ativo"),
-        { status: 422 },
-      );
-    }
-    const now = new Date().toISOString();
-    const items: Assignment[] = parsed.data.athleteIds.map((athleteId) => ({
-      id: uid("asg"),
-      athleteId,
-      coachId: template.coachId,
-      templateId: template.id,
-      name: template.name,
-      weeks: template.weeks,
-      startDate: parsed.data.startDate,
-      status: "active",
-      days: materializeDays(template.days),
-      weekConfigs: parsed.data.weekConfigs ?? [],
-      weekVisibility: "current_and_next",
-      coachNotes: parsed.data.coachNotes ?? null,
-      version: 1,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    assignmentsStore = [...items, ...assignmentsStore];
-    return HttpResponse.json({ items }, { status: 201 });
-  }),
+  http.post(
+    `${API_BASE}/plan-templates/:id/bulk-assign`,
+    async ({ request, params }) => {
+      if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+      const template = store.find((t) => t.id === params.id);
+      if (!template) {
+        return HttpResponse.json(
+          errorBody("NOT_FOUND", "Treino não encontrado"),
+          { status: 404 },
+        );
+      }
+      const parsed = BulkAssignInputSchema.safeParse(await request.json());
+      if (!parsed.success) {
+        return HttpResponse.json(
+          errorBody("VALIDATION_ERROR", "Dados inválidos", {
+            issues: parsed.error.issues,
+          }),
+          { status: 422 },
+        );
+      }
+      if (parsed.data.athleteIds.includes("ath_3")) {
+        return HttpResponse.json(
+          errorBody(
+            "ALREADY_ASSIGNED",
+            "Um ou mais alunos já possuem plano ativo",
+          ),
+          { status: 422 },
+        );
+      }
+      const now = new Date().toISOString();
+      const items: Assignment[] = parsed.data.athleteIds.map((athleteId) => ({
+        id: uid("asg"),
+        athleteId,
+        coachId: template.coachId,
+        templateId: template.id,
+        name: template.name,
+        weeks: template.weeks,
+        startDate: parsed.data.startDate,
+        status: "active",
+        days: materializeDays(template.days),
+        weekConfigs: parsed.data.weekConfigs ?? [],
+        weekVisibility: "current_and_next",
+        coachNotes: parsed.data.coachNotes ?? null,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+      }));
+      assignmentsStore = [...items, ...assignmentsStore];
+      return HttpResponse.json({ items }, { status: 201 });
+    },
+  ),
 
   http.get(`${API_BASE}/assignments`, ({ request }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
@@ -410,7 +452,9 @@ export const planHandlers = [
     let filtered = assignmentsStore;
     if (athleteId) filtered = filtered.filter((a) => a.athleteId === athleteId);
     if (status) filtered = filtered.filter((a) => a.status === status);
-    filtered = [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    filtered = [...filtered].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    );
 
     return HttpResponse.json({
       items: filtered.slice(offset, offset + limit),
@@ -424,7 +468,10 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const assignment = assignmentsStore.find((a) => a.id === params.id);
     if (!assignment) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Atribuição não encontrada"),
+        { status: 404 },
+      );
     }
     return HttpResponse.json(assignment);
   }),
@@ -433,12 +480,17 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const idx = assignmentsStore.findIndex((a) => a.id === params.id);
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Atribuição não encontrada"),
+        { status: 404 },
+      );
     }
     const parsed = AssignmentUpdateInputSchema.safeParse(await request.json());
     if (!parsed.success) {
       return HttpResponse.json(
-        errorBody("VALIDATION_ERROR", "Dados inválidos", { issues: parsed.error.issues }),
+        errorBody("VALIDATION_ERROR", "Dados inválidos", {
+          issues: parsed.error.issues,
+        }),
         { status: 422 },
       );
     }
@@ -446,13 +498,18 @@ export const planHandlers = [
     const updated: Assignment = {
       ...current,
       status: parsed.data.status ?? current.status,
-      coachNotes: parsed.data.coachNotes !== undefined ? parsed.data.coachNotes : current.coachNotes,
+      coachNotes:
+        parsed.data.coachNotes !== undefined
+          ? parsed.data.coachNotes
+          : current.coachNotes,
       weekVisibility: parsed.data.weekVisibility ?? current.weekVisibility,
       weekConfigs: parsed.data.weekConfigs ?? current.weekConfigs,
       version: current.version + 1,
       updatedAt: new Date().toISOString(),
     };
-    assignmentsStore = assignmentsStore.map((a, i) => (i === idx ? updated : a));
+    assignmentsStore = assignmentsStore.map((a, i) =>
+      i === idx ? updated : a,
+    );
     return HttpResponse.json(updated);
   }),
 
@@ -460,7 +517,10 @@ export const planHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const idx = assignmentsStore.findIndex((a) => a.id === params.id);
     if (idx === -1) {
-      return HttpResponse.json(errorBody("NOT_FOUND", "Atribuição não encontrada"), { status: 404 });
+      return HttpResponse.json(
+        errorBody("NOT_FOUND", "Atribuição não encontrada"),
+        { status: 404 },
+      );
     }
     assignmentsStore = assignmentsStore.filter((_, i) => i !== idx);
     return new HttpResponse(null, { status: 204 });

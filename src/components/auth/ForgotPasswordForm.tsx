@@ -1,14 +1,14 @@
 "use client";
-import Label from "@/components/form/Label";
-import Button from "@/components/ui/button/Button";
-import Alert from "@/components/ui/alert/Alert";
-import { ChevronLeftIcon } from "@/icons";
-import { requestPasswordReset } from "@/entities/session";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import Label from "@/components/form/Label";
+import Alert from "@/components/ui/alert/Alert";
+import Button from "@/components/ui/button/Button";
+import { requestPasswordReset } from "@/entities/session";
+import { ChevronLeftIcon } from "@/icons";
 
 const ForgotPasswordInputSchema = z.object({
   email: z.string().email("Informe um e-mail válido."),
@@ -25,7 +25,9 @@ export default function ForgotPasswordForm() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ForgotPasswordInput>({ resolver: zodResolver(ForgotPasswordInputSchema) });
+  } = useForm<ForgotPasswordInput>({
+    resolver: zodResolver(ForgotPasswordInputSchema),
+  });
 
   const onSubmit = async (values: ForgotPasswordInput) => {
     setFormError(null);
@@ -36,7 +38,9 @@ export default function ForgotPasswordForm() {
       // way to discover who is registered.
       setSent(true);
     } catch {
-      setFormError("Não foi possível enviar agora. Tente de novo em instantes.");
+      setFormError(
+        "Não foi possível enviar agora. Tente de novo em instantes.",
+      );
     }
   };
 
@@ -58,7 +62,8 @@ export default function ForgotPasswordForm() {
             Recuperar senha
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Informe o e-mail da sua conta e enviamos um link para você escolher uma nova senha.
+            Informe o e-mail da sua conta e enviamos um link para você escolher
+            uma nova senha.
           </p>
         </div>
 
@@ -79,7 +84,9 @@ export default function ForgotPasswordForm() {
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="space-y-5">
-              {formError ? <Alert variant="error" title="Erro" message={formError} /> : null}
+              {formError ? (
+                <Alert variant="error" title="Erro" message={formError} />
+              ) : null}
 
               <div>
                 <Label htmlFor="email">
@@ -96,7 +103,11 @@ export default function ForgotPasswordForm() {
                   {...register("email")}
                 />
                 {errors.email ? (
-                  <p id="email-error" role="alert" className="mt-1.5 text-xs text-error-500">
+                  <p
+                    id="email-error"
+                    role="alert"
+                    className="mt-1.5 text-xs text-error-500"
+                  >
                     {errors.email.message}
                   </p>
                 ) : null}

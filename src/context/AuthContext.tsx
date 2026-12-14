@@ -1,11 +1,29 @@
 "use client";
 
-import type React from "react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearLegacySession, clearSession, getSession, saveSession, type Session } from "@/shared/lib/auth/session";
-import { ApiError, refreshOnce, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
+import type React from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { endSession, restoreSession } from "@/entities/session";
+import {
+  ApiError,
+  refreshOnce,
+  setRefreshHandler,
+  setUnauthorizedHandler,
+} from "@/shared/lib/api/client";
+import {
+  clearLegacySession,
+  clearSession,
+  getSession,
+  type Session,
+  saveSession,
+} from "@/shared/lib/auth/session";
 
 type AuthContextType = {
   session: Session | null;
@@ -24,9 +42,13 @@ const SESSION_CHANNEL = "ironforge-session";
 const SIGNED_OUT = "signed-out";
 
 const openSessionChannel = () =>
-  typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(SESSION_CHANNEL);
+  typeof BroadcastChannel === "undefined"
+    ? null
+    : new BroadcastChannel(SESSION_CHANNEL);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,7 +69,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(() => {
     if (isSigningOut.current) return;
     isSigningOut.current = true;
-    const revoke = getSession() ? endSession().catch(() => {}) : Promise.resolve();
+    const revoke = getSession()
+      ? endSession().catch(() => {})
+      : Promise.resolve();
     void revoke.then(() => {
       channel.current?.postMessage(SIGNED_OUT);
       isSigningOut.current = false;
@@ -70,7 +94,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     void refreshOnce()
       .catch((error: unknown) => {
-        if (!(error instanceof ApiError && error.status === 401)) setRestoreFailed(true);
+        if (!(error instanceof ApiError && error.status === 401))
+          setRestoreFailed(true);
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -107,7 +132,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [signOutLocally]);
 
   return (
-    <AuthContext.Provider value={{ session, isLoading, restoreFailed, retryRestore: restore, refresh, logout }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        isLoading,
+        restoreFailed,
+        retryRestore: restore,
+        refresh,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
