@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { filterAthletes, useAthletes } from "@/entities/athlete";
+import { OPEN_STATUSES, useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
-import Button from "@/components/ui/button/Button";
+import { LoadMore } from "@/shared/ui/load-more";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
@@ -13,16 +13,12 @@ import { Card } from "@/shared/ui/card";
 
 export function StudentsScreen() {
   const { search, setSearch, quickFilter, setQuickFilter, clear, isFiltering } = useStudentsFilter();
-  const { items, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useAthletes({
+  const athletes = useAthletes({
     search,
-    status: quickFilter.kind === "status" ? quickFilter.status : undefined,
+    status: quickFilter.kind === "status" ? quickFilter.status : OPEN_STATUSES,
+    goal: quickFilter.kind === "goal" ? quickFilter.goal : undefined,
   });
-
-  // Alunos com acompanhamento encerrado são removidos da listagem principal.
-  const filtered = filterAthletes(
-    items.filter((a) => a.status !== "terminated"),
-    { search: "", quickFilter },
-  );
+  const { items: filtered, isLoading, isError, data, refetch } = athletes;
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
 
@@ -53,7 +49,7 @@ export function StudentsScreen() {
         onClose={() => setRemoveTarget(null)}
       />
 
-      {isError ? (
+      {isError && !data ? (
         <Card
           variant="alert"
           role="alert"
@@ -112,11 +108,7 @@ export function StudentsScreen() {
             <StudentsTable items={filtered} onRemove={(a) => setRemoveTarget(a)} />
           )}
 
-          {hasNextPage && !isLoading && (
-            <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
-              {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
-            </Button>
-          )}
+          <LoadMore {...athletes} />
         </>
       )}
     </div>

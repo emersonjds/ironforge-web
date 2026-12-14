@@ -26,15 +26,17 @@ function unauthorized(request: Request): boolean {
   return !request.headers.get("Authorization");
 }
 
-/** GET /athletes envelope: `status`, `q` (name or e-mail), `limit` (default 50) and `offset`. */
+/** GET /athletes envelope: repeated `status`, `goal`, `q` (name or e-mail), `limit` (default 50) and `offset`. */
 export function pageAthletes(items: Athlete[], url: URL) {
-  const status = url.searchParams.get("status");
+  const statuses = url.searchParams.getAll("status");
+  const goal = url.searchParams.get("goal");
   const query = url.searchParams.get("q")?.toLowerCase();
   const limit = Number(url.searchParams.get("limit") ?? 50);
   const offset = Number(url.searchParams.get("offset") ?? 0);
   const filtered = items.filter(
     (athlete) =>
-      (!status || athlete.status === status) &&
+      (statuses.length === 0 || statuses.includes(athlete.status)) &&
+      (!goal || athlete.goal === goal) &&
       (!query ||
         athlete.displayName.toLowerCase().includes(query) ||
         athlete.email.toLowerCase().includes(query)),

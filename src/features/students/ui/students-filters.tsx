@@ -44,6 +44,7 @@ export function StudentsFilters({
         <Input
           id="student-search"
           type="search"
+          maxLength={100}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Buscar por nome ou e-mail"
