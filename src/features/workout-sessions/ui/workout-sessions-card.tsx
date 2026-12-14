@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { ApiError } from "@/shared/lib/api/client";
+import { LoadMore } from "@/shared/ui/load-more";
 import { Card } from "@/shared/ui/card";
 import Badge from "@/components/ui/badge/Badge";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,10 +16,30 @@ interface WorkoutSessionsCardProps {
 }
 
 const INACTIVITY_THRESHOLD_DAYS = 7;
+const FOCUS_SEARCH_MAX_PAGES = 10;
 
 export function WorkoutSessionsCard({ athleteId, focusSessionId = null }: WorkoutSessionsCardProps) {
-  const { data, isLoading, isError, error, refetch } = useWorkoutSessions(athleteId);
-  const sessions = data?.items ?? [];
+  const {
+    items: sessions,
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useWorkoutSessions(athleteId);
+  const loadedPages = data?.pages.length ?? 0;
+  const focusMissing = focusSessionId != null && !sessions.some((session) => session.id === focusSessionId);
+
+  useEffect(() => {
+    if (focusMissing && hasNextPage && !isFetchingNextPage && !isFetchNextPageError && loadedPages < FOCUS_SEARCH_MAX_PAGES) {
+      fetchNextPage();
+    }
+  }, [focusMissing, hasNextPage, isFetchingNextPage, isFetchNextPageError, loadedPages, fetchNextPage]);
+
   const notFound = error instanceof ApiError && error.status === 404;
 
   const lastSession = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
@@ -47,7 +69,7 @@ export function WorkoutSessionsCard({ athleteId, focusSessionId = null }: Workou
         <p className="text-theme-sm text-gray-400 dark:text-gray-500">
           Treinos indisponíveis para este aluno.
         </p>
-      ) : isError ? (
+      ) : isError && !isFetchNextPageError ? (
         <div className="rounded-lg bg-error-50 px-3 py-2.5 dark:bg-error-500/10">
           <p role="alert" className="text-theme-xs text-error-600 dark:text-error-400">
             Não foi possível carregar os treinos deste aluno.
@@ -65,6 +87,7 @@ export function WorkoutSessionsCard({ athleteId, focusSessionId = null }: Workou
           <p className="text-theme-sm text-gray-500 dark:text-gray-400">Este aluno ainda não treinou.</p>
         </div>
       ) : (
+        <>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -89,6 +112,15 @@ export function WorkoutSessionsCard({ athleteId, focusSessionId = null }: Workou
             </TableBody>
           </Table>
         </div>
+          <div className="mt-4">
+            <LoadMore
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              isFetchNextPageError={isFetchNextPageError}
+              fetchNextPage={fetchNextPage}
+            />
+          </div>
+        </>
       )}
       </div>
     </Card>

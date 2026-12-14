@@ -8,7 +8,7 @@ import { StudentProfileScreen } from "@/features/students";
 import { resetAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import { resetMeasurements } from "@/shared/lib/msw/measurement-handlers";
-import { resetWorkoutSessions } from "@/shared/lib/msw/workout-session-handlers";
+import { resetWorkoutSessions, seedManySessions } from "@/shared/lib/msw/workout-session-handlers";
 
 const ATHLETE_ID = "ath_1";
 
@@ -84,6 +84,83 @@ describe("StudentProfileScreen (integração MSW)", () => {
     expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  describe("paginação dos treinos", () => {
+    function sessionOffsets(paths: string[]): (string | null)[] {
+      return paths
+        .filter((path) => path.startsWith("/sessions?"))
+        .map((path) => new URLSearchParams(path.split("?")[1]).get("offset"));
+    }
+
+    it("'Carregar mais' anexa a próxima página", async () => {
+      seedManySessions(25);
+      renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+      expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(20);
+      fireEvent.click(screen.getByRole("button", { name: "Carregar mais" }));
+
+      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(25));
+      expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
+    });
+
+    it("falha no 'Carregar mais' mantém as linhas e oferece retry inline", async () => {
+      seedManySessions(25);
+      let failNext = true;
+      server.use(
+        http.get(`${API_BASE}/sessions`, ({ request }) => {
+          if (new URL(request.url).searchParams.get("offset") === "20" && failNext) {
+            failNext = false;
+            return new HttpResponse(null, { status: 500 });
+          }
+        }),
+      );
+      renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+      expect(await screen.findByText("Não foi possível carregar mais.")).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(20);
+      fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(25));
+    });
+
+    it("?session= na página 3 carrega as páginas 2 e 3 e abre a sessão", async () => {
+      Element.prototype.scrollIntoView = vi.fn();
+      seedManySessions(50);
+      mockSessionParam = "old_45";
+      const paths = requestedPaths();
+      renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+      expect(await screen.findByRole("button", { name: /ocultar séries/i })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(49);
+      expect(sessionOffsets(paths)).toEqual(["0", "20", "40"]);
+      paths.unsubscribe();
+    });
+
+    it("?session= desconhecida para no fim da lista sem abrir nada", async () => {
+      seedManySessions(50);
+      mockSessionParam = "sessao-inexistente";
+      const paths = requestedPaths();
+      renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(50));
+      expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(sessionOffsets(paths)).toEqual(["0", "20", "40"]);
+      paths.unsubscribe();
+    });
+
+    it("a busca automática pela sessão para em 10 páginas", async () => {
+      seedManySessions(250);
+      mockSessionParam = "sessao-inexistente";
+      const paths = requestedPaths();
+      renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+      await waitFor(() => expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(200), { timeout: 5000 });
+      expect(screen.getByRole("button", { name: "Carregar mais" })).toBeEnabled();
+      expect(sessionOffsets(paths)).toHaveLength(10);
+      paths.unsubscribe();
+    });
   });
 
   it("sem ?session as linhas começam fechadas", async () => {
