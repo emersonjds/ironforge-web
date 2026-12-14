@@ -57,6 +57,8 @@ export const ExerciseSchema = z.object({
   equipment: EquipmentSchema.optional(),
   movementPattern: MovementPatternSchema.optional(),
   baseExerciseId: z.string().nullable().optional(),
+  variationType: z.string().nullable().optional(),
+  equipmentDetail: z.string().nullable().optional(),
 });
 export type Exercise = z.infer<typeof ExerciseSchema>;
 
