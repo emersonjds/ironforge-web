@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -52,6 +52,12 @@ export function AssignDietModal({ templateId, templateName, onClose }: AssignDie
   });
 
   const athleteId = watch("athleteId");
+
+  useEffect(() => {
+    if (athleteId && !athletesLoading && !activeAthletes.some((athlete) => athlete.id === athleteId)) {
+      setValue("athleteId", "");
+    }
+  }, [athleteId, athletesLoading, activeAthletes, setValue]);
 
   const onSubmit = (values: FormValues) => {
     mutation.mutate(
@@ -113,8 +119,12 @@ export function AssignDietModal({ templateId, templateName, onClose }: AssignDie
                   id="assign-diet-athlete-search"
                   type="search"
                   placeholder="Buscar aluno…"
+                  maxLength={100}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
                   className="mb-3"
                 />
                 <Label htmlFor="assign-diet-athlete">Aluno</Label>

@@ -66,6 +66,12 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
 
   useEffect(() => lockBodyScroll(), []);
 
+  useEffect(() => {
+    if (athleteId && !athletesLoading && !activeAthletes.some((athlete) => athlete.id === athleteId)) {
+      setValue("athleteId", "");
+    }
+  }, [athleteId, athletesLoading, activeAthletes, setValue]);
+
   const onSubmit = (values: FormValues) => {
     mutation.mutate(
       {
@@ -130,8 +136,12 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
                   id="assign-athlete-search"
                   type="search"
                   placeholder="Buscar aluno…"
+                  maxLength={100}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
                   className="mb-3"
                 />
                 <Label htmlFor="assign-athlete">Aluno</Label>
