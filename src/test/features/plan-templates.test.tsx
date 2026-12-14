@@ -7,7 +7,7 @@ import { API_BASE } from "@/shared/lib/api/client";
 import { PlanBuilder, PlansScreen } from "@/features/plans";
 import { ToastViewport } from "@/shared/ui/toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import type { Athlete } from "@/entities/athlete";
 
@@ -30,7 +30,7 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
 }
 
 function mockActiveAthletes(items: Athlete[]) {
-  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+  server.use(serveAthletes(items));
 }
 
 let mockSearchParamsId: string | null = null;
@@ -306,6 +306,31 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
     expect(within(toastRegion).getByText(/treino atribuído a ana personal/i)).toBeInTheDocument();
+  });
+
+  it("o seletor de aluno da atribuição busca no servidor", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio" }),
+    ]);
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
+    renderWithToasts(<PlansScreen />);
+    const heading = await screen.findByText(/full body 3x/i);
+    const article = heading.closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    expect(await within(dialog).findByRole("option", { name: "Ana Personal" })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "carla" } });
+
+    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
+    expect(within(dialog).getByRole("option", { name: "Carla Inácio" })).toBeInTheDocument();
+    expect(queries).toContain("carla");
+    server.events.removeAllListeners();
   });
 
   it("mostra erro inline (sem interpolar a resposta da API) quando o aluno já possui plano ativo (422 em /assign)", async () => {

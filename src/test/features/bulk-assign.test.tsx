@@ -5,7 +5,7 @@ import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { PlansScreen } from "@/features/plans";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
 import type { Athlete } from "@/entities/athlete";
 
@@ -35,7 +35,7 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
 
 /** Sobrescreve GET /athletes com um conjunto fixo (ignora o filtro ?status na URL). */
 function mockActiveAthletes(items: Athlete[]) {
-  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+  server.use(serveAthletes(items));
 }
 
 describe("BulkAssignModal (integração MSW)", () => {
@@ -62,6 +62,22 @@ describe("BulkAssignModal (integração MSW)", () => {
     await screen.findByText("Ana Personal");
     expect(screen.queryByText("Bruno Aluno")).not.toBeInTheDocument();
     expect(screen.queryByText("Carla Inácio")).not.toBeInTheDocument();
+  });
+
+  it("busca alunos no servidor e diz quando ninguém corresponde", async () => {
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
+    renderWithProviders(<PlansScreen />);
+    const enviarBtns = await screen.findAllByRole("button", { name: /enviar p\/ turma/i });
+    fireEvent.click(enviarBtns[0]);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.change(screen.getByLabelText("Buscar aluno por nome"), { target: { value: "zzz" } });
+    expect(await screen.findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    expect(queries).toContain("zzz");
+    server.events.removeAllListeners();
   });
 
   it("'Próximo' está desabilitado com 0 alunos selecionados", async () => {

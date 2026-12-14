@@ -16,21 +16,35 @@ import { clearSession } from "@/shared/lib/auth/session";
 afterEach(() => resetAthletes());
 
 describe("GET /athletes (contrato)", () => {
-  it("retorna array puro (sem envelope) e conforma ao schema Zod", async () => {
-    const athletes = await getAthletes();
+  it("retorna o envelope { items, total } e conforma ao schema Zod", async () => {
+    const page = await getAthletes();
 
-    expect(Array.isArray(athletes)).toBe(true);
-    expect(athletes.length).toBeGreaterThanOrEqual(2);
-    for (const item of athletes) {
+    expect(page.total).toBeGreaterThanOrEqual(2);
+    for (const item of page.items) {
       expect(() => AthleteSchema.parse(item)).not.toThrow();
     }
-    expect(athletes[0].displayName).toBe("Ana Personal");
+    expect(page.items[0].displayName).toBe("Ana Personal");
   });
 
   it("filtra por status via query param", async () => {
-    const pending = await getAthletes("pending");
-    expect(pending.every((a) => a.status === "pending")).toBe(true);
-    expect(pending.length).toBeGreaterThanOrEqual(1);
+    const pending = await getAthletes({ status: "pending" });
+    expect(pending.items.every((a) => a.status === "pending")).toBe(true);
+    expect(pending.items.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("envia q, limit e offset e devolve o total da busca", async () => {
+    let url: URL | null = null;
+    server.use(
+      http.get(`${API_BASE}/athletes`, ({ request }) => {
+        url = new URL(request.url);
+        return HttpResponse.json({ items: [makeAthlete()], total: 7 });
+      }),
+    );
+    const page = await getAthletes({ q: "ana", limit: 1, offset: 2 });
+    expect(page.total).toBe(7);
+    expect(url!.searchParams.get("q")).toBe("ana");
+    expect(url!.searchParams.get("limit")).toBe("1");
+    expect(url!.searchParams.get("offset")).toBe("2");
   });
 
   it("propaga 401 como ApiError quando não há sessão", async () => {
@@ -40,15 +54,20 @@ describe("GET /athletes (contrato)", () => {
   });
 
   it("trata lista vazia (coach novo)", async () => {
-    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json([])));
-    const athletes = await getAthletes();
-    expect(athletes).toEqual([]);
+    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json({ items: [], total: 0 })));
+    const page = await getAthletes();
+    expect(page).toEqual({ items: [], total: 0 });
+  });
+
+  it("falha o parse quando o servidor devolve o array antigo", async () => {
+    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json([makeAthlete()])));
+    await expect(getAthletes()).rejects.toBeInstanceOf(z.ZodError);
   });
 
   it("falha o parse quando o servidor quebra o contrato (shape inválido)", async () => {
     server.use(
       http.get(`${API_BASE}/athletes`, () =>
-        HttpResponse.json([{ ...makeAthlete(), goal: "powerlifting" }]),
+        HttpResponse.json({ items: [{ ...makeAthlete(), goal: "powerlifting" }], total: 1 }),
       ),
     );
     await expect(getAthletes()).rejects.toBeInstanceOf(z.ZodError);
@@ -92,7 +111,7 @@ describe("DELETE /athletes/{id} (contrato)", () => {
   it("remove o aluno (204) e ele some da listagem", async () => {
     await expect(deleteAthlete("ath_1")).resolves.toBeUndefined();
     const athletes = await getAthletes();
-    expect(athletes.find((a) => a.id === "ath_1")).toBeUndefined();
+    expect(athletes.items.find((athlete) => athlete.id === "ath_1")).toBeUndefined();
   });
 
   it("404 quando o aluno não existe", async () => {

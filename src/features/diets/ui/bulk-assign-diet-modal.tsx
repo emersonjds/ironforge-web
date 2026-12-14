@@ -63,11 +63,13 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const { data, isLoading: athletesLoading } = useAthletes("active");
-  const activeAthletes: Athlete[] = data ?? [];
-  const filteredAthletes = activeAthletes.filter((a) =>
-    a.displayName.toLowerCase().includes(search.toLowerCase()),
-  );
+  const {
+    items: filteredAthletes,
+    isLoading: athletesLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useAthletes({ status: "active", search });
 
   const toast = useToast();
   const mutation = useBulkAssignDiet(templateId);
@@ -182,6 +184,14 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
                     />
                   ))}
                 </ul>
+              )}
+
+              {hasNextPage && !athletesLoading && (
+                <div className="px-4 py-3">
+                  <Button variant="outline" size="sm" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                    {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+                  </Button>
+                </div>
               )}
             </div>
 
