@@ -19,7 +19,7 @@ import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/enti
 import type { PlanTemplateInput } from "@/entities/plan";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
-import { ExercisePicker } from "./exercise-picker";
+import { ExercisePicker } from "@/entities/exercise";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const WEEKDAY_LABEL: Record<number, string> = {
@@ -630,11 +630,7 @@ export function PlanBuilder() {
     );
   }
   if (id && isExistingError) {
-    return (
-      <p role="alert" className="text-theme-sm text-error-500">
-        Não foi possível carregar esta ficha.
-      </p>
-    );
+    return <InlineError>Não foi possível carregar esta ficha.</InlineError>;
   }
 
   return (

@@ -63,21 +63,27 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const { data, isLoading: athletesLoading } = useAthletes("active");
-  const activeAthletes: Athlete[] = data ?? [];
-  const filteredAthletes = activeAthletes.filter((a) =>
-    a.displayName.toLowerCase().includes(search.toLowerCase()),
-  );
+  const {
+    items: filteredAthletes,
+    isLoading: athletesLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    total,
+  } = useAthletes({ status: "active", search });
 
   const toast = useToast();
   const mutation = useBulkAssignDiet(templateId);
 
   function toggleAll() {
-    if (selectedIds.size === filteredAthletes.length && filteredAthletes.length > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredAthletes.map((a) => a.id)));
-    }
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const athlete of filteredAthletes) {
+        if (allFiltered) next.delete(athlete.id);
+        else next.add(athlete.id);
+      }
+      return next;
+    });
   }
 
   function toggleAthlete(id: string, checked: boolean) {
@@ -144,6 +150,7 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
                   id="bulk-diet-search"
                   type="search"
                   placeholder="Buscar aluno…"
+                  maxLength={100}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -156,7 +163,11 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
                     onClick={toggleAll}
                     className="text-theme-xs font-medium text-brand-500 hover:underline"
                   >
-                    {allFiltered ? "Limpar" : "Selecionar todos"}
+                    {allFiltered
+                      ? "Limpar"
+                      : hasNextPage
+                        ? `Selecionar ${filteredAthletes.length} de ${total}`
+                        : "Selecionar todos"}
                   </button>
                 </div>
               )}
@@ -182,6 +193,14 @@ export function BulkAssignDietModal({ templateId, templateName, onClose }: BulkA
                     />
                   ))}
                 </ul>
+              )}
+
+              {hasNextPage && !athletesLoading && (
+                <div className="px-4 py-3">
+                  <Button variant="outline" size="sm" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                    {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+                  </Button>
+                </div>
               )}
             </div>
 

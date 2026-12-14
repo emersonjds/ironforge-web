@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -65,6 +65,20 @@ describe("Students row operations (integração MSW)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/não foi possível remover\. tente novamente\./i);
     expect(screen.getByRole("heading", { name: /remover aluno/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ana Personal" })).toBeInTheDocument();
+  });
+
+  it("desabilita a confirmação com rótulo de progresso enquanto remove", async () => {
+    server.use(http.delete(`${API_BASE}/athletes/:id`, () => delay("infinite")));
+
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /remover ana personal/i }));
+    await screen.findByRole("heading", { name: /remover aluno/i });
+    fireEvent.click(screen.getByRole("button", { name: /^remover$/i }));
+
+    expect(await screen.findByRole("button", { name: "Removendo…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /cancelar/i })).toBeDisabled();
   });
 
   it("cancelar a remoção mantém o aluno na lista", async () => {

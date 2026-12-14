@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
+import { nextPageOffset } from "@/shared/lib/api/paging";
 import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { Card } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { PlusIcon } from "@/icons";
@@ -13,17 +15,22 @@ import { AssignModal } from "./assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
 import { PlanCardMenu } from "./plan-card-menu";
 
+const PAGE_SIZE = 50;
+
 interface AssignTarget {
   templateId: string;
   templateName: string;
 }
 
 export function PlansScreen() {
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["coach", "plan-templates"],
-    queryFn: () => getPlanTemplates(),
+  const templates = useInfiniteQuery({
+    queryKey: ["coach", "plan-templates", "list"],
+    queryFn: ({ pageParam }) => getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: nextPageOffset,
   });
-  const items = data?.items ?? [];
+  const { data, isLoading, isError, refetch } = templates;
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
@@ -43,7 +50,7 @@ export function PlansScreen() {
         </Button>
       </header>
 
-      {isError ? (
+      {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
           <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar suas fichas.</p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
@@ -51,7 +58,7 @@ export function PlansScreen() {
           </Button>
         </Card>
       ) : isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-40 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
           ))}
@@ -62,7 +69,7 @@ export function PlansScreen() {
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">Crie sua primeira ficha para enviar aos alunos.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {items.map((t) => (
             <Card key={t.id} as="article" className="flex h-full flex-col p-5">
               <div className="flex items-start justify-between gap-2">
@@ -107,6 +114,8 @@ export function PlansScreen() {
           ))}
         </div>
       )}
+
+      <LoadMore {...templates} />
 
       {bulkTarget && (
         <BulkAssignModal

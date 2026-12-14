@@ -253,9 +253,9 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
                       type="button"
                       onClick={() => handleRevoke(inv.id)}
                       disabled={revokingId === inv.id}
-                      className="shrink-0 text-theme-xs font-medium text-error-600 hover:underline disabled:opacity-50 dark:text-error-400"
+                      className="min-h-11 shrink-0 px-2 text-theme-xs font-medium text-error-600 hover:underline disabled:opacity-50 dark:text-error-400"
                     >
-                      Revogar
+                      {revokingId === inv.id ? "Revogando…" : "Revogar"}
                     </button>
                   </li>
                 ))}

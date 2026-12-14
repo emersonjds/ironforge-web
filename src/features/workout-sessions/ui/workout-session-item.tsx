@@ -1,19 +1,29 @@
-import { useState } from "react";
-import type { WorkoutSession } from "@/entities/workout-session";
+import { useEffect, useRef, useState } from "react";
+import type { WorkoutSessionListItem } from "@/entities/workout-session";
 import { TableCell, TableRow } from "@/components/ui/table";
 import Badge from "@/components/ui/badge/Badge";
 import { formatDuration, formatSessionDate } from "../lib/format";
 import { WorkoutSessionDetail } from "./workout-session-detail";
 
 interface WorkoutSessionItemProps {
-  session: WorkoutSession;
-  setCount: number | null;
+  session: WorkoutSessionListItem;
+  isFocused?: boolean;
 }
 
 const CELL = "px-4 py-3 text-theme-sm text-gray-700 dark:text-gray-300";
 
-export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function WorkoutSessionItem({ session, isFocused = false }: WorkoutSessionItemProps) {
+  const { setCount } = session;
+  const [isOpen, setIsOpen] = useState(isFocused);
+  const headingRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const heading = headingRef.current;
+    if (!isFocused || !heading) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    heading.focus({ preventScroll: true });
+  }, [isFocused]);
   const duration = formatDuration(session.startedAt, session.endedAt);
   const inProgress = session.endedAt === null;
 
@@ -21,13 +31,15 @@ export function WorkoutSessionItem({ session, setCount }: WorkoutSessionItemProp
     <>
       <TableRow className="border-t border-gray-100 dark:border-gray-800">
         <TableCell className={`${CELL} font-medium text-gray-800 dark:text-white/90`}>
-          {formatSessionDate(session.startedAt)}
+          <span ref={headingRef} tabIndex={-1} className="focus-visible:outline-none">
+            {formatSessionDate(session.startedAt)}
+          </span>
         </TableCell>
         <TableCell className={`${CELL} tabular-nums`}>
           {inProgress ? <Badge size="sm" color="warning">Em andamento</Badge> : (duration ?? "—")}
         </TableCell>
         <TableCell className={`${CELL} tabular-nums`}>
-          {setCount == null ? "…" : `${setCount} ${setCount === 1 ? "série" : "séries"}`}
+          {`${setCount} ${setCount === 1 ? "série" : "séries"}`}
         </TableCell>
         <TableCell className={CELL}>
           {session.notes ? (

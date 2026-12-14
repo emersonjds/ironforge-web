@@ -1,94 +1,93 @@
 "use client";
-import Link from "next/link";
-import React, { useState, type ReactNode } from "react";
+import React, { useState } from "react";
+import type { Notification } from "@/entities/notification";
+import { useMarkNotificationsRead, useNotifications } from "@/features/notifications";
+import { InlineError } from "@/shared/ui/inline-error";
+import { useToast } from "@/shared/ui/toast";
+import Button from "../ui/button/Button";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 
-type Tone = "success" | "warning" | "info";
+const EMPTY_TEXT = "Nenhuma notificação ainda. Quando um aluno concluir um treino, ele aparece aqui.";
 
-type CoachNotification = {
-  id: string;
-  initials: string;
-  tone: Tone;
-  text: ReactNode;
-  category: string;
-  time: string;
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const first = words[0]?.[0] ?? "";
+  const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
+}
+
+function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function unreadLabel(count: number): string {
+  if (count === 0) return "Notificações";
+  return count === 1 ? "1 notificação não lida" : `${count} notificações não lidas`;
+}
+
+type NotificationRowProps = {
+  notification: Notification;
+  onClose: () => void;
 };
 
-// Notificações de exemplo do coach (mock — virão da API quando o backend existir).
-const NOTIFICATIONS: CoachNotification[] = [
-  {
-    id: "n1",
-    initials: "AP",
-    tone: "success",
-    text: (
-      <>
-        <span className="font-medium text-gray-800 dark:text-white/90">Ana Personal</span> concluiu o{" "}
-        <span className="font-medium text-gray-800 dark:text-white/90">Treino A</span>
-      </>
-    ),
-    category: "Treino",
-    time: "5 min atrás",
-  },
-  {
-    id: "n2",
-    initials: "BA",
-    tone: "warning",
-    text: (
-      <>
-        <span className="font-medium text-gray-800 dark:text-white/90">Bruno Aluno</span> está há 7 dias sem treinar
-      </>
-    ),
-    category: "Alerta",
-    time: "2 h atrás",
-  },
-  {
-    id: "n3",
-    initials: "CI",
-    tone: "info",
-    text: (
-      <>
-        <span className="font-medium text-gray-800 dark:text-white/90">Carla Inácio</span> aceitou seu convite
-      </>
-    ),
-    category: "Aluno",
-    time: "ontem",
-  },
-  {
-    id: "n4",
-    initials: "DS",
-    tone: "success",
-    text: (
-      <>
-        Pagamento de <span className="font-medium text-gray-800 dark:text-white/90">Diego Souza</span> confirmado
-      </>
-    ),
-    category: "Cobrança",
-    time: "ontem",
-  },
-];
+function NotificationRow({ notification, onClose }: NotificationRowProps) {
+  return (
+    <li>
+      <DropdownItem
+        tag="a"
+        href={`/students/${notification.athleteId}?tab=treinos${notification.sessionId ? `&session=${notification.sessionId}` : ""}`}
+        onItemClick={onClose}
+        className="flex min-h-11 gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
+      >
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-theme-xs font-semibold text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text">
+          {initialsOf(notification.athleteName)}
+          {notification.readAt === null && (
+            <span className="absolute bottom-0 right-0 z-10 h-2.5 w-2.5 rounded-full border-[1.5px] border-white bg-success-500 dark:border-gray-900"></span>
+          )}
+        </span>
 
-const TONE_DOT: Record<Tone, string> = {
-  success: "bg-success-500",
-  warning: "bg-warning-500",
-  info: "bg-brand-500",
-};
+        <span className="block min-w-0">
+          <span className="mb-1.5 block text-theme-sm text-gray-500 dark:text-gray-400">
+            <span className="font-medium text-gray-800 dark:text-white/90">{notification.athleteName}</span> concluiu
+            um treino
+          </span>
+          {notification.sessionNotes && (
+            <blockquote className="mb-1.5 border-l-4 border-brand-500 bg-gray-50 px-3 py-2 text-theme-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">
+              “{notification.sessionNotes}”
+            </blockquote>
+          )}
+          <span className="flex items-center gap-2 text-gray-500 text-theme-xs dark:text-gray-400">
+            <span>Treino</span>
+            <span className="w-1 h-1 bg-gray-400 rounded-full"></span>
+            <span>{formatWhen(notification.sessionEndedAt ?? notification.createdAt)}</span>
+          </span>
+        </span>
+      </DropdownItem>
+    </li>
+  );
+}
 
 export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifying, setNotifying] = useState(true);
-
-  function toggleDropdown() {
-    setIsOpen(!isOpen);
-  }
+  const toast = useToast();
+  const { data, isPending, isError, refetch } = useNotifications();
+  const markRead = useMarkNotificationsRead(() =>
+    toast.error("Não foi possível marcar as notificações como lidas."),
+  );
+  const unreadCount = data?.unreadCount ?? 0;
 
   function closeDropdown() {
     setIsOpen(false);
   }
 
   const handleClick = () => {
-    toggleDropdown();
-    setNotifying(false);
+    const opening = !isOpen;
+    setIsOpen(opening);
+    const unreadIds = (data?.items ?? [])
+      .filter((notification) => notification.readAt === null)
+      .map((notification) => notification.id);
+    if (opening && unreadIds.length > 0) markRead.mutate(unreadIds);
   };
 
   return (
@@ -96,15 +95,16 @@ export default function NotificationDropdown() {
       <button
         className="relative dropdown-toggle flex items-center justify-center text-gray-500 transition-colors bg-white border border-gray-200 rounded-full hover:text-gray-700 h-11 w-11 hover:bg-gray-100 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
         onClick={handleClick}
-        aria-label="Notificações"
+        aria-label={unreadLabel(unreadCount)}
       >
-        <span
-          className={`absolute right-0 top-0.5 z-10 h-2 w-2 rounded-full bg-brand-500 dark:bg-brand-accent ${
-            !notifying ? "hidden" : "flex"
-          }`}
-        >
-          <span className="absolute inline-flex w-full h-full bg-brand-500 dark:bg-brand-accent rounded-full opacity-75 animate-ping"></span>
-        </span>
+        {unreadCount > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -top-1 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-theme-xs font-semibold text-white dark:bg-brand-accent dark:text-gray-900"
+          >
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
         <svg
           className="fill-current"
           width="20"
@@ -130,8 +130,8 @@ export default function NotificationDropdown() {
             Notificações
           </h5>
           <button
-            onClick={toggleDropdown}
-            className="text-gray-500 transition dropdown-toggle dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            onClick={closeDropdown}
+            className="flex h-11 w-11 items-center justify-center text-gray-500 transition dropdown-toggle dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
             aria-label="Fechar notificações"
           >
             <svg
@@ -150,40 +150,25 @@ export default function NotificationDropdown() {
             </svg>
           </button>
         </div>
-        <ul className="flex flex-col h-auto overflow-y-auto custom-scrollbar">
-          {NOTIFICATIONS.map((n) => (
-            <li key={n.id}>
-              <DropdownItem
-                onItemClick={closeDropdown}
-                className="flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
-              >
-                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-theme-xs font-semibold text-white dark:bg-brand-on-dark dark:text-brand-on-dark-text">
-                  {n.initials}
-                  <span
-                    className={`absolute bottom-0 right-0 z-10 h-2.5 w-2.5 rounded-full border-[1.5px] border-white dark:border-gray-900 ${TONE_DOT[n.tone]}`}
-                  ></span>
-                </span>
-
-                <span className="block">
-                  <span className="mb-1.5 block text-theme-sm text-gray-500 dark:text-gray-400">
-                    {n.text}
-                  </span>
-                  <span className="flex items-center gap-2 text-gray-500 text-theme-xs dark:text-gray-400">
-                    <span>{n.category}</span>
-                    <span className="w-1 h-1 bg-gray-400 rounded-full"></span>
-                    <span>{n.time}</span>
-                  </span>
-                </span>
-              </DropdownItem>
-            </li>
-          ))}
-        </ul>
-        <Link
-          href="/"
-          className="block px-4 py-2 mt-3 text-sm font-medium text-center text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
-        >
-          Ver todas as notificações
-        </Link>
+        {isPending && <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">Carregando notificações…</p>}
+        {isError && (
+          <div className="px-4.5 pb-3">
+            <InlineError>Não foi possível carregar as notificações.</InlineError>
+            <Button size="sm" className="mt-3" onClick={() => refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+        {data && data.items.length === 0 && (
+          <p className="px-4.5 py-3 text-theme-sm text-gray-500 dark:text-gray-400">{EMPTY_TEXT}</p>
+        )}
+        {data && data.items.length > 0 && (
+          <ul className="flex flex-col h-auto overflow-y-auto custom-scrollbar">
+            {data.items.map((notification) => (
+              <NotificationRow key={notification.id} notification={notification} onClose={closeDropdown} />
+            ))}
+          </ul>
+        )}
       </Dropdown>
     </div>
   );

@@ -16,14 +16,14 @@ import TextArea from "@/components/form/input/TextArea";
 import Checkbox from "@/components/form/input/Checkbox";
 import { SpecialtySchema, SPECIALTY_OPTIONS, SPECIALTY_LABELS } from "@/entities/coach-profile";
 
-const FormSchema = z.object({
+export const CoachProfileFormSchema = z.object({
   displayName: z.string().min(1, "Informe o nome"),
   slug: z.string().min(1, "Informe o endereço da sua vitrine"),
   cref: z.string(),
   specialties: z.array(SpecialtySchema),
   bio: z.string().max(500, "Máx. 500 caracteres"),
 });
-type FormValues = z.infer<typeof FormSchema>;
+type FormValues = z.infer<typeof CoachProfileFormSchema>;
 
 export function CoachProfileScreen() {
   const { data, isLoading, isError, refetch } = useCoachProfile();
@@ -37,7 +37,7 @@ export function CoachProfileScreen() {
     setValue,
     formState: { errors, isDirty },
   } = useForm<FormValues>({
-    resolver: zodResolver(FormSchema),
+    resolver: zodResolver(CoachProfileFormSchema),
     defaultValues: { displayName: "", slug: "", cref: "", specialties: [], bio: "" },
   });
 
@@ -122,7 +122,7 @@ export function CoachProfileScreen() {
           </p>
         </div>
         <Button type="submit" size="sm" disabled={update.isPending || !isDirty}>
-          {update.isPending ? "Salvando…" : update.isSuccess && !isDirty ? "Salvo ✓" : "Salvar"}
+          {update.isPending ? "Salvando…" : "Salvar"}
         </Button>
       </header>
 

@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { z } from "zod";
 import { server } from "@/test/msw/server";
-import { API_BASE, apiGet, apiPost, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
-import { login, refreshSession } from "@/entities/session";
+import { API_BASE, ApiError, apiGet, apiPost, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
+import { resetMockSession } from "@/shared/lib/msw/auth-handlers";
+import { login, restoreSession } from "@/entities/session";
 import { clearSession, saveSession } from "@/shared/lib/auth/session";
 
 const Payload = z.object({ ok: z.boolean() });
 
 const SESSION = {
   accessToken: "expired-token",
-  refreshToken: "refresh-token",
   user: {
     id: "coach-1",
     email: "coach@ironforge.test",
@@ -82,7 +82,7 @@ describe("renovação de sessão", () => {
     const signOut = vi.fn();
     setUnauthorizedHandler(signOut);
     setRefreshHandler(async () => {
-      throw new Error("refresh recusado");
+      throw new ApiError(401, "refresh recusado");
     });
     server.use(protectedRouteThatExpired("/coaches/me"));
 
@@ -90,17 +90,63 @@ describe("renovação de sessão", () => {
     expect(signOut).toHaveBeenCalledOnce();
   });
 
-  it("não tenta renovar quando não há refresh token guardado", async () => {
-    clearSession();
-    saveSession({ ...SESSION, refreshToken: null });
-    const refresh = vi.fn(async () => ({ accessToken: "renewed-token" }));
+  it.each([
+    ["502", new ApiError(502, "Serviço indisponível")],
+    ["erro de rede", new TypeError("Failed to fetch")],
+  ])("mantém a sessão quando a renovação falha com %s", async (_label, failure) => {
     const signOut = vi.fn();
-    setRefreshHandler(refresh);
+    setUnauthorizedHandler(signOut);
+    setRefreshHandler(async () => {
+      throw failure;
+    });
+    server.use(protectedRouteThatExpired("/coaches/me"));
+
+    await expect(apiGet("/coaches/me", Payload)).rejects.toBe(failure);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("desiste da renovação que não responde em 10 s", async () => {
+    const timeout = new AbortController();
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    const signOut = vi.fn();
+    setUnauthorizedHandler(signOut);
+    setRefreshHandler(() => new Promise(() => {}));
+    server.use(protectedRouteThatExpired("/coaches/me"));
+
+    const pending = apiGet("/coaches/me", Payload);
+    await vi.waitFor(() => expect(timeoutSpy).toHaveBeenCalledWith(10_000));
+    timeout.abort(new DOMException("timeout", "TimeoutError"));
+
+    await expect(pending).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("passa o timeout de 10 s ao Web Lock da renovação", async () => {
+    const request = vi.fn((_name: string, _options: { signal: AbortSignal }, callback: () => Promise<unknown>) =>
+      callback(),
+    );
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    setRefreshHandler(async () => ({ accessToken: "renewed-token" }));
+    server.use(protectedRouteThatExpired("/coaches/me"));
+
+    await expect(apiGet("/coaches/me", Payload)).resolves.toEqual({ ok: true });
+    expect(request).toHaveBeenCalledWith("ironforge-refresh", { signal: expect.any(AbortSignal) }, expect.any(Function));
+    vi.unstubAllGlobals();
+  });
+
+  it("resetMockSession volta o mock a uma sessão ativa", async () => {
+    await fetch(new URL("/api/session/logout", window.location.origin), { method: "POST" });
+    resetMockSession();
+
+    await expect(restoreSession()).resolves.toMatchObject({ accessToken: expect.any(String) });
+  });
+
+  it("derruba a sessão sem tentar renovar quando não há renovação registrada", async () => {
+    const signOut = vi.fn();
     setUnauthorizedHandler(signOut);
     server.use(protectedRouteThatExpired("/coaches/me"));
 
     await expect(apiGet("/coaches/me", Payload)).rejects.toThrow();
-    expect(refresh).not.toHaveBeenCalled();
     expect(signOut).toHaveBeenCalledOnce();
   });
 
@@ -110,8 +156,8 @@ describe("renovação de sessão", () => {
    * handlers above never touch HTTP and cannot see what that composition does.
    */
   function realRefreshHandler() {
-    return async (refreshToken: string) => {
-      const renewed = await refreshSession(refreshToken);
+    return async () => {
+      const renewed = await restoreSession();
       saveSession(renewed);
       return renewed;
     };
@@ -123,7 +169,7 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post(`${API_BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
     );
 
     const settled = await Promise.race([
@@ -143,7 +189,7 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post(`${API_BASE}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
     );
 
     await apiGet("/coaches/me", Payload).catch(() => null);

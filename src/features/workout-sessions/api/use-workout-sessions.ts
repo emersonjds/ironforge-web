@@ -1,13 +1,22 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { getWorkoutSessions } from "@/shared/lib/api/workout-sessions";
+import { nextPageOffset } from "@/shared/lib/api/paging";
 
-/** Treinos executados pelo aluno, mais recente primeiro. */
+const PAGE_SIZE = 20;
+
+/** Treinos executados pelo aluno, mais recente primeiro, paginados. */
 export function useWorkoutSessions(athleteId: string) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: ["coach", "workout-sessions", athleteId],
-    queryFn: () => getWorkoutSessions(athleteId),
+    queryFn: ({ pageParam }) => getWorkoutSessions(athleteId, { limit: PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: nextPageOffset,
     enabled: athleteId !== "",
   });
+  const items = [
+    ...new Map((query.data?.pages ?? []).flatMap((page) => page.items).map((session) => [session.id, session])).values(),
+  ];
+  return { ...query, items };
 }

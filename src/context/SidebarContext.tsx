@@ -12,14 +12,10 @@ type SidebarContextType = {
   isMobile: boolean;
   isMobileOpen: boolean;
   isHovered: boolean;
-  activeItem: string | null;
-  openSubmenu: string | null;
   toggleSidebar: () => void;
   toggleMobileSidebar: () => void;
   closeMobileSidebar: () => void;
   setIsHovered: (isHovered: boolean) => void;
-  setActiveItem: (item: string | null) => void;
-  toggleSubmenu: (item: string) => void;
 };
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
@@ -39,8 +35,6 @@ export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [activeItem, setActiveItem] = useState<string | null>(null);
-  const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -94,10 +88,6 @@ export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsMobileOpen(false);
   };
 
-  const toggleSubmenu = (item: string) => {
-    setOpenSubmenu((prev) => (prev === item ? null : item));
-  };
-
   return (
     <SidebarContext.Provider
       value={{
@@ -105,14 +95,10 @@ export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({
         isMobile,
         isMobileOpen,
         isHovered,
-        activeItem,
-        openSubmenu,
         toggleSidebar,
         toggleMobileSidebar,
         closeMobileSidebar,
         setIsHovered,
-        setActiveItem,
-        toggleSubmenu,
       }}
     >
       {children}

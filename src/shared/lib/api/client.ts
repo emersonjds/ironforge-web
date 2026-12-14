@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { getAccessToken, getSession } from "@/shared/lib/auth/session";
+import { getAccessToken } from "@/shared/lib/auth/session";
 
 /**
  * Cliente HTTP do painel do personal, contra o backend real (contrato em
@@ -19,9 +19,11 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
   unauthorizedHandler = fn;
 }
 
-type RefreshFn = (refreshToken: string) => Promise<{ accessToken: string }>;
+type RefreshFn = () => Promise<{ accessToken: string }>;
 let refreshFn: RefreshFn | null = null;
-let inFlightRefresh: Promise<string | null> | null = null;
+let inFlightRefresh: Promise<{ accessToken: string }> | null = null;
+
+export const REFRESH_TIMEOUT_MS = 10_000;
 
 /** Registrado pelo AuthProvider para evitar um ciclo de import com a entidade. */
 export function setRefreshHandler(fn: RefreshFn | null): void {
@@ -50,18 +52,28 @@ const ROUTES_WITHOUT_ACCESS_TOKEN = new Set([
  * preservar. Ondas sequenciais renovam de novo, e devem — a segunda já parte
  * do token que a primeira gravou.
  */
-function refreshOnce(): Promise<string | null> {
+export function refreshOnce(): Promise<{ accessToken: string }> {
   if (inFlightRefresh) return inFlightRefresh;
 
-  const refreshToken = getSession()?.refreshToken;
-  if (!refreshToken || !refreshFn) return Promise.resolve(null);
+  const run = refreshFn;
+  if (!run) return Promise.reject(new ApiError(401, "No session to renew"));
 
-  inFlightRefresh = refreshFn(refreshToken)
-    .then((session) => session.accessToken)
-    .catch(() => null)
-    .finally(() => {
-      inFlightRefresh = null;
-    });
+  const signal = AbortSignal.timeout(REFRESH_TIMEOUT_MS);
+  const runWithTimeout = () =>
+    Promise.race([
+      run(),
+      new Promise<never>((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    ]);
+  const locked =
+    typeof navigator !== "undefined" && navigator.locks
+      ? navigator.locks.request("ironforge-refresh", { signal }, runWithTimeout)
+      : runWithTimeout();
+
+  inFlightRefresh = locked.finally(() => {
+    inFlightRefresh = null;
+  });
 
   return inFlightRefresh;
 }
@@ -80,7 +92,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOpts = { token?: string; signal?: AbortSignal };
+type RequestOpts = { token?: string; signal?: AbortSignal; headers?: Record<string, string> };
 
 /**
  * Runs the request, and on 401 renews the session once and runs it again. Only
@@ -97,8 +109,11 @@ async function fetchWithRenewal(
     return first;
   }
 
-  const renewed = await refreshOnce();
-  if (!renewed) {
+  let renewed: string;
+  try {
+    renewed = (await refreshOnce()).accessToken;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
     unauthorizedHandler?.();
     return first;
   }
@@ -171,6 +186,7 @@ async function writeJson<T>(
           "Content-Type": "application/json",
           // idempotência para writes (ver ADR 0006)
           ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
+          ...opts.headers,
           ...authHeaders(token ?? opts.token),
         },
         body: JSON.stringify(body),
@@ -222,7 +238,7 @@ export async function apiPostVoid(
     (token) =>
       fetch(`${API_BASE}${path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders(token ?? opts.token) },
+        headers: { "Content-Type": "application/json", ...opts.headers, ...authHeaders(token ?? opts.token) },
         body: JSON.stringify(body),
         signal: opts.signal,
       }),
@@ -247,4 +263,30 @@ export async function apiDelete(path: string, opts: RequestOpts = {}): Promise<v
   if (!res.ok) {
     throw await toApiError("DELETE", path, res);
   }
+}
+
+/**
+ * POST to the panel's own /api/session/* handlers, which keep the refresh token
+ * in an HttpOnly cookie the browser sends and JavaScript never reads.
+ */
+async function sessionFetch(path: string, body: unknown): Promise<Response> {
+  const res = await fetch(new URL(`/api/session${path}`, window.location.origin), {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    throw await toApiError("POST", `/api/session${path}`, res);
+  }
+  return res;
+}
+
+export async function sessionPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  const res = await sessionFetch(path, body);
+  return schema.parse(await res.json());
+}
+
+export async function sessionPostVoid(path: string): Promise<void> {
+  await sessionFetch(path, {});
 }

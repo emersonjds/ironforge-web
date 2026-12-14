@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastViewport, useToast } from "@/shared/ui/toast";
 import { useToastStore } from "@/shared/ui/toast/toast-store";
@@ -63,7 +64,7 @@ describe("ToastViewport", () => {
 
     push("info", "Convite enviado.");
     const closeButton = screen.getByRole("button", {
-      name: "Fechar notificação de informação",
+      name: "Fechar aviso",
     });
 
     fireEvent.click(closeButton);
@@ -166,9 +167,56 @@ describe("ToastViewport", () => {
     });
     expect(screen.queryByText("Aluno removido.")).not.toBeInTheDocument();
   });
+
+  it("names every close button the same way", () => {
+    render(<ToastViewport />);
+
+    push("success", "Salvo.");
+    push("error", "Não foi possível salvar.");
+
+    expect(screen.getAllByRole("button", { name: "Fechar aviso" })).toHaveLength(2);
+  });
+
+  it("never moves focus away from what the coach is typing", () => {
+    render(
+      <>
+        <label>
+          Nome
+          <input />
+        </label>
+        <ToastViewport />
+      </>,
+    );
+    const field = screen.getByLabelText("Nome");
+    field.focus();
+
+    push("success", "Salvo.");
+    push("error", "Não foi possível salvar.");
+
+    expect(field).toHaveFocus();
+  });
 });
 
 describe("useToast", () => {
+  it("accepts only messages written in our code", () => {
+    function LiteralOnlyConsumer({ fromApi }: { fromApi: string }) {
+      const toast = useToast();
+      useEffect(() => {
+        toast.success("Aluno removido.");
+        // @ts-expect-error a runtime string, such as an API response, cannot become toast text
+        toast.error(fromApi);
+      }, [toast, fromApi]);
+      return null;
+    }
+
+    render(<LiteralOnlyConsumer fromApi="detalhe da infra" />);
+
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+      "Aluno removido.",
+      "detalhe da infra",
+    ]);
+  });
+
   function TestConsumer() {
     const toast = useToast();
     return (

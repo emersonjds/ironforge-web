@@ -28,7 +28,7 @@ export const CoachProfileSchema = z.object({
   displayName: z.string().min(1),
   avatarUrl: z.string().url().nullable(),
   slug: z.string().min(1),
-  bio: z.string().max(500).nullable(),
+  bio: z.string().nullable(),
   cref: z.string().nullable(),
   specialties: z.array(SpecialtySchema),
   maxAthletes: z.number().int().positive().nullable(),

@@ -4,7 +4,7 @@ import Button from "@/components/ui/button/Button";
 import Alert from "@/components/ui/alert/Alert";
 import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons";
 import { useAuth } from "@/context/AuthContext";
-import { login, LoginInputSchema, type LoginInput } from "@/entities/session";
+import { signIn, LoginInputSchema, type LoginInput } from "@/entities/session";
 import { saveSession } from "@/shared/lib/auth/session";
 import { ApiError } from "@/shared/lib/api/client";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,21 +44,17 @@ export default function SignInForm() {
   const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
-      const session = await login(values);
-      if (!session.user.coachId) {
-        setFormError(
-          "Esta conta é de aluno. Baixe o aplicativo IronForge para ver seus treinos — este painel é do personal.",
-        );
-        return;
-      }
-      saveSession(session);
+      saveSession(await signIn(values));
       refresh();
       router.push("/");
     } catch (error) {
+      const code = error instanceof ApiError ? error.code : undefined;
       setFormError(
-        error instanceof ApiError && error.status === 401
-          ? "E-mail ou senha inválidos."
-          : "Não foi possível entrar. Tente novamente.",
+        code === "ATHLETE_ACCOUNT"
+          ? "Esta conta é de aluno. Baixe o aplicativo IronForge para ver seus treinos — este painel é do personal."
+          : error instanceof ApiError && error.status === 401
+            ? "E-mail ou senha inválidos."
+            : "Não foi possível entrar. Tente novamente.",
       );
     }
   };
@@ -93,10 +89,11 @@ export default function SignInForm() {
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
               <div className="space-y-6">
                 <div>
-                  <Label>
+                  <Label htmlFor="signin-email">
                     E-mail <span className="text-error-500">*</span>{" "}
                   </Label>
                   <input
+                    id="signin-email"
                     placeholder="voce@exemplo.com"
                     type="email"
                     autoComplete="email"
@@ -109,11 +106,12 @@ export default function SignInForm() {
                   ) : null}
                 </div>
                 <div>
-                  <Label>
+                  <Label htmlFor="signin-password">
                     Senha <span className="text-error-500">*</span>{" "}
                   </Label>
                   <div className="relative">
                     <input
+                      id="signin-password"
                       type={showPassword ? "text" : "password"}
                       placeholder="Digite sua senha"
                       autoComplete="current-password"
@@ -121,8 +119,10 @@ export default function SignInForm() {
                       className={field}
                       {...register("password")}
                     />
-                    <span
+                    <button
+                      type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                       className="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2"
                     >
                       {showPassword ? (
@@ -130,7 +130,7 @@ export default function SignInForm() {
                       ) : (
                         <EyeCloseIcon className="fill-gray-500 dark:fill-gray-400" />
                       )}
-                    </span>
+                    </button>
                   </div>
                   {errors.password ? (
                     <p className="mt-1 text-theme-xs text-error-500">{errors.password.message}</p>

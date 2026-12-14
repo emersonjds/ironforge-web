@@ -39,14 +39,15 @@ export function StudentsFilters({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="w-full sm:max-w-xs">
         <Label htmlFor="student-search" className="sr-only">
-          Buscar aluno por nome
+          Buscar aluno
         </Label>
         <Input
           id="student-search"
           type="search"
+          maxLength={100}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder="Buscar por nome"
+          placeholder="Buscar por nome ou e-mail"
         />
       </div>
 

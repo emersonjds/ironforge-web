@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 
 /**
@@ -8,13 +8,24 @@ import path from "node:path";
  *
  * `FASE` controla o sufixo do print: "antes" (baseline pré-fix) ou "depois"
  * (pós-implementação). Passe via env: FASE=depois npx playwright test.
+ *
+ * Roda contra a API local semeada (../ironforge-api): `npm run db:seed:demo`.
  */
 const DIR = "e2e/evidencias/dark-theme-refinement";
 const FASE = process.env.FASE ?? "antes";
+const EMAIL = "personal@ironforge.test";
+const PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "ironforge-dev-seed-9821";
 
-async function esperarTreinosCarregado(page: import("@playwright/test").Page) {
+async function login(page: Page) {
+  await page.goto("/signin", { waitUntil: "networkidle" });
+  await page.getByPlaceholder("voce@exemplo.com").fill(EMAIL);
+  await page.getByPlaceholder("Digite sua senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/$|\/students/, { timeout: 20_000 });
+}
+
+async function esperarTreinosCarregado(page: Page) {
   await expect(page.getByRole("heading", { name: "Treinos" })).toBeVisible();
-  // Cards vêm via TanStack Query + MSW; espera o primeiro card e seu CTA.
   await expect(page.locator("article").first()).toBeVisible({ timeout: 20_000 });
   await expect(
     page.getByRole("button", { name: /Enviar p\/ turma/i }).first(),
@@ -22,6 +33,10 @@ async function esperarTreinosCarregado(page: import("@playwright/test").Page) {
 }
 
 test.describe("Treinos — evidência visual dark/light", () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
   test("light mode", async ({ page }) => {
     await page.goto("/plans");
     await esperarTreinosCarregado(page);

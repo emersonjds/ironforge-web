@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useAthletes } from "@/entities/athlete";
+import { OPEN_STATUSES, useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
+import { LoadMore } from "@/shared/ui/load-more";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
@@ -11,14 +12,13 @@ import { RemoveAthleteModal } from "./remove-athlete-modal";
 import { Card } from "@/shared/ui/card";
 
 export function StudentsScreen() {
-  const { data, isLoading, isError, refetch } = useAthletes();
-  const rawItems = data ?? [];
-
-  // Alunos com acompanhamento encerrado são removidos da listagem principal.
-  const items = rawItems.filter((a) => a.status !== "terminated");
-
-  const { search, setSearch, quickFilter, setQuickFilter, filtered, clear } =
-    useStudentsFilter(items);
+  const { search, setSearch, quickFilter, setQuickFilter, clear, isFiltering } = useStudentsFilter();
+  const athletes = useAthletes({
+    search,
+    status: quickFilter.kind === "status" ? quickFilter.status : OPEN_STATUSES,
+    goal: quickFilter.kind === "goal" ? quickFilter.goal : undefined,
+  });
+  const { items: filtered, isLoading, isError, data, refetch } = athletes;
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
 
@@ -49,7 +49,7 @@ export function StudentsScreen() {
         onClose={() => setRemoveTarget(null)}
       />
 
-      {isError ? (
+      {isError && !data ? (
         <Card
           variant="alert"
           role="alert"
@@ -82,7 +82,7 @@ export function StudentsScreen() {
               </p>
               <StudentsTable items={[]} isLoading onRemove={() => {}} />
             </>
-          ) : items.length === 0 ? (
+          ) : filtered.length === 0 && !isFiltering ? (
             <Card className="p-10 text-center">
               <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
                 Nenhum aluno ainda
@@ -107,6 +107,8 @@ export function StudentsScreen() {
           ) : (
             <StudentsTable items={filtered} onRemove={(a) => setRemoveTarget(a)} />
           )}
+
+          <LoadMore {...athletes} />
         </>
       )}
     </div>
