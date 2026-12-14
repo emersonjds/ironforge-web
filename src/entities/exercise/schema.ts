@@ -56,6 +56,7 @@ export const ExerciseSchema = z.object({
   primaryMuscle: MuscleSchema.optional(),
   equipment: EquipmentSchema.optional(),
   movementPattern: MovementPatternSchema.optional(),
+  baseExerciseId: z.string().nullable().optional(),
 });
 export type Exercise = z.infer<typeof ExerciseSchema>;
 
@@ -64,6 +65,7 @@ export const ExerciseInputSchema = z.object({
   primaryMuscle: MuscleSchema,
   equipment: EquipmentSchema,
   movementPattern: MovementPatternSchema,
+  baseExerciseId: z.string().nullable().optional(),
 });
 export type ExerciseInput = z.infer<typeof ExerciseInputSchema>;
 

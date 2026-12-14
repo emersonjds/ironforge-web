@@ -42,7 +42,10 @@ export function DeleteExerciseDialog({ exercise, onClose }: DeleteExerciseDialog
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Tem certeza que quer excluir{" "}
           <span className="font-semibold text-gray-800 dark:text-white/90">{exercise?.name}</span>? Ele sai do
-          catálogo e do seletor de treinos. Treinos já atribuídos não mudam.
+          catálogo e do seletor de treinos.
+        </p>
+        <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
+          Planos já atribuídos não mudam. Modelos que usam este exercício continuam com ele.
         </p>
 
         {mutation.isError && <InlineError>Não foi possível excluir. Tente novamente.</InlineError>}
