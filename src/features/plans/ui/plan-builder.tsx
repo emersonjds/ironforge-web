@@ -19,7 +19,7 @@ import { GOAL_LABEL, LEVEL_LABEL, PlanGoalSchema, PlanLevelSchema } from "@/enti
 import type { PlanTemplateInput } from "@/entities/plan";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
-import { ExercisePicker } from "./exercise-picker";
+import { ExercisePicker } from "@/entities/exercise";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const WEEKDAY_LABEL: Record<number, string> = {

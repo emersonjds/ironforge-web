@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { renderWithToasts } from "../test-utils";
 import { server } from "../msw/server";
 import { ExerciseLibrary } from "@/features/exercises";
-import { ExercisePicker } from "@/features/plans/ui/exercise-picker";
+import { ExercisePicker } from "@/entities/exercise";
 import { API_BASE } from "@/shared/lib/api/client";
 import { resetExercises } from "@/shared/lib/msw/exercise-handlers";
 
@@ -124,5 +124,109 @@ describe("ExerciseLibrary", () => {
     await screen.findByText("Supino reto");
     fireEvent.change(screen.getByLabelText("Buscar no catálogo"), { target: { value: "zzz" } });
     expect(await screen.findByText("Nenhum exercício encontrado.")).toBeInTheDocument();
+  });
+
+  it("filters by owner, one query per tab", async () => {
+    const owners: Array<string | null> = [];
+    server.use(
+      http.get(`${API_BASE}/exercises`, ({ request }) => {
+        owners.push(new URL(request.url).searchParams.get("owner"));
+      }),
+    );
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createOwn("Leg press 45");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Meus" }));
+    await waitFor(() => expect(screen.queryByText("Supino reto")).not.toBeInTheDocument());
+    expect(screen.getByText("Leg press 45")).toBeInTheDocument();
+    expect(owners).toContain("mine");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Catálogo" }));
+    await screen.findByText("Supino reto");
+    expect(screen.queryByText("Leg press 45")).not.toBeInTheDocument();
+    expect(owners).toContain("catalog");
+  });
+
+  async function createWithBase(name: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Novo exercício" }));
+    fillForm(name);
+    fireEvent.click(screen.getByLabelText("Variação de"));
+    fireEvent.click(await screen.findByRole("option", { name: "Supino reto" }));
+    await waitFor(() => expect(screen.getByLabelText("Variação de")).toHaveTextContent("Supino reto"));
+    fireEvent.click(screen.getByRole("button", { name: "Criar exercício" }));
+  }
+
+  it("creates a variation sending baseExerciseId and shows the base in the list", async () => {
+    let body: unknown;
+    server.use(
+      http.post(`${API_BASE}/exercises`, async ({ request }) => {
+        body = await request.clone().json();
+      }),
+    );
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createWithBase("Supino pegada fechada");
+    await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+    expect(body).toMatchObject({ baseExerciseId: "ex_3" });
+    await screen.findByText("Supino pegada fechada");
+    expect(await within(rowOf("Supino pegada fechada")).findByText(/Variação de Supino reto/)).toBeInTheDocument();
+  });
+
+  it("clearing the base on edit sends null", async () => {
+    let body: unknown;
+    server.use(
+      http.patch(`${API_BASE}/exercises/:id`, async ({ request }) => {
+        body = await request.clone().json();
+      }),
+    );
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createWithBase("Supino pegada fechada");
+    await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar Supino pegada fechada" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remover variação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício atualizado."));
+    expect(body).toMatchObject({ baseExerciseId: null });
+  });
+
+  it("never offers the exercise being edited as its own base", async () => {
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createWithBase("Supino pegada fechada");
+    await waitFor(() => expect(toastRegion()).toHaveTextContent("Exercício criado."));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar Supino pegada fechada" }));
+    fireEvent.click(screen.getByLabelText("Variação de"));
+    await screen.findByRole("option", { name: "Supino reto" });
+    expect(screen.queryByRole("option", { name: "Supino pegada fechada" })).not.toBeInTheDocument();
+  });
+
+  it("shows a field error when the base exercise is not found", async () => {
+    server.use(
+      http.post(`${API_BASE}/exercises`, () =>
+        HttpResponse.json(
+          { error: { code: "BASE_EXERCISE_NOT_FOUND", message: "raw", details: {} } },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createWithBase("Supino pegada fechada");
+    expect(await screen.findByText("Exercício base não encontrado.")).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível salvar o exercício. Tente novamente.")).not.toBeInTheDocument();
+  });
+
+  it("warns in the delete dialog that plans and templates keep the exercise", async () => {
+    renderWithToasts(<ExerciseLibrary />);
+    await screen.findByText("Supino reto");
+    await createOwn("Leg press 45");
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir Leg press 45" }));
+    expect(
+      within(screen.getByRole("dialog")).getByText(
+        "Planos já atribuídos não mudam. Modelos que usam este exercício continuam com ele.",
+      ),
+    ).toBeInTheDocument();
   });
 });
