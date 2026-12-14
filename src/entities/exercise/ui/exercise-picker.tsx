@@ -43,12 +43,80 @@ function useExerciseSearch(rawQuery: string) {
 
   return {
     items,
+    searching: !!debounced,
     isLoading: isLoading && offset === 0,
     isLoadingMore: isFetching && offset > 0,
     isError,
     hasMore,
     loadMore: () => setOffset((o) => o + PAGE_SIZE),
   };
+}
+
+const exerciseLabel = (exercise: Exercise) =>
+  [exercise.name, exercise.variationType, exercise.equipmentDetail].filter(Boolean).join(" · ");
+
+interface ExerciseOptionProps {
+  exercise: Exercise;
+  selected: boolean;
+  baseName?: string;
+  onSelect: (exercise: Exercise) => void;
+}
+
+function ExerciseOption({ exercise, selected, baseName, onSelect }: ExerciseOptionProps) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      onClick={() => onSelect(exercise)}
+      className={`flex min-h-11 w-full min-w-0 flex-col justify-center rounded-md px-2 py-1.5 text-left text-theme-sm hover:bg-gray-50 dark:hover:bg-white/[0.04] ${
+        selected
+          ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-accent"
+          : "text-gray-700 dark:text-gray-300"
+      }`}
+    >
+      <span>{exerciseLabel(exercise)}</span>
+      {baseName && <span className="text-theme-xs text-gray-500 dark:text-gray-400">Variação de {baseName}</span>}
+    </button>
+  );
+}
+
+interface VariationGroupProps {
+  base: Exercise;
+  value: string;
+  excludeId?: string;
+  onSelect: (exercise: Exercise) => void;
+}
+
+function VariationGroup({ base, value, excludeId, onSelect }: VariationGroupProps) {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["exercises", "variations", base.id],
+    queryFn: () => getExercises({ baseExerciseId: base.id, limit: 100 }),
+  });
+  const variations = data?.items.filter((variation) => variation.id !== excludeId) ?? [];
+
+  if (isLoading)
+    return (
+      <p role="status" className="px-2 py-2 text-theme-xs text-gray-400">
+        Carregando…
+      </p>
+    );
+  if (isError)
+    return (
+      <p role="alert" className="px-2 py-2 text-theme-xs text-error-500">
+        Não foi possível carregar as variações.
+      </p>
+    );
+  if (variations.length === 0) return <p className="px-2 py-2 text-theme-xs text-gray-400">Nenhuma variação.</p>;
+  return (
+    <ul role="group" aria-label={`Variações de ${base.name}`} className="ml-3 border-l border-gray-200 pl-2 dark:border-gray-700">
+      {variations.map((variation) => (
+        <li key={variation.id}>
+          <ExerciseOption exercise={variation} selected={variation.id === value} onSelect={onSelect} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 interface ExercisePickerProps {
@@ -67,8 +135,21 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const { items: foundItems, isLoading, isLoadingMore, isError, hasMore, loadMore } = useExerciseSearch(query);
-  const items = excludeId ? foundItems.filter((candidate) => candidate.id !== excludeId) : foundItems;
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const { items: foundItems, searching, isLoading, isLoadingMore, isError, hasMore, loadMore } = useExerciseSearch(query);
+  const items = foundItems.filter(
+    (candidate) => candidate.id !== excludeId && (searching || !candidate.baseExerciseId),
+  );
+  const nameById = new Map(foundItems.map((exercise) => [exercise.id, exercise.name]));
+  const basesWithVariations = new Set(foundItems.map((exercise) => exercise.baseExerciseId));
+
+  function toggleGroup(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
 
   const { data: selected } = useQuery({
     queryKey: ["exercise", value],
@@ -170,19 +251,28 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
               <ul>
                 {items.map((ex) => (
                   <li key={ex.id}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={ex.id === value}
-                      onClick={() => selectExercise(ex)}
-                      className={`flex w-full items-center rounded-md px-2 py-1.5 text-left text-theme-sm hover:bg-gray-50 dark:hover:bg-white/[0.04] ${
-                        ex.id === value
-                          ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-accent"
-                          : "text-gray-700 dark:text-gray-300"
-                      }`}
-                    >
-                      {ex.name}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <ExerciseOption
+                        exercise={ex}
+                        selected={ex.id === value}
+                        baseName={searching && ex.baseExerciseId ? nameById.get(ex.baseExerciseId) : undefined}
+                        onSelect={selectExercise}
+                      />
+                      {!searching && basesWithVariations.has(ex.id) && (
+                        <button
+                          type="button"
+                          aria-expanded={expanded.has(ex.id)}
+                          aria-label={`Ver variações de ${ex.name}`}
+                          onClick={() => toggleGroup(ex.id)}
+                          className="min-h-11 shrink-0 rounded-md px-2 text-theme-xs font-medium text-brand-500 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/[0.04]"
+                        >
+                          Ver variações
+                        </button>
+                      )}
+                    </div>
+                    {!searching && expanded.has(ex.id) && (
+                      <VariationGroup base={ex} value={value} excludeId={excludeId} onSelect={selectExercise} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -193,7 +283,7 @@ export function ExercisePicker({ triggerId, value, onChange, invalid, disabled, 
                 type="button"
                 onClick={loadMore}
                 disabled={isLoadingMore}
-                className="mt-1 w-full rounded-md px-2 py-1.5 text-center text-theme-xs font-medium text-brand-500 hover:bg-gray-50 disabled:opacity-50 dark:hover:bg-white/[0.04]"
+                className="mt-1 min-h-11 w-full rounded-md px-2 py-1.5 text-center text-theme-xs font-medium text-brand-500 hover:bg-gray-50 disabled:opacity-50 dark:hover:bg-white/[0.04]"
               >
                 {isLoadingMore ? "Carregando…" : "Carregar mais"}
               </button>
