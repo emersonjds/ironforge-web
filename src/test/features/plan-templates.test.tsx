@@ -229,6 +229,14 @@ describe("PlanBuilder (integração MSW)", () => {
   });
 });
 
+describe("PlansScreen — grade", () => {
+  it("fills the row with as many plan cards as fit the screen", async () => {
+    renderWithProviders(<PlansScreen />);
+    const firstCard = (await screen.findAllByRole("article"))[0];
+    expect(firstCard.parentElement).toHaveClass("grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]");
+  });
+});
+
 describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () => {
   async function openDeleteDialog(name: RegExp) {
     const heading = await screen.findByText(name);
