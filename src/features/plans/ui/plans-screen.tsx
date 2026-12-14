@@ -58,7 +58,7 @@ export function PlansScreen() {
           </Button>
         </Card>
       ) : isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-40 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
           ))}
@@ -69,7 +69,7 @@ export function PlansScreen() {
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">Crie sua primeira ficha para enviar aos alunos.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {items.map((t) => (
             <Card key={t.id} as="article" className="flex h-full flex-col p-5">
               <div className="flex items-start justify-between gap-2">
