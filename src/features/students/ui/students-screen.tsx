@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useAthletes } from "@/entities/athlete";
+import { filterAthletes, useAthletes } from "@/entities/athlete";
 import type { Athlete } from "@/entities/athlete";
+import Button from "@/components/ui/button/Button";
 import { useStudentsFilter } from "../model/use-students-filter";
 import { StudentsFilters } from "./students-filters";
 import { StudentsTable } from "./students-table";
@@ -11,14 +12,17 @@ import { RemoveAthleteModal } from "./remove-athlete-modal";
 import { Card } from "@/shared/ui/card";
 
 export function StudentsScreen() {
-  const { data, isLoading, isError, refetch } = useAthletes();
-  const rawItems = data ?? [];
+  const { search, setSearch, quickFilter, setQuickFilter, clear, isFiltering } = useStudentsFilter();
+  const { items, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useAthletes({
+    search,
+    status: quickFilter.kind === "status" ? quickFilter.status : undefined,
+  });
 
   // Alunos com acompanhamento encerrado são removidos da listagem principal.
-  const items = rawItems.filter((a) => a.status !== "terminated");
-
-  const { search, setSearch, quickFilter, setQuickFilter, filtered, clear } =
-    useStudentsFilter(items);
+  const filtered = filterAthletes(
+    items.filter((a) => a.status !== "terminated"),
+    { search: "", quickFilter },
+  );
 
   const [isInviteOpen, setIsInviteOpen] = useState(false);
 
@@ -82,7 +86,7 @@ export function StudentsScreen() {
               </p>
               <StudentsTable items={[]} isLoading onRemove={() => {}} />
             </>
-          ) : items.length === 0 ? (
+          ) : filtered.length === 0 && !isFiltering ? (
             <Card className="p-10 text-center">
               <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
                 Nenhum aluno ainda
@@ -106,6 +110,12 @@ export function StudentsScreen() {
             </Card>
           ) : (
             <StudentsTable items={filtered} onRemove={(a) => setRemoveTarget(a)} />
+          )}
+
+          {hasNextPage && !isLoading && (
+            <Button variant="outline" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+              {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+            </Button>
           )}
         </>
       )}

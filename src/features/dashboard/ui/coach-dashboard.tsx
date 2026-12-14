@@ -1,6 +1,6 @@
 "use client";
 
-import { useAthletes, type Athlete } from "@/entities/athlete";
+import { useAthleteCount, useAthletes, type Athlete } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
 
 const GOAL_LABEL: Record<Athlete["goal"], string> = {
@@ -26,20 +26,31 @@ function Kpi({ label, value, hint }: { label: string; value: string | number; hi
 }
 
 export function CoachDashboard() {
-  const { data, isLoading, isError, refetch } = useAthletes();
+  const active = useAthleteCount("active");
+  const pending = useAthleteCount("pending", 5);
+  const suspended = useAthleteCount("suspended", 5);
+  const sample = useAthletes();
+  const counts = [active, pending, suspended];
 
-  const items = (data ?? []).filter((a) => a.status !== "terminated");
-  const active = items.filter((a) => a.status === "active").length;
-  const pending = items.filter((a) => a.status === "pending").length;
-  const suspended = items.filter((a) => a.status === "suspended").length;
+  const isLoading = counts.some((query) => query.isLoading);
+  const isError = counts.some((query) => query.isError) || sample.isError;
+  const refetch = () => {
+    for (const query of counts) if (query.isError) void query.refetch();
+    if (sample.isError) void sample.refetch();
+  };
+  const activeTotal = active.data?.total ?? 0;
+  const pendingTotal = pending.data?.total ?? 0;
+  const suspendedTotal = suspended.data?.total ?? 0;
 
-  const byGoal = items.reduce<Record<string, number>>((acc, a) => {
-    acc[a.goal] = (acc[a.goal] ?? 0) + 1;
-    return acc;
-  }, {});
+  const byGoal = sample.items
+    .filter((a) => a.status !== "terminated")
+    .reduce<Record<string, number>>((acc, a) => {
+      acc[a.goal] = (acc[a.goal] ?? 0) + 1;
+      return acc;
+    }, {});
   const maxGoal = Math.max(1, ...Object.values(byGoal));
 
-  const needsAttention = items.filter(
+  const needsAttention = [...(pending.data?.items ?? []), ...(suspended.data?.items ?? [])].filter(
     (a): a is Athlete & { status: "pending" | "suspended" } =>
       a.status === "pending" || a.status === "suspended",
   );
@@ -69,10 +80,10 @@ export function CoachDashboard() {
       </header>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Kpi label="Alunos ativos" value={isLoading ? "—" : active} hint="relação ativa" />
-        <Kpi label="Convites pendentes" value={isLoading ? "—" : pending} hint="aguardando aceite" />
-        <Kpi label="Suspensos" value={isLoading ? "—" : suspended} hint="acesso bloqueado" />
-        <Kpi label="Total de alunos" value={isLoading ? "—" : items.length} />
+        <Kpi label="Alunos ativos" value={isLoading ? "—" : activeTotal} hint="relação ativa" />
+        <Kpi label="Convites pendentes" value={isLoading ? "—" : pendingTotal} hint="aguardando aceite" />
+        <Kpi label="Suspensos" value={isLoading ? "—" : suspendedTotal} hint="acesso bloqueado" />
+        <Kpi label="Total de alunos" value={isLoading ? "—" : activeTotal + pendingTotal + suspendedTotal} />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

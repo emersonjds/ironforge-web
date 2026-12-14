@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
+import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
 import DatePicker from "@/components/form/date-picker";
 import { useAthletes } from "@/entities/athlete";
@@ -38,8 +39,14 @@ interface AssignModalProps {
 export function AssignModal({ templateId, templateName, onClose }: AssignModalProps) {
   const headingId = useId();
 
-  const { data, isLoading: athletesLoading } = useAthletes("active");
-  const activeAthletes = data ?? [];
+  const [search, setSearch] = useState("");
+  const {
+    items: activeAthletes,
+    isLoading: athletesLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useAthletes({ status: "active", search });
 
   const toast = useToast();
   const mutation = useAssign(templateId);
@@ -116,6 +123,17 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
           <form onSubmit={handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               <div>
+                <Label htmlFor="assign-athlete-search" className="sr-only">
+                  Buscar aluno
+                </Label>
+                <Input
+                  id="assign-athlete-search"
+                  type="search"
+                  placeholder="Buscar aluno…"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="mb-3"
+                />
                 <Label htmlFor="assign-athlete">Aluno</Label>
                 <Select
                   id="assign-athlete"
@@ -131,7 +149,14 @@ export function AssignModal({ templateId, templateName, onClose }: AssignModalPr
                   </p>
                 )}
                 {!athletesLoading && activeAthletes.length === 0 && (
-                  <p className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">Nenhum aluno ativo para atribuir.</p>
+                  <p className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">
+                    {search ? "Nenhum aluno encontrado." : "Nenhum aluno ativo para atribuir."}
+                  </p>
+                )}
+                {hasNextPage && !athletesLoading && (
+                  <Button type="button" variant="outline" size="sm" className="mt-2 w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                    {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+                  </Button>
                 )}
               </div>
 

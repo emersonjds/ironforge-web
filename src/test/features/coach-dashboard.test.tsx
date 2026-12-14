@@ -5,7 +5,7 @@ import { renderWithProviders } from "../test-utils";
 import { server } from "../msw/server";
 import { CoachDashboard } from "@/features/dashboard";
 import { API_BASE } from "@/shared/lib/api/client";
-import { devAthletes, makeAthlete } from "@/shared/lib/msw/handlers";
+import { devAthletes, makeAthlete, serveAthletes } from "@/shared/lib/msw/handlers";
 
 function kpi(label: string) {
   return screen.getByText(label).parentElement as HTMLElement;
@@ -14,9 +14,7 @@ function kpi(label: string) {
 describe("CoachDashboard (integração MSW)", () => {
   it("mostra traço enquanto carrega e depois os KPIs, objetivos e quem precisa de atenção", async () => {
     server.use(
-      http.get(`${API_BASE}/athletes`, () =>
-        HttpResponse.json([...devAthletes(), makeAthlete({ id: "ath_9", displayName: "Zé Saiu", status: "terminated" })]),
-      ),
+      serveAthletes([...devAthletes(), makeAthlete({ id: "ath_9", displayName: "Zé Saiu", status: "terminated" })]),
     );
     renderWithProviders(<CoachDashboard />);
 
@@ -39,8 +37,28 @@ describe("CoachDashboard (integração MSW)", () => {
     expect(screen.queryByText("Tudo em dia")).not.toBeInTheDocument();
   });
 
+  it("conta pelo total do envelope sem carregar todos os alunos", async () => {
+    const limits: (string | null)[] = [];
+    server.use(
+      http.get(`${API_BASE}/athletes`, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        limits.push(params.get("limit"));
+        const totals: Record<string, number> = { active: 180, pending: 12, suspended: 8 };
+        return HttpResponse.json({ items: [], total: totals[params.get("status") ?? ""] ?? 0 });
+      }),
+    );
+    renderWithProviders(<CoachDashboard />);
+
+    expect(await within(kpi("Alunos ativos")).findByText("180")).toBeInTheDocument();
+    expect(within(kpi("Convites pendentes")).getByText("12")).toBeInTheDocument();
+    expect(within(kpi("Suspensos")).getByText("8")).toBeInTheDocument();
+    expect(within(kpi("Total de alunos")).getByText("200")).toBeInTheDocument();
+    expect(limits).not.toContain(null);
+    expect(limits).toContain("1");
+  });
+
   it("sem alunos mostra os estados vazios", async () => {
-    server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json([])));
+    server.use(serveAthletes([]));
     renderWithProviders(<CoachDashboard />);
 
     expect(await screen.findByText("Tudo em dia")).toBeInTheDocument();

@@ -71,11 +71,13 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
   const [startDate, setStartDate] = useState(todayIso);
   const [coachNotes, setCoachNotes] = useState("");
 
-  const { data, isLoading: athletesLoading } = useAthletes("active");
-  const activeAthletes: Athlete[] = data ?? [];
-  const filteredAthletes = activeAthletes.filter((a) =>
-    a.displayName.toLowerCase().includes(search.toLowerCase()),
-  );
+  const {
+    items: filteredAthletes,
+    isLoading: athletesLoading,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useAthletes({ status: "active", search });
 
   const toast = useToast();
   const mutation = useBulkAssign(templateId);
@@ -190,6 +192,14 @@ export function BulkAssignModal({ templateId, templateName, onClose }: BulkAssig
                     />
                   ))}
                 </ul>
+              )}
+
+              {hasNextPage && !athletesLoading && (
+                <div className="px-4 py-3">
+                  <Button variant="outline" size="sm" className="w-full" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>
+                    {isFetchingNextPage ? "Carregando…" : "Carregar mais"}
+                  </Button>
+                </div>
               )}
             </div>
 

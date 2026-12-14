@@ -5,7 +5,7 @@ import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { DietsScreen } from "@/features/diets";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetDietTemplates, resetAthleteDiets } from "@/shared/lib/msw/diet-handlers";
 import { makeAthlete } from "@/shared/lib/msw/handlers";
 
@@ -18,12 +18,10 @@ afterEach(() => {
 /** Por padrão só Ana (ath_1) está ativa — carla (ath_3) entra ativa aqui para exercitar o 422 de /assign. */
 function mockActiveAthletesWithCarla() {
   server.use(
-    http.get(`${API_BASE}/athletes`, () =>
-      HttpResponse.json([
-        makeAthlete(),
-        makeAthlete({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio", goal: "cutting" }),
-      ]),
-    ),
+    serveAthletes([
+      makeAthlete(),
+      makeAthlete({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio", goal: "cutting" }),
+    ]),
   );
 }
 
@@ -132,6 +130,26 @@ describe("DietsScreen (integração MSW)", () => {
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
     expect(within(toastRegion).getByText(/dieta atribuída a ana personal/i)).toBeInTheDocument();
+  });
+
+  it("o seletor de aluno da atribuição busca no servidor", async () => {
+    mockActiveAthletesWithCarla();
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
+    renderWithToasts(<DietsScreen />);
+    await screen.findByText("Cutting — 2200 kcal");
+    fireEvent.click(within(findCard(/cutting — 2200 kcal/i)).getByRole("button", { name: /atribuir a um aluno/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    expect(await within(dialog).findByRole("option", { name: "Ana Personal" })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "carla" } });
+
+    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
+    expect(within(dialog).getByRole("option", { name: "Carla Inácio" })).toBeInTheDocument();
+    expect(queries).toContain("carla");
+    server.events.removeAllListeners();
   });
 
   it("mostra erro inline quando /assign falha (422)", async () => {
