@@ -10,11 +10,12 @@ import { WorkoutSessionItem } from "./workout-session-item";
 
 interface WorkoutSessionsCardProps {
   athleteId: string;
+  focusSessionId?: string | null;
 }
 
 const INACTIVITY_THRESHOLD_DAYS = 7;
 
-export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
+export function WorkoutSessionsCard({ athleteId, focusSessionId = null }: WorkoutSessionsCardProps) {
   const { data, isLoading, isError, error, refetch } = useWorkoutSessions(athleteId);
   const sessions = data?.items ?? [];
   const notFound = error instanceof ApiError && error.status === 404;
@@ -83,7 +84,7 @@ export function WorkoutSessionsCard({ athleteId }: WorkoutSessionsCardProps) {
             </TableHeader>
             <TableBody>
               {sessions.map((session) => (
-                <WorkoutSessionItem key={session.id} session={session} />
+                <WorkoutSessionItem key={session.id} session={session} isFocused={session.id === focusSessionId} />
               ))}
             </TableBody>
           </Table>
