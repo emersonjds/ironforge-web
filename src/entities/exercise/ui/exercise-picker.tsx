@@ -21,7 +21,6 @@ function useExerciseSearch(rawQuery: string) {
   useEffect(() => {
     // Nova busca — reinicia paginação. Efeito genuíno: sincroniza estado
     // local com uma mudança externa (o texto após debounce), não um cálculo.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOffset(0);
     setItems([]);
   }, [debounced]);
@@ -35,7 +34,6 @@ function useExerciseSearch(rawQuery: string) {
     // Acumula páginas conforme o usuário pede "carregar mais" — a página
     // recém-chegada precisa se somar ao que já está na tela, não substituí-lo.
     if (!data) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]));
   }, [data, offset]);
 

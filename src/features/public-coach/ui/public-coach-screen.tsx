@@ -86,7 +86,7 @@ export function PublicCoachScreen({ slug }: Props) {
           {/* Avatar + identity */}
           <div className="flex items-center gap-4">
             {data.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
+              // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
               <img
                 src={data.avatarUrl}
                 alt={data.displayName}

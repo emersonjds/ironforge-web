@@ -80,7 +80,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUnauthorizedHandler(logout);
     setRefreshHandler(renew);
     if (getSession()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       refresh();
       setIsLoading(false);
     } else {

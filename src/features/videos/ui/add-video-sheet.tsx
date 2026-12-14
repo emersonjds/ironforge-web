@@ -59,7 +59,6 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
 
   useEffect(() => {
     if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUrl(initialUrl ?? "");
       urlInputRef.current?.focus();
     }
@@ -68,7 +67,6 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
   useEffect(() => {
     if (activeItem?.status === "error" && activeItem.errorCause === "storage_unavailable") {
       dismiss(activeItem.id);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQueueItemId(null);
       setStorageDown(true);
     }
@@ -209,7 +207,7 @@ export function AddVideoSheet({ isOpen, onClose, initialUrl, lockedExercise }: A
           {youtubeVideoId && (
             <div className="mt-2 flex items-center gap-2">
               {
-                // eslint-disable-next-line @next/next/no-img-element
+                // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
                 <img
                   src={youtubeThumbnailUrl(youtubeVideoId)}
                   alt="Miniatura do vídeo do YouTube"

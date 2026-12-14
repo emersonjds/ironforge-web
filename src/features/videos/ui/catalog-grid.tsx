@@ -37,7 +37,7 @@ export function CatalogGrid({ items, isLoading, onUse, onPreview }: CatalogGridP
           >
             <div className="flex aspect-video items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-700">
               {video.thumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
                 <img
                   src={video.thumbnailUrl}
                   alt=""

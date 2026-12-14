@@ -108,7 +108,7 @@ export function VideosTable({
                   <td className={`px-4 py-3 ${SECONDARY_CELL}`}>
                     <div className="flex h-[54px] w-24 items-center justify-center overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
                       {video.thumbnailUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
+                        // biome-ignore lint/performance/noImgElement: remote thumbnail from an arbitrary host, next/image needs a known domain
                         <img src={video.thumbnailUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <span aria-hidden className="text-lg text-gray-300">▶</span>

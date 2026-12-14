@@ -24,15 +24,14 @@ export function EditVideoModal({ video, onClose }: EditVideoModalProps) {
   const toast = useToast();
   const mutation = useUpdateVideo();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the selected video changes
   useEffect(() => {
     if (video) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setTitle(video.title);
       setPerformerGender(video.performerGender);
       setVerified(video.verifiedAt !== null);
       mutation.reset();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video?.id]);
 
   function handleSave() {
