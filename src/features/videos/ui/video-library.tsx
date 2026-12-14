@@ -25,7 +25,6 @@ type Tab = "mine" | "catalog";
 function useOnlineStatus(): boolean {
   const [online, setOnline] = useState(true);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnline(navigator.onLine);
     const goOnline = () => setOnline(true);
     const goOffline = () => setOnline(false);

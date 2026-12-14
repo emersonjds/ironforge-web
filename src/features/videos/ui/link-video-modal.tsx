@@ -20,11 +20,10 @@ export function LinkVideoModal({ video, onClose }: LinkVideoModalProps) {
   const toast = useToast();
   const mutation = useLinkExerciseDemo();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the selected video changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLink(EMPTY_LINK);
     mutation.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video?.id]);
 
   function handleSave() {

@@ -40,15 +40,14 @@ export function InviteAthleteModal({ isOpen, onClose }: InviteAthleteModalProps)
   const deleteInvite = useDeleteInvite();
 
   // Reseta o estado ao fechar (sem timers pendentes — o fechamento é sempre do usuário).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the modal closes
   useEffect(() => {
     if (!isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEmail("");
       setEmailError(null);
       setCopied(false);
       mutation.reset();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   function validateEmail(value: string): string | null {
