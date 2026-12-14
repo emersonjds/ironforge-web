@@ -6,12 +6,25 @@ import Button from "@/components/ui/button/Button";
 import Badge from "@/components/ui/badge/Badge";
 import InputField from "@/components/form/input/InputField";
 import { Card } from "@/shared/ui/card";
+import { TabList } from "@/shared/ui/tabs";
 import { PencilIcon, PlusIcon, TrashBinIcon } from "@/icons";
-import { useExerciseLibrary } from "../api/use-exercise-mutations";
+import { useExercise, useExerciseLibrary } from "../api/use-exercise-mutations";
 import { ExerciseFormModal } from "./exercise-form-modal";
 import { DeleteExerciseDialog } from "./delete-exercise-dialog";
 
 type FormTarget = { exercise?: Exercise } | null;
+type OwnerTab = "all" | "mine" | "catalog";
+
+const OWNER_TABS = [
+  { id: "all", label: "Todos" },
+  { id: "mine", label: "Meus" },
+  { id: "catalog", label: "Catálogo" },
+] as const;
+
+function BaseExerciseName({ id }: { id: string }) {
+  const { data } = useExercise(id);
+  return data ? <> · Variação de {data.name}</> : null;
+}
 
 const iconButton =
   "inline-flex size-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-white/[0.04]";
@@ -21,8 +34,11 @@ export function ExerciseLibrary() {
   const deferredSearch = useDeferredValue(search.trim());
   const [formTarget, setFormTarget] = useState<FormTarget>(null);
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useExerciseLibrary(deferredSearch);
+  const [ownerTab, setOwnerTab] = useState<OwnerTab>("all");
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useExerciseLibrary(
+    deferredSearch,
+    ownerTab === "all" ? undefined : ownerTab,
+  );
   const items = data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
@@ -38,6 +54,14 @@ export function ExerciseLibrary() {
           Novo exercício
         </Button>
       </header>
+
+      <TabList
+        idPrefix="exercise-library"
+        label="Origem dos exercícios"
+        activeId={ownerTab}
+        onChange={(id) => setOwnerTab(id as OwnerTab)}
+        tabs={OWNER_TABS}
+      />
 
       <div>
         <label className="sr-only" htmlFor="exercise-search">
@@ -83,6 +107,7 @@ export function ExerciseLibrary() {
                     {exercise.primaryMuscle && exercise.equipment && (
                       <p className="truncate text-theme-xs text-gray-500 dark:text-gray-400">
                         {MUSCLE_LABELS[exercise.primaryMuscle]} · {EQUIPMENT_LABELS[exercise.equipment]}
+                        {exercise.baseExerciseId && <BaseExerciseName id={exercise.baseExerciseId} />}
                       </p>
                     )}
                   </div>

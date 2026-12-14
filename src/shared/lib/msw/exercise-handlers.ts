@@ -33,6 +33,16 @@ export function resetExercises(): void {
 const notFound = () =>
   HttpResponse.json({ error: { code: "NOT_FOUND", message: "Exercício não encontrado", details: {} } }, { status: 404 });
 
+const baseNotFound = (baseExerciseId: string | null | undefined) =>
+  !!baseExerciseId &&
+  !exercises.some((e) => e.id === baseExerciseId && (!e.ownerCoachId || e.ownerCoachId === TEST_SESSION.user.id));
+
+const baseNotFoundResponse = () =>
+  HttpResponse.json(
+    { error: { code: "BASE_EXERCISE_NOT_FOUND", message: "Exercício base não encontrado", details: {} } },
+    { status: 404 },
+  );
+
 const ownedBy = (id: unknown) =>
   exercises.find((exercise) => exercise.id === id && exercise.ownerCoachId === TEST_SESSION.user.id);
 
@@ -43,7 +53,15 @@ export const exerciseHandlers = [
     const search = url.searchParams.get("search")?.toLowerCase();
     const limit = Number(url.searchParams.get("limit") ?? "50");
     const offset = Number(url.searchParams.get("offset") ?? "0");
-    const matches = search ? exercises.filter((e) => e.name.toLowerCase().includes(search)) : exercises;
+    const owner = url.searchParams.get("owner");
+    const baseExerciseId = url.searchParams.get("baseExerciseId");
+    const matches = exercises.filter(
+      (e) =>
+        (!search || e.name.toLowerCase().includes(search)) &&
+        (owner !== "mine" || e.ownerCoachId === TEST_SESSION.user.id) &&
+        (owner !== "catalog" || !e.ownerCoachId) &&
+        (!baseExerciseId || e.baseExerciseId === baseExerciseId),
+    );
     return HttpResponse.json({ items: matches.slice(offset, offset + limit), total: matches.length, limit, offset });
   }),
 
@@ -56,6 +74,7 @@ export const exerciseHandlers = [
   http.post(`${API_BASE}/exercises`, async ({ request }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const input = ExerciseInputSchema.parse(await request.json());
+    if (baseNotFound(input.baseExerciseId)) return baseNotFoundResponse();
     const created: Exercise = { id: `own_${nextId++}`, ...input, ownerCoachId: TEST_SESSION.user.id };
     exercises = [created, ...exercises];
     return HttpResponse.json(created, { status: 201 });
@@ -65,7 +84,9 @@ export const exerciseHandlers = [
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const current = ownedBy(params.id);
     if (!current) return notFound();
-    const updated: Exercise = { ...current, ...ExerciseInputSchema.parse(await request.json()) };
+    const input = ExerciseInputSchema.parse(await request.json());
+    if (baseNotFound(input.baseExerciseId)) return baseNotFoundResponse();
+    const updated: Exercise = { ...current, ...input };
     exercises = exercises.map((exercise) => (exercise.id === updated.id ? updated : exercise));
     return HttpResponse.json(updated);
   }),

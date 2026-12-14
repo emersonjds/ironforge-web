@@ -10,12 +10,14 @@ import Input from "@/components/form/input/InputField";
 import Select from "@/components/form/Select";
 import {
   EQUIPMENT_LABELS,
+  ExercisePicker,
   ExerciseInputSchema,
   MOVEMENT_PATTERN_LABELS,
   MUSCLE_LABELS,
   type Exercise,
   type ExerciseInput,
 } from "@/entities/exercise";
+import { ApiError } from "@/shared/lib/api/client";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useCreateExercise, useUpdateExercise } from "../api/use-exercise-mutations";
@@ -45,6 +47,7 @@ export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps)
   const createMutation = useCreateExercise();
   const updateMutation = useUpdateExercise();
   const mutation = exercise ? updateMutation : createMutation;
+  const baseNotFound = mutation.error instanceof ApiError && mutation.error.code === "BASE_EXERCISE_NOT_FOUND";
 
   const {
     register,
@@ -59,8 +62,11 @@ export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps)
       primaryMuscle: exercise?.primaryMuscle,
       equipment: exercise?.equipment,
       movementPattern: exercise?.movementPattern,
+      baseExerciseId: exercise?.baseExerciseId ?? null,
     },
   });
+
+  const baseExerciseId = watch("baseExerciseId");
 
   const onSubmit = (input: ExerciseInput) => {
     if (exercise) {
@@ -121,7 +127,30 @@ export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps)
             </div>
           ))}
 
-          {mutation.isError && <InlineError>Não foi possível salvar o exercício. Tente novamente.</InlineError>}
+          <div>
+            <Label htmlFor={`${headingId}-base`}>Variação de</Label>
+            <ExercisePicker
+              triggerId={`${headingId}-base`}
+              value={baseExerciseId ?? ""}
+              onChange={(id) => setValue("baseExerciseId", id)}
+              invalid={baseNotFound}
+            />
+            {baseExerciseId && (
+              <button
+                type="button"
+                onClick={() => setValue("baseExerciseId", null)}
+                className="mt-1 min-h-11 text-theme-sm font-medium text-brand-500 hover:text-brand-600"
+              >
+                Remover variação
+              </button>
+            )}
+            {baseNotFound && (
+              <p role="alert" className="mt-1 text-theme-xs text-error-500 dark:text-error-400">
+                Exercício base não encontrado.
+              </p>
+            )}
+          </div>
+          {mutation.isError && !baseNotFound && <InlineError>Não foi possível salvar o exercício. Tente novamente.</InlineError>}
         </div>
 
         <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-stroke-dark">

@@ -1,15 +1,16 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ExerciseInput } from "@/entities/exercise";
-import { createExercise, deleteExercise, getExercises, updateExercise } from "@/shared/lib/api/exercises";
+import { createExercise, deleteExercise, getExercise, getExercises, updateExercise, type ExerciseFilters } from "@/shared/lib/api/exercises";
 
 const PAGE_SIZE = 50;
 
-export function useExerciseLibrary(search: string) {
+export function useExerciseLibrary(search: string, owner?: ExerciseFilters["owner"]) {
   return useInfiniteQuery({
-    queryKey: ["exercises", "library", search],
-    queryFn: ({ pageParam }) => getExercises({ search: search || undefined, limit: PAGE_SIZE, offset: pageParam }),
+    queryKey: ["exercises", "library", search, owner],
+    queryFn: ({ pageParam }) =>
+      getExercises({ search: search || undefined, owner, limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (page) => {
       const next = page.offset + page.items.length;
@@ -17,6 +18,10 @@ export function useExerciseLibrary(search: string) {
     },
     placeholderData: (previous) => previous,
   });
+}
+
+export function useExercise(id: string) {
+  return useQuery({ queryKey: ["exercise", id], queryFn: () => getExercise(id), staleTime: Infinity });
 }
 
 function useInvalidateExercises() {
