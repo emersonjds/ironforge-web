@@ -38,10 +38,11 @@ const SELECTS = [
 
 interface ExerciseFormModalProps {
   exercise?: Exercise;
+  baseExerciseId?: string;
   onClose: () => void;
 }
 
-export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps) {
+export function ExerciseFormModal({ exercise, baseExerciseId: initialBaseExerciseId, onClose }: ExerciseFormModalProps) {
   const headingId = useId();
   const toast = useToast();
   const createMutation = useCreateExercise();
@@ -62,7 +63,7 @@ export function ExerciseFormModal({ exercise, onClose }: ExerciseFormModalProps)
       primaryMuscle: exercise?.primaryMuscle,
       equipment: exercise?.equipment,
       movementPattern: exercise?.movementPattern,
-      baseExerciseId: exercise?.baseExerciseId ?? null,
+      baseExerciseId: exercise ? exercise.baseExerciseId ?? null : initialBaseExerciseId ?? null,
     },
   });
 
