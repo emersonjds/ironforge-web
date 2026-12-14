@@ -81,6 +81,7 @@ const AppHeader: React.FC = () => {
       <div className="flex flex-col items-center justify-between grow lg:flex-row lg:px-6">
         <div className="flex items-center justify-between w-full gap-2 px-3 py-3 border-b border-gray-200 dark:border-stroke-dark sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4">
           <button
+            type="button"
             className="flex items-center justify-center w-11 h-11 text-gray-500 border-gray-200 rounded-lg z-99999 dark:border-stroke-dark dark:text-gray-400 lg:border"
             onClick={handleToggle}
             aria-label={isMobileOpen ? "Fechar menu" : "Abrir menu"}
@@ -88,6 +89,7 @@ const AppHeader: React.FC = () => {
           >
             {isMobileOpen ? (
               <svg
+                aria-hidden="true"
                 width="24"
                 height="24"
                 viewBox="0 0 24 24"
@@ -103,6 +105,7 @@ const AppHeader: React.FC = () => {
               </svg>
             ) : (
               <svg
+                aria-hidden="true"
                 width="16"
                 height="12"
                 viewBox="0 0 16 12"
@@ -131,12 +134,14 @@ const AppHeader: React.FC = () => {
           </Link>
 
           <button
+            type="button"
             onClick={toggleApplicationMenu}
             aria-label="Mais opções"
             aria-expanded={isApplicationMenuOpen}
             className="flex items-center justify-center w-11 h-11 text-gray-700 rounded-lg z-99999 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden"
           >
             <svg
+              aria-hidden="true"
               width="24"
               height="24"
               viewBox="0 0 24 24"
@@ -157,6 +162,7 @@ const AppHeader: React.FC = () => {
               <div className="relative">
                 <span className="absolute -translate-y-1/2 left-4 top-1/2 pointer-events-none">
                   <svg
+                    aria-hidden="true"
                     className="fill-gray-500 dark:fill-gray-400"
                     width="20"
                     height="20"
@@ -179,7 +185,10 @@ const AppHeader: React.FC = () => {
                   className="h-11 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pl-12 pr-14 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-stroke-dark dark:bg-gray-800 dark:text-white/90 dark:placeholder:text-placeholder-dark dark:focus:border-brand-accent dark:focus:ring-brand-accent/25 xl:w-[430px]"
                 />
 
-                <button className="absolute right-2.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-stroke-dark dark:bg-gray-800/60 dark:text-gray-400">
+                <button
+                  type="button"
+                  className="absolute right-2.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-[7px] py-[4.5px] text-xs -tracking-[0.2px] text-gray-500 dark:border-stroke-dark dark:bg-gray-800/60 dark:text-gray-400"
+                >
                   <span> ⌘ </span>
                   <span> K </span>
                 </button>
