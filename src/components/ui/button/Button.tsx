@@ -4,7 +4,7 @@ import Link from "next/link";
 interface ButtonProps {
   children: ReactNode; // Button text or content
   size?: "sm" | "md"; // Button size
-  variant?: "primary" | "outline"; // Button variant
+  variant?: "primary" | "outline" | "destructive"; // Button variant
   startIcon?: ReactNode; // Icon before the text
   endIcon?: ReactNode; // Icon after the text
   onClick?: () => void; // Click handler
@@ -48,6 +48,11 @@ const Button: React.FC<ButtonProps> = ({
     outline:
       "bg-white text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 " +
       "dark:bg-gray-800 dark:text-gray-300 dark:ring-stroke-dark dark:hover:bg-white/[0.04] dark:hover:text-white/90",
+    // error-600 in both themes: white on error-500 fails AA (3.6:1), on error-600 it passes (4.98:1).
+    destructive:
+      "min-h-11 bg-error-600 text-white shadow-theme-xs hover:bg-error-700 " +
+      "focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-error-500/30 " +
+      "dark:focus-visible:ring-error-400/50",
   };
 
   const classes = `inline-flex items-center justify-center font-medium gap-2 rounded-lg transition ${className} ${
