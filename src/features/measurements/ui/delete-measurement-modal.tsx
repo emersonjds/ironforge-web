@@ -14,7 +14,11 @@ interface DeleteMeasurementModalProps {
   onClose: () => void;
 }
 
-export function DeleteMeasurementModal({ athleteId, measurement, onClose }: DeleteMeasurementModalProps) {
+export function DeleteMeasurementModal({
+  athleteId,
+  measurement,
+  onClose,
+}: DeleteMeasurementModalProps) {
   const mutation = useDeleteMeasurement(athleteId);
   const toast = useToast();
 
@@ -55,7 +59,9 @@ export function DeleteMeasurementModal({ athleteId, measurement, onClose }: Dele
           ? Essa ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível apagar. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível apagar. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

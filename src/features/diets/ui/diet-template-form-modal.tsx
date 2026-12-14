@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { Modal } from "@/components/ui/modal";
-import Button from "@/components/ui/button/Button";
-import Label from "@/components/form/Label";
+import { type FormEvent, useId, useState } from "react";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
+import Label from "@/components/form/Label";
+import Button from "@/components/ui/button/Button";
+import { Modal } from "@/components/ui/modal";
 import type { DietTemplate } from "@/entities/diet";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -19,7 +19,10 @@ interface DietTemplateFormModalProps {
   onClose: () => void;
 }
 
-export function DietTemplateFormModal({ editing, onClose }: DietTemplateFormModalProps) {
+export function DietTemplateFormModal({
+  editing,
+  onClose,
+}: DietTemplateFormModalProps) {
   const headingId = useId();
   const nameId = useId();
   const contentId = useId();
@@ -60,10 +63,18 @@ export function DietTemplateFormModal({ editing, onClose }: DietTemplateFormModa
   }
 
   return (
-    <Modal isOpen onClose={onClose} ariaLabelledBy={headingId} className="max-w-lg mx-4">
+    <Modal
+      isOpen
+      onClose={onClose}
+      ariaLabelledBy={headingId}
+      className="max-w-lg mx-4"
+    >
       <div className="flex max-h-[90dvh] flex-col">
         <div className="border-b border-gray-200 px-6 py-4 pr-14 dark:border-gray-800">
-          <h2 id={headingId} className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+          <h2
+            id={headingId}
+            className="text-theme-sm font-semibold text-gray-800 dark:text-white/90"
+          >
             {editing ? "Editar ficha de dieta" : "Nova ficha de dieta"}
           </h2>
         </div>
@@ -98,11 +109,21 @@ export function DietTemplateFormModal({ editing, onClose }: DietTemplateFormModa
               </p>
             </div>
 
-            {mutation.isError && <InlineError>Não foi possível salvar. Tente novamente.</InlineError>}
+            {mutation.isError && (
+              <InlineError>
+                Não foi possível salvar. Tente novamente.
+              </InlineError>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
-            <Button type="button" size="sm" variant="outline" onClick={onClose} disabled={mutation.isPending}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onClose}
+              disabled={mutation.isPending}
+            >
               Cancelar
             </Button>
             <Button

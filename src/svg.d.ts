@@ -4,6 +4,7 @@
 // real do projeto (`import Icon from "./x.svg"` → `<Icon className=... />`).
 declare module "*.svg" {
   import * as React from "react";
+
   const ReactComponent: React.FC<
     React.SVGProps<SVGSVGElement> & { title?: string }
   >;

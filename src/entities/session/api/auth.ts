@@ -1,13 +1,20 @@
-import { REFRESH_TIMEOUT_MS, apiGet, apiPost, apiPostVoid, sessionPost, sessionPostVoid } from "@/shared/lib/api/client";
 import {
-  ApiSessionSchema,
-  SessionSchema,
-  SessionUserSchema,
+  apiGet,
+  apiPost,
+  apiPostVoid,
+  REFRESH_TIMEOUT_MS,
+  sessionPost,
+  sessionPostVoid,
+} from "@/shared/lib/api/client";
+import {
   type ApiSession,
+  ApiSessionSchema,
   type Session,
+  SessionSchema,
   type SessionUser,
+  SessionUserSchema,
 } from "@/shared/lib/auth/session";
-import { LoginInputSchema, type LoginInput } from "../schema";
+import { type LoginInput, LoginInputSchema } from "../schema";
 
 const forwardedFor = (clientIp?: string) => ({
   signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
@@ -15,7 +22,10 @@ const forwardedFor = (clientIp?: string) => ({
 });
 
 /** POST /auth/login, server side only: the answer carries the refresh token. */
-export function login(input: LoginInput, clientIp?: string): Promise<ApiSession> {
+export function login(
+  input: LoginInput,
+  clientIp?: string,
+): Promise<ApiSession> {
   const body = LoginInputSchema.parse(input);
   return apiPost("/auth/login", body, ApiSessionSchema, forwardedFor(clientIp));
 }
@@ -31,8 +41,16 @@ export function getCurrentUser(): Promise<SessionUser> {
 }
 
 /** POST /auth/refresh, server side only — rotaciona o par de tokens. */
-export function refreshSession(refreshToken: string, clientIp?: string): Promise<ApiSession> {
-  return apiPost("/auth/refresh", { refreshToken }, ApiSessionSchema, forwardedFor(clientIp));
+export function refreshSession(
+  refreshToken: string,
+  clientIp?: string,
+): Promise<ApiSession> {
+  return apiPost(
+    "/auth/refresh",
+    { refreshToken },
+    ApiSessionSchema,
+    forwardedFor(clientIp),
+  );
 }
 
 /** Browser sign-in through the panel, which keeps the refresh token in an HttpOnly cookie. */

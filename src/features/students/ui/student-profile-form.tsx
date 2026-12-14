@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
+import { type FormEvent, useId, useState } from "react";
+import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
-import InputField from "@/components/form/input/InputField";
+import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -28,8 +28,14 @@ const WEIGHT_UNIT_LABEL: Record<UnitSystem, string> = {
   lb: "lb",
 };
 
-const GOAL_OPTIONS = Object.entries(GOAL_LABEL).map(([value, label]) => ({ value, label }));
-const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([value, label]) => ({ value, label }));
+const GOAL_OPTIONS = Object.entries(GOAL_LABEL).map(([value, label]) => ({
+  value,
+  label,
+}));
+const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([value, label]) => ({
+  value,
+  label,
+}));
 const UNIT_OPTIONS = [
   { value: "kg", label: "Quilos (kg)" },
   { value: "lb", label: "Libras (lb)" },
@@ -48,7 +54,8 @@ function snapshotFromAthlete(athlete: Athlete): FormSnapshot {
     goal: athlete.goal,
     experienceLevel: athlete.experienceLevel,
     unitSystem: athlete.unitSystem,
-    bodyweight: athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "",
+    bodyweight:
+      athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "",
     restrictions: athlete.restrictions.join(", "),
   };
 }
@@ -75,11 +82,15 @@ export interface StudentProfileFormState {
  * sobreviver à troca de abas, então quem chama este hook é o dono da tela,
  * não o componente de aba que monta e desmonta.
  */
-export function useStudentProfileForm(athlete: Athlete): StudentProfileFormState {
+export function useStudentProfileForm(
+  athlete: Athlete,
+): StudentProfileFormState {
   const [initial] = useState(() => snapshotFromAthlete(athlete));
 
   const [goal, setGoal] = useState<Goal>(initial.goal);
-  const [experienceLevel, setExperienceLevel] = useState<Experience>(initial.experienceLevel);
+  const [experienceLevel, setExperienceLevel] = useState<Experience>(
+    initial.experienceLevel,
+  );
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(initial.unitSystem);
   const [bodyweight, setBodyweight] = useState(initial.bodyweight);
   const [restrictions, setRestrictions] = useState(initial.restrictions);
@@ -115,10 +126,17 @@ export function useStudentProfileForm(athlete: Athlete): StudentProfileFormState
       },
       {
         onSuccess: () => {
-          setSavedSnapshot({ goal, experienceLevel, unitSystem, bodyweight, restrictions });
+          setSavedSnapshot({
+            goal,
+            experienceLevel,
+            unitSystem,
+            bodyweight,
+            restrictions,
+          });
           toast.success("Alterações salvas.");
         },
-        onError: () => setErrorMessage("Não foi possível salvar. Tente novamente."),
+        onError: () =>
+          setErrorMessage("Não foi possível salvar. Tente novamente."),
       },
     );
   }
@@ -218,7 +236,9 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
               />
             </div>
             <div className="max-w-[10rem]">
-              <Label htmlFor={weightId}>{`Peso corporal (${WEIGHT_UNIT_LABEL[unitSystem]})`}</Label>
+              <Label
+                htmlFor={weightId}
+              >{`Peso corporal (${WEIGHT_UNIT_LABEL[unitSystem]})`}</Label>
               <InputField
                 id={weightId}
                 type="number"
@@ -235,7 +255,10 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
         </section>
 
         <section className="border-t border-gray-200 pt-6 dark:border-stroke-dark">
-          <h3 id={restrictionsHeadingId} className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+          <h3
+            id={restrictionsHeadingId}
+            className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90"
+          >
             Restrições
           </h3>
           <InputField
@@ -248,7 +271,10 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
             aria-labelledby={restrictionsHeadingId}
             aria-describedby={restrictionsHintId}
           />
-          <p id={restrictionsHintId} className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400">
+          <p
+            id={restrictionsHintId}
+            className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400"
+          >
             Separe várias restrições por vírgula.
           </p>
         </section>

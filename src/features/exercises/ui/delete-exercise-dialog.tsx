@@ -13,7 +13,10 @@ interface DeleteExerciseDialogProps {
   onClose: () => void;
 }
 
-export function DeleteExerciseDialog({ exercise, onClose }: DeleteExerciseDialogProps) {
+export function DeleteExerciseDialog({
+  exercise,
+  onClose,
+}: DeleteExerciseDialogProps) {
   const headingId = useId();
   const toast = useToast();
   const mutation = useDeleteExercise();
@@ -34,21 +37,34 @@ export function DeleteExerciseDialog({ exercise, onClose }: DeleteExerciseDialog
   }
 
   return (
-    <Modal isOpen={exercise !== null} onClose={handleClose} ariaLabelledBy={headingId} className="max-w-md mx-4">
+    <Modal
+      isOpen={exercise !== null}
+      onClose={handleClose}
+      ariaLabelledBy={headingId}
+      className="max-w-md mx-4"
+    >
       <div className="p-6 sm:p-8">
-        <h2 id={headingId} className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+        <h2
+          id={headingId}
+          className="text-title-sm font-semibold text-gray-800 dark:text-white/90"
+        >
           Excluir exercício
         </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Tem certeza que quer excluir{" "}
-          <span className="font-semibold text-gray-800 dark:text-white/90">{exercise?.name}</span>? Ele sai do
-          catálogo e do seletor de treinos.
+          <span className="font-semibold text-gray-800 dark:text-white/90">
+            {exercise?.name}
+          </span>
+          ? Ele sai do catálogo e do seletor de treinos.
         </p>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
-          Planos já atribuídos não mudam. Modelos que usam este exercício continuam com ele.
+          Planos já atribuídos não mudam. Modelos que usam este exercício
+          continuam com ele.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível excluir. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível excluir. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

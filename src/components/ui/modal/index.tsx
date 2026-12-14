@@ -1,5 +1,6 @@
 "use client";
-import React, { useRef, useEffect } from "react";
+import type React from "react";
+import { useEffect, useRef } from "react";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 
 interface ModalProps {

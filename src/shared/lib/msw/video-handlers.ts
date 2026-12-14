@@ -1,12 +1,21 @@
-import { http, HttpResponse, delay } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
-import { extractYoutubeVideoId, youtubeThumbnailUrl, type Video, type Playback } from "@/entities/video";
+import { delay, HttpResponse, http } from "msw";
 import type { ExerciseDemo } from "@/entities/exercise-demo";
+import {
+  extractYoutubeVideoId,
+  type Playback,
+  type Video,
+  youtubeThumbnailUrl,
+} from "@/entities/video";
+import { API_BASE } from "@/shared/lib/api/client";
 
-const unauthorized = (request: Request) => !request.headers.get("Authorization");
+const unauthorized = (request: Request) =>
+  !request.headers.get("Authorization");
 
 function apiError(status: number, code: string, message: string) {
-  return HttpResponse.json({ error: { code, message, details: {} } }, { status });
+  return HttpResponse.json(
+    { error: { code, message, details: {} } },
+    { status },
+  );
 }
 
 function nowIso(): string {
@@ -14,7 +23,12 @@ function nowIso(): string {
 }
 
 export function devVideos(): Video[] {
-  const base = { coachId: "coach_1", errorReason: null, verifiedAt: null, updatedAt: nowIso() };
+  const base = {
+    coachId: "coach_1",
+    errorReason: null,
+    verifiedAt: null,
+    updatedAt: nowIso(),
+  };
   return [
     {
       id: "vid_1",
@@ -72,7 +86,12 @@ export function devVideos(): Video[] {
 }
 
 let videos: Video[] = devVideos();
-let demos: Array<{ exerciseId: string; videoId: string; isPrimary: boolean; coachNote: string | null }> = [];
+let demos: Array<{
+  exerciseId: string;
+  videoId: string;
+  isPrimary: boolean;
+  coachNote: string | null;
+}> = [];
 let storageAvailable = true;
 const uploadedVideoIds = new Set<string>();
 const storageKeyByVideoId = new Map<string, string>();
@@ -105,7 +124,10 @@ function resolvePlayback(video: Video): Playback {
   }
 
   if (video.status !== "ready") {
-    return { kind: "unavailable", reason: video.errorReason ?? `Video is ${video.status}.` };
+    return {
+      kind: "unavailable",
+      reason: video.errorReason ?? `Video is ${video.status}.`,
+    };
   }
 
   return {
@@ -116,7 +138,12 @@ function resolvePlayback(video: Video): Playback {
   };
 }
 
-function toDemo(record: { exerciseId: string; videoId: string; isPrimary: boolean; coachNote: string | null }): ExerciseDemo | null {
+function toDemo(record: {
+  exerciseId: string;
+  videoId: string;
+  isPrimary: boolean;
+  coachNote: string | null;
+}): ExerciseDemo | null {
   const video = videos.find((v) => v.id === record.videoId);
   if (!video) return null;
   const ownedByCoach = video.coachId === "coach_1";
@@ -129,7 +156,9 @@ function toDemo(record: { exerciseId: string; videoId: string; isPrimary: boolea
     source: video.source,
     performerGender: video.performerGender,
     ownedByCoach,
-    coach: ownedByCoach ? { id: "coach_1", name: "Você", avatarUrl: null } : null,
+    coach: ownedByCoach
+      ? { id: "coach_1", name: "Você", avatarUrl: null }
+      : null,
     playback: resolvePlayback(video),
   };
 }
@@ -150,13 +179,22 @@ export const videoHandlers = [
     const owner = url.searchParams.get("owner");
 
     let filtered = videos;
-    if (owner) filtered = filtered.filter((v) => (owner === "mine") === (v.coachId !== null));
+    if (owner)
+      filtered = filtered.filter(
+        (v) => (owner === "mine") === (v.coachId !== null),
+      );
     if (status) filtered = filtered.filter((v) => v.status === status);
     if (source) filtered = filtered.filter((v) => v.source === source);
-    if (performerGender) filtered = filtered.filter((v) => v.performerGender === performerGender);
-    if (search) filtered = filtered.filter((v) => v.title.toLowerCase().includes(search));
+    if (performerGender)
+      filtered = filtered.filter((v) => v.performerGender === performerGender);
+    if (search)
+      filtered = filtered.filter((v) => v.title.toLowerCase().includes(search));
     if (linkedToExerciseId) {
-      const linkedIds = new Set(demos.filter((d) => d.exerciseId === linkedToExerciseId).map((d) => d.videoId));
+      const linkedIds = new Set(
+        demos
+          .filter((d) => d.exerciseId === linkedToExerciseId)
+          .map((d) => d.videoId),
+      );
       filtered = filtered.filter((v) => linkedIds.has(v.id));
     }
 
@@ -175,10 +213,19 @@ export const videoHandlers = [
 
   http.post(`${API_BASE}/videos/youtube`, async ({ request }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
-    const body = (await request.json()) as { url: string; title: string; performerGender?: "male" | "female" | "all" };
+    const body = (await request.json()) as {
+      url: string;
+      title: string;
+      performerGender?: "male" | "female" | "all";
+    };
 
     const youtubeVideoId = extractYoutubeVideoId(body.url);
-    if (!youtubeVideoId) return apiError(400, "INVALID_YOUTUBE_URL", "Could not read a YouTube id from this URL.");
+    if (!youtubeVideoId)
+      return apiError(
+        400,
+        "INVALID_YOUTUBE_URL",
+        "Could not read a YouTube id from this URL.",
+      );
 
     const video: Video = {
       id: `vid_${++idSeq}`,
@@ -197,13 +244,20 @@ export const videoHandlers = [
     };
     videos = [video, ...videos];
 
-    return HttpResponse.json({ ...video, playback: resolvePlayback(video) }, { status: 201 });
+    return HttpResponse.json(
+      { ...video, playback: resolvePlayback(video) },
+      { status: 201 },
+    );
   }),
 
   http.post(`${API_BASE}/videos/uploads`, async ({ request }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     if (!storageAvailable) {
-      return apiError(503, "STORAGE_UNAVAILABLE", "Object storage is not configured on this environment.");
+      return apiError(
+        503,
+        "STORAGE_UNAVAILABLE",
+        "Object storage is not configured on this environment.",
+      );
     }
 
     const body = (await request.json()) as {
@@ -257,8 +311,18 @@ export const videoHandlers = [
     const id = String(params.id);
     const video = videos.find((v) => v.id === id);
     if (!video) return apiError(404, "VIDEO_NOT_FOUND", "Video not found.");
-    if (video.source !== "upload") return apiError(400, "NOT_AN_UPLOAD", "This video was not created as an upload.");
-    if (!uploadedVideoIds.has(id)) return apiError(409, "UPLOAD_NOT_FOUND", "No uploaded object found for this video.");
+    if (video.source !== "upload")
+      return apiError(
+        400,
+        "NOT_AN_UPLOAD",
+        "This video was not created as an upload.",
+      );
+    if (!uploadedVideoIds.has(id))
+      return apiError(
+        409,
+        "UPLOAD_NOT_FOUND",
+        "No uploaded object found for this video.",
+      );
 
     video.status = "ready";
     video.errorReason = null;
@@ -272,10 +336,16 @@ export const videoHandlers = [
     const video = videos.find((v) => v.id === params.id);
     if (!video) return apiError(404, "VIDEO_NOT_FOUND", "Video not found.");
 
-    const body = (await request.json()) as { title?: string; performerGender?: "male" | "female" | "all"; verified?: boolean };
+    const body = (await request.json()) as {
+      title?: string;
+      performerGender?: "male" | "female" | "all";
+      verified?: boolean;
+    };
     if (body.title !== undefined) video.title = body.title;
-    if (body.performerGender !== undefined) video.performerGender = body.performerGender;
-    if (body.verified !== undefined) video.verifiedAt = body.verified ? nowIso() : null;
+    if (body.performerGender !== undefined)
+      video.performerGender = body.performerGender;
+    if (body.verified !== undefined)
+      video.verifiedAt = body.verified ? nowIso() : null;
     video.updatedAt = nowIso();
 
     return HttpResponse.json(video);
@@ -303,35 +373,59 @@ export const videoHandlers = [
       });
     }
 
-    const result = matches.map(toDemo).filter((d): d is ExerciseDemo => d !== null);
+    const result = matches
+      .map(toDemo)
+      .filter((d): d is ExerciseDemo => d !== null);
     return HttpResponse.json(result);
   }),
 
   http.post(`${API_BASE}/exercises/:id/demos`, async ({ request, params }) => {
     if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
     const exerciseId = String(params.id);
-    const body = (await request.json()) as { videoId: string; isPrimary?: boolean; coachNote?: string | null };
+    const body = (await request.json()) as {
+      videoId: string;
+      isPrimary?: boolean;
+      coachNote?: string | null;
+    };
 
     const video = videos.find((v) => v.id === body.videoId);
     if (!video) return apiError(404, "VIDEO_NOT_FOUND", "Video not found.");
 
     const isPrimary = body.isPrimary ?? false;
     if (isPrimary) {
-      demos = demos.map((d) => (d.exerciseId === exerciseId ? { ...d, isPrimary: false } : d));
+      demos = demos.map((d) =>
+        d.exerciseId === exerciseId ? { ...d, isPrimary: false } : d,
+      );
     }
 
-    const record = { exerciseId, videoId: body.videoId, isPrimary, coachNote: body.coachNote ?? null };
-    const existingIdx = demos.findIndex((d) => d.exerciseId === exerciseId && d.videoId === body.videoId);
-    demos = existingIdx === -1 ? [...demos, record] : demos.map((d, i) => (i === existingIdx ? record : d));
+    const record = {
+      exerciseId,
+      videoId: body.videoId,
+      isPrimary,
+      coachNote: body.coachNote ?? null,
+    };
+    const existingIdx = demos.findIndex(
+      (d) => d.exerciseId === exerciseId && d.videoId === body.videoId,
+    );
+    demos =
+      existingIdx === -1
+        ? [...demos, record]
+        : demos.map((d, i) => (i === existingIdx ? record : d));
 
     return HttpResponse.json(record, { status: 201 });
   }),
 
-  http.delete(`${API_BASE}/exercises/:id/demos/:videoId`, ({ request, params }) => {
-    if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
-    const before = demos.length;
-    demos = demos.filter((d) => !(d.exerciseId === params.id && d.videoId === params.videoId));
-    if (demos.length === before) return apiError(404, "DEMO_NOT_FOUND", "Demo link not found.");
-    return new HttpResponse(null, { status: 204 });
-  }),
+  http.delete(
+    `${API_BASE}/exercises/:id/demos/:videoId`,
+    ({ request, params }) => {
+      if (unauthorized(request)) return new HttpResponse(null, { status: 401 });
+      const before = demos.length;
+      demos = demos.filter(
+        (d) => !(d.exerciseId === params.id && d.videoId === params.videoId),
+      );
+      if (demos.length === before)
+        return apiError(404, "DEMO_NOT_FOUND", "Demo link not found.");
+      return new HttpResponse(null, { status: 204 });
+    },
+  ),
 ];

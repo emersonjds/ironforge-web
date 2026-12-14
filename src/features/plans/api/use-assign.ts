@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { assignPlanTemplate } from "@/shared/lib/api/plans";
 import type { AssignInput, Assignment } from "@/entities/plan";
+import { assignPlanTemplate } from "@/shared/lib/api/plans";
 
 /** Mutation hook para atribuir um template de treino a um único aluno. */
 export function useAssign(templateId: string) {

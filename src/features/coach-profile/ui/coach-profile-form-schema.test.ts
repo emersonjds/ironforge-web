@@ -10,10 +10,16 @@ const values = {
 
 describe("CoachProfileFormSchema", () => {
   it("accepts a 500-character bio", () => {
-    expect(CoachProfileFormSchema.safeParse({ ...values, bio: "a".repeat(500) }).success).toBe(true);
+    expect(
+      CoachProfileFormSchema.safeParse({ ...values, bio: "a".repeat(500) })
+        .success,
+    ).toBe(true);
   });
 
   it("rejects a 501-character bio", () => {
-    expect(CoachProfileFormSchema.safeParse({ ...values, bio: "a".repeat(501) }).success).toBe(false);
+    expect(
+      CoachProfileFormSchema.safeParse({ ...values, bio: "a".repeat(501) })
+        .success,
+    ).toBe(false);
   });
 });

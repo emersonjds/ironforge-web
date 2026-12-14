@@ -11,5 +11,9 @@ export function getNotifications() {
 
 /** POST /notifications/read — marca as notificações informadas como lidas. */
 export function markNotificationsRead(ids: string[]) {
-  return apiPost("/notifications/read", { ids }, MarkNotificationsReadResponseSchema);
+  return apiPost(
+    "/notifications/read",
+    { ids },
+    MarkNotificationsReadResponseSchema,
+  );
 }

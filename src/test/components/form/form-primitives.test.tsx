@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import Checkbox from "@/components/form/input/Checkbox";
+import InputField from "@/components/form/input/InputField";
 import Radio from "@/components/form/input/Radio";
 import TextArea from "@/components/form/input/TextArea";
-import InputField from "@/components/form/input/InputField";
-import Checkbox from "@/components/form/input/Checkbox";
 import { Dropdown } from "@/components/ui/dropdown/Dropdown";
 import { DropdownItem } from "@/components/ui/dropdown/DropdownItem";
 
@@ -12,8 +12,22 @@ describe("Radio", () => {
     const onChange = vi.fn();
     render(
       <>
-        <Radio id="r-a" name="g" value="a" label="Opção A" checked={false} onChange={onChange} />
-        <Radio id="r-b" name="g" value="b" label="Opção B" checked onChange={onChange} />
+        <Radio
+          id="r-a"
+          name="g"
+          value="a"
+          label="Opção A"
+          checked={false}
+          onChange={onChange}
+        />
+        <Radio
+          id="r-b"
+          name="g"
+          value="b"
+          label="Opção B"
+          checked
+          onChange={onChange}
+        />
       </>,
     );
     expect(screen.getByLabelText("Opção B")).toBeChecked();
@@ -23,7 +37,17 @@ describe("Radio", () => {
 
   it("is disabled and ignores clicks when disabled", () => {
     const onChange = vi.fn();
-    render(<Radio id="r-c" name="g" value="c" label="Opção C" checked={false} disabled onChange={onChange} />);
+    render(
+      <Radio
+        id="r-c"
+        name="g"
+        value="c"
+        label="Opção C"
+        checked={false}
+        disabled
+        onChange={onChange}
+      />,
+    );
     expect(screen.getByLabelText("Opção C")).toBeDisabled();
     fireEvent.click(screen.getByLabelText("Opção C"));
     expect(onChange).not.toHaveBeenCalled();
@@ -65,7 +89,15 @@ describe("InputField", () => {
 
 describe("Checkbox", () => {
   it("shows the disabled state and its label", () => {
-    render(<Checkbox id="c" label="Aceito" checked={false} disabled onChange={vi.fn()} />);
+    render(
+      <Checkbox
+        id="c"
+        label="Aceito"
+        checked={false}
+        disabled
+        onChange={vi.fn()}
+      />,
+    );
     expect(screen.getByLabelText("Aceito")).toBeDisabled();
   });
 });

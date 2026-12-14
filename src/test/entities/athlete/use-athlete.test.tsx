@@ -1,16 +1,17 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { waitFor } from "@testing-library/react";
-import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
 import { useAthlete } from "@/entities/athlete";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
 import { ApiError } from "@/shared/lib/api/client";
+import { resetAthletes } from "@/shared/lib/msw/handlers";
 
 afterEach(() => resetAthletes());
 
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

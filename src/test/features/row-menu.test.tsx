@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RowMenu } from "@/features/videos/ui/row-menu";
 import { devVideos } from "@/shared/lib/msw/video-handlers";
 
@@ -7,15 +7,31 @@ const ownVideo = devVideos().find((video) => video.coachId !== null)!;
 const catalogVideo = devVideos().find((video) => video.coachId === null)!;
 
 function renderMenu(video = ownVideo) {
-  const handlers = { onEdit: vi.fn(), onLink: vi.fn(), onDelete: vi.fn(), onPreview: vi.fn() };
+  const handlers = {
+    onEdit: vi.fn(),
+    onLink: vi.fn(),
+    onDelete: vi.fn(),
+    onPreview: vi.fn(),
+  };
   render(<RowMenu video={video} {...handlers} />);
   return handlers;
 }
 
-const trigger = (video = ownVideo) => screen.getByRole("button", { name: `Ações para ${video.title}` });
+const trigger = (video = ownVideo) =>
+  screen.getByRole("button", { name: `Ações para ${video.title}` });
 
 function rect(top: number, height: number, right: number): DOMRect {
-  return { x: right - 40, y: top, top, height, bottom: top + height, left: right - 40, right, width: 40, toJSON: () => ({}) };
+  return {
+    x: right - 40,
+    y: top,
+    top,
+    height,
+    bottom: top + height,
+    left: right - 40,
+    right,
+    width: 40,
+    toJSON: () => ({}),
+  };
 }
 
 afterEach(() => {
@@ -52,9 +68,15 @@ describe("RowMenu", () => {
   it("hides edit and delete for a catalog video", () => {
     renderMenu(catalogVideo);
     fireEvent.click(trigger(catalogVideo));
-    expect(screen.getByRole("menuitem", { name: "Assistir" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Editar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Excluir" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Assistir" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Editar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Excluir" }),
+    ).not.toBeInTheDocument();
   });
 
   it("closes on Escape and returns focus to the trigger, ignoring other keys", () => {
@@ -89,7 +111,9 @@ describe("RowMenu", () => {
   });
 
   it("opens above the trigger when there is no room below", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect(window.innerHeight - 20, 200, 300));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      rect(window.innerHeight - 20, 200, 300),
+    );
     renderMenu();
     fireEvent.click(trigger());
 

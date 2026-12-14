@@ -1,6 +1,6 @@
-import { http, HttpResponse } from "msw";
-import { API_BASE } from "@/shared/lib/api/client";
+import { HttpResponse, http } from "msw";
 import type { PublicCoachProfile } from "@/entities/coach-profile";
+import { API_BASE } from "@/shared/lib/api/client";
 
 // Diretório de perfis públicos por slug — espelha o subconjunto público do
 // coach de coach-profile-handlers.ts (sem id/email/maxAthletes/activeAthleteCount).

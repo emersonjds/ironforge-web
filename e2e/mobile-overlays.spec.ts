@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Regressão de posicionamento dos overlays no celular (SPA-198, SPA-200).
@@ -37,7 +37,9 @@ test.describe("Overlays no celular", () => {
     await login(page);
   });
 
-  test("o painel de notificações abre inteiro dentro da tela", async ({ page }) => {
+  test("o painel de notificações abre inteiro dentro da tela", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "Mais opções" }).click();
     await page.getByRole("button", { name: /Notificações/i }).click();
 
@@ -53,19 +55,28 @@ test.describe("Overlays no celular", () => {
     await page.getByRole("button", { name: "Mais opções" }).click();
     await page.getByRole("button", { name: /João/ }).click();
 
-    await expect(page.getByRole("link", { name: "Editar perfil" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Editar perfil" }),
+    ).toBeVisible();
     expect(await fitsInViewport(page, "a[href='/profile']")).toBe(true);
   });
 
-  test("o botão de salvar do formulário de vídeo fica sempre visível", async ({ page }) => {
+  test("o botão de salvar do formulário de vídeo fica sempre visível", async ({
+    page,
+  }) => {
     await page.goto("/videos");
-    await page.getByRole("button", { name: /Adicionar vídeo/i }).first().click();
+    await page
+      .getByRole("button", { name: /Adicionar vídeo/i })
+      .first()
+      .click();
 
     const save = page.getByRole("button", { name: /^Salvar/ });
     await expect(save).toBeVisible();
 
     const box = await save.boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height,
+    );
   });
 });

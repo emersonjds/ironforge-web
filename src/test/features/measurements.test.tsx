@@ -1,11 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { delay, http, HttpResponse } from "msw";
+import { delay, HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+import { MeasurementsCard } from "@/features/measurements";
+import { API_BASE } from "@/shared/lib/api/client";
+import {
+  clearMeasurements,
+  resetMeasurements,
+} from "@/shared/lib/msw/measurement-handlers";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
-import { MeasurementsCard } from "@/features/measurements";
-import { clearMeasurements, resetMeasurements } from "@/shared/lib/msw/measurement-handlers";
 
 const ATHLETE = "ath_1";
 
@@ -14,11 +17,15 @@ afterEach(() => {
 });
 
 function renderCard(athleteId = ATHLETE) {
-  return renderWithProviders(<MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />);
+  return renderWithProviders(
+    <MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />,
+  );
 }
 
 function renderCardWithToasts(athleteId = ATHLETE) {
-  return renderWithToasts(<MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />);
+  return renderWithToasts(
+    <MeasurementsCard athleteId={athleteId} athleteName="Bruno Aluno" />,
+  );
 }
 
 /** Circunferências, observação e fotos vivem na linha de detalhe da tabela. */
@@ -51,48 +58,61 @@ describe("medidas do aluno", () => {
     clearMeasurements();
     renderCard();
 
-    expect(await screen.findByText(/nenhuma medida registrada/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /registrar a primeira medida/i })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/nenhuma medida registrada/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /registrar a primeira medida/i }),
+    ).toBeInTheDocument();
   });
 
   it("registra uma medida omitindo os campos deixados em branco e confirma com um toast", async () => {
     const bodies: Record<string, unknown>[] = [];
     server.use(
-      http.post(`${API_BASE}/athletes/:id/measurements`, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>;
-        bodies.push(body);
+      http.post(
+        `${API_BASE}/athletes/:id/measurements`,
+        async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          bodies.push(body);
 
-        return HttpResponse.json(
-          {
-            id: "m9",
-            athleteId: ATHLETE,
-            recordedBy: "coach-1",
-            bodyFatPercent: null,
-            chestCm: null,
-            waistCm: null,
-            hipCm: null,
-            rightArmCm: null,
-            leftArmCm: null,
-            rightThighCm: null,
-            leftThighCm: null,
-            calfCm: null,
-            notes: null,
-            version: 1,
-            createdAt: "2026-08-25T00:00:00.000Z",
-            updatedAt: "2026-08-25T00:00:00.000Z",
-            ...body,
-          },
-          { status: 201 },
-        );
-      }),
+          return HttpResponse.json(
+            {
+              id: "m9",
+              athleteId: ATHLETE,
+              recordedBy: "coach-1",
+              bodyFatPercent: null,
+              chestCm: null,
+              waistCm: null,
+              hipCm: null,
+              rightArmCm: null,
+              leftArmCm: null,
+              rightThighCm: null,
+              leftThighCm: null,
+              calfCm: null,
+              notes: null,
+              version: 1,
+              createdAt: "2026-08-25T00:00:00.000Z",
+              updatedAt: "2026-08-25T00:00:00.000Z",
+              ...body,
+            },
+            { status: 201 },
+          );
+        },
+      ),
     );
 
     renderCardWithToasts();
-    fireEvent.click(await screen.findByRole("button", { name: /nova medida/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /nova medida/i }),
+    );
 
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/data/i), { target: { value: "2026-08-25" } });
-    fireEvent.change(within(dialog).getByLabelText(/peso/i), { target: { value: "84" } });
+    fireEvent.change(within(dialog).getByLabelText(/data/i), {
+      target: { value: "2026-08-25" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/peso/i), {
+      target: { value: "84" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -103,35 +123,52 @@ describe("medidas do aluno", () => {
     expect(bodies[0]!.weightKg).toBe(84);
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Medida registrada.")).toBeInTheDocument();
+    expect(
+      await within(toastRegion).findByText("Medida registrada."),
+    ).toBeInTheDocument();
   });
 
   it("mostra erro inline no modal quando salvar a medida falha", async () => {
     server.use(
-      http.post(`${API_BASE}/athletes/:id/measurements`, () => new HttpResponse(null, { status: 500 })),
+      http.post(
+        `${API_BASE}/athletes/:id/measurements`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
 
     renderCard();
-    fireEvent.click(await screen.findByRole("button", { name: /nova medida/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /nova medida/i }),
+    );
 
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/data/i), { target: { value: "2026-08-25" } });
+    fireEvent.change(within(dialog).getByLabelText(/data/i), {
+      target: { value: "2026-08-25" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/não foi possível salvar/i);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      /não foi possível salvar/i,
+    );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("edita uma medida existente e confirma com um toast", async () => {
     renderCardWithToasts();
-    fireEvent.click((await screen.findAllByRole("button", { name: /editar medida/i }))[0]!);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /editar medida/i }))[0]!,
+    );
 
     const dialog = await screen.findByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText(/peso/i), { target: { value: "85" } });
+    fireEvent.change(within(dialog).getByLabelText(/peso/i), {
+      target: { value: "85" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Medida atualizada.")).toBeInTheDocument();
+    expect(
+      await within(toastRegion).findByText("Medida atualizada."),
+    ).toBeInTheDocument();
   });
 
   it("apaga uma medida só depois da confirmação e mostra um toast", async () => {
@@ -145,37 +182,54 @@ describe("medidas do aluno", () => {
     );
 
     renderCardWithToasts();
-    fireEvent.click((await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!,
+    );
 
     expect(deletes).toHaveLength(0);
 
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /apagar|confirmar|excluir/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /apagar|confirmar|excluir/i }),
+    );
 
     await waitFor(() => expect(deletes).toEqual(["m2"]));
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Medida apagada.")).toBeInTheDocument();
+    expect(
+      await within(toastRegion).findByText("Medida apagada."),
+    ).toBeInTheDocument();
   });
 
   it("mostra erro inline no modal quando apagar a medida falha", async () => {
     server.use(
-      http.delete(`${API_BASE}/measurements/:id`, () => new HttpResponse(null, { status: 500 })),
+      http.delete(
+        `${API_BASE}/measurements/:id`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
 
     renderCard();
-    fireEvent.click((await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!,
+    );
 
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /apagar|confirmar|excluir/i }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /apagar|confirmar|excluir/i }),
+    );
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/não foi possível apagar/i);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      /não foi possível apagar/i,
+    );
   });
 
   it("não quebra quando o aluno é de outro personal e a API responde 404", async () => {
     renderCard("ath_outsider");
 
-    expect(await screen.findByText(/medidas indisponíveis/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/medidas indisponíveis/i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -232,7 +286,9 @@ describe("medidas do aluno", () => {
     Object.defineProperty(tooBig, "size", { value: 16 * 1024 * 1024 });
     fireEvent.change(input, { target: { files: [tooBig] } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/15\s?MB|muito grande|tamanho/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /15\s?MB|muito grande|tamanho/i,
+    );
     expect(uploads).toBe(0);
   });
 
@@ -253,7 +309,9 @@ describe("medidas do aluno", () => {
 
     const input = await screen.findByLabelText(/enviar foto — lateral/i);
     fireEvent.change(input, {
-      target: { files: [new File(["x"], "treino.pdf", { type: "application/pdf" })] },
+      target: {
+        files: [new File(["x"], "treino.pdf", { type: "application/pdf" })],
+      },
     });
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
@@ -263,19 +321,25 @@ describe("medidas do aluno", () => {
   it("sobe a foto reservando, enviando ao storage e confirmando", async () => {
     const steps: string[] = [];
     server.use(
-      http.post(`${API_BASE}/measurements/:id/photos/uploads`, async ({ request }) => {
-        const body = (await request.json()) as { angle: string; sizeBytes: number };
-        steps.push(`reserve:${body.angle}:${body.sizeBytes}`);
+      http.post(
+        `${API_BASE}/measurements/:id/photos/uploads`,
+        async ({ request }) => {
+          const body = (await request.json()) as {
+            angle: string;
+            sizeBytes: number;
+          };
+          steps.push(`reserve:${body.angle}:${body.sizeBytes}`);
 
-        return HttpResponse.json(
-          {
-            photoId: "p9",
-            uploadUrl: "https://storage.local/upload/p9",
-            expiresAt: new Date().toISOString(),
-          },
-          { status: 201 },
-        );
-      }),
+          return HttpResponse.json(
+            {
+              photoId: "p9",
+              uploadUrl: "https://storage.local/upload/p9",
+              expiresAt: new Date().toISOString(),
+            },
+            { status: 201 },
+          );
+        },
+      ),
       http.put("https://storage.local/upload/p9", () => {
         steps.push("put");
 
@@ -308,15 +372,22 @@ describe("medidas do aluno", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     // O binário nunca passa pela API: reserva, PUT direto no storage, confirma.
-    await waitFor(() => expect(steps).toEqual(["reserve:side:8", "put", "complete"]));
+    await waitFor(() =>
+      expect(steps).toEqual(["reserve:side:8", "put", "complete"]),
+    );
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
-    expect(await within(toastRegion).findByText("Foto enviada.")).toBeInTheDocument();
+    expect(
+      await within(toastRegion).findByText("Foto enviada."),
+    ).toBeInTheDocument();
   });
 
   it("avisa quando a reserva do upload falha no servidor", async () => {
     server.use(
-      http.post(`${API_BASE}/measurements/:id/photos/uploads`, () => new HttpResponse(null, { status: 500 })),
+      http.post(
+        `${API_BASE}/measurements/:id/photos/uploads`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
     );
 
     renderCard();
@@ -329,7 +400,9 @@ describe("medidas do aluno", () => {
     Object.defineProperty(file, "size", { value: 8 });
     fireEvent.change(input, { target: { files: [file] } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/falha no envio/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /falha no envio/i,
+    );
   });
 
   describe("estado pendente", () => {
@@ -340,35 +413,53 @@ describe("medidas do aluno", () => {
     it("salvar medida trava o botão com 'Salvando…'", async () => {
       server.use(http.patch(`${API_BASE}/measurements/:id`, neverResolves));
       renderCard();
-      fireEvent.click((await screen.findAllByRole("button", { name: /editar medida/i }))[0]!);
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /editar medida/i }))[0]!,
+      );
 
       const dialog = await screen.findByRole("dialog");
-      fireEvent.change(within(dialog).getByLabelText(/peso/i), { target: { value: "85" } });
+      fireEvent.change(within(dialog).getByLabelText(/peso/i), {
+        target: { value: "85" },
+      });
       fireEvent.click(within(dialog).getByRole("button", { name: /salvar/i }));
 
-      expect(await within(dialog).findByRole("button", { name: "Salvando…" })).toBeDisabled();
+      expect(
+        await within(dialog).findByRole("button", { name: "Salvando…" }),
+      ).toBeDisabled();
     });
 
     it("apagar medida trava o botão com 'Apagando…'", async () => {
       server.use(http.delete(`${API_BASE}/measurements/:id`, neverResolves));
       renderCard();
-      fireEvent.click((await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!);
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /apagar medida/i }))[0]!,
+      );
 
       const dialog = await screen.findByRole("dialog");
-      fireEvent.click(within(dialog).getByRole("button", { name: /apagar medida/i }));
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: /apagar medida/i }),
+      );
 
-      expect(await within(dialog).findByRole("button", { name: "Apagando…" })).toBeDisabled();
+      expect(
+        await within(dialog).findByRole("button", { name: "Apagando…" }),
+      ).toBeDisabled();
     });
 
     it("enviar foto mostra 'Enviando…' enquanto a reserva não responde", async () => {
-      server.use(http.post(`${API_BASE}/measurements/:id/photos/uploads`, neverResolves));
+      server.use(
+        http.post(`${API_BASE}/measurements/:id/photos/uploads`, neverResolves),
+      );
       renderCard();
       await screen.findByText(/83,2 kg|83.2 kg/);
       openDetail();
-      fireEvent.click(screen.getAllByRole("button", { name: /ver fotos/i })[0]!);
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /ver fotos/i })[0]!,
+      );
 
       const input = await screen.findByLabelText(/enviar foto — lateral/i);
-      const file = new File(["conteudo"], "lateral.jpg", { type: "image/jpeg" });
+      const file = new File(["conteudo"], "lateral.jpg", {
+        type: "image/jpeg",
+      });
       Object.defineProperty(file, "size", { value: 8 });
       fireEvent.change(input, { target: { files: [file] } });
 

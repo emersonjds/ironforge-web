@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
-import Label from "@/components/form/Label";
-import Input from "@/components/form/input/InputField";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import Checkbox from "@/components/form/input/Checkbox";
+import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
-import { useExercises } from "../api/use-exercises";
+import Label from "@/components/form/Label";
 import { useExerciseDemos } from "../api/use-exercise-demos";
+import { useExercises } from "../api/use-exercises";
 
 export interface LinkExerciseValue {
   exerciseId: string | null;
@@ -26,7 +26,13 @@ interface LinkExerciseFieldProps {
 
 const NOTE_MAX = 280;
 
-export function LinkExerciseField({ value, onChange, currentVideoId, disabled, showPrimaryOption = true }: LinkExerciseFieldProps) {
+export function LinkExerciseField({
+  value,
+  onChange,
+  currentVideoId,
+  disabled,
+  showPrimaryOption = true,
+}: LinkExerciseFieldProps) {
   const inputId = useId();
   const listboxId = useId();
   const noteId = useId();
@@ -40,7 +46,9 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
   const { data, isLoading } = useExercises(query);
   const options = data?.items ?? [];
   const { data: demos } = useExerciseDemos(value.exerciseId);
-  const currentPrimary = demos?.find((d) => d.isPrimary && d.videoId !== currentVideoId);
+  const currentPrimary = demos?.find(
+    (d) => d.isPrimary && d.videoId !== currentVideoId,
+  );
 
   function selectExercise(id: string, name: string) {
     onChange({ ...value, exerciseId: id, exerciseName: name });
@@ -50,7 +58,12 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
   }
 
   function clearExercise() {
-    onChange({ ...value, exerciseId: null, exerciseName: null, isPrimary: false });
+    onChange({
+      ...value,
+      exerciseId: null,
+      exerciseName: null,
+      isPrimary: false,
+    });
     setQuery("");
   }
 
@@ -87,7 +100,9 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
             role="combobox"
             aria-expanded={isOpen}
             aria-controls={listboxId}
-            aria-activedescendant={activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined}
+            aria-activedescendant={
+              activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined
+            }
             aria-describedby={resultsId}
             autoComplete="off"
             disabled={disabled}
@@ -97,7 +112,8 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
             onChange={(e) => {
               setQuery(e.target.value);
               setIsOpen(true);
-              if (value.exerciseId) onChange({ ...value, exerciseId: null, exerciseName: null });
+              if (value.exerciseId)
+                onChange({ ...value, exerciseId: null, exerciseName: null });
             }}
             onKeyDown={handleKeyDown}
           />
@@ -119,9 +135,13 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
               className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
             >
               {isLoading ? (
-                <li className="px-3 py-2 text-theme-sm text-gray-400">Buscando…</li>
+                <li className="px-3 py-2 text-theme-sm text-gray-400">
+                  Buscando…
+                </li>
               ) : options.length === 0 ? (
-                <li className="px-3 py-2 text-theme-sm text-gray-400">Nenhum exercício encontrado.</li>
+                <li className="px-3 py-2 text-theme-sm text-gray-400">
+                  Nenhum exercício encontrado.
+                </li>
               ) : (
                 options.map((option, index) => (
                   <li
@@ -147,7 +167,9 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
           )}
         </div>
         <p id={resultsId} role="status" aria-live="polite" className="sr-only">
-          {isOpen && !isLoading ? `${options.length} exercícios encontrados` : ""}
+          {isOpen && !isLoading
+            ? `${options.length} exercícios encontrados`
+            : ""}
         </p>
       </div>
 
@@ -157,11 +179,16 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
             <>
               <Checkbox
                 checked={value.isPrimary}
-                onChange={(checked) => onChange({ ...value, isPrimary: checked })}
+                onChange={(checked) =>
+                  onChange({ ...value, isPrimary: checked })
+                }
                 label="Usar como demonstração principal deste exercício"
               />
               {value.isPrimary && currentPrimary && (
-                <p role="status" className="text-theme-xs text-gray-500 dark:text-gray-400">
+                <p
+                  role="status"
+                  className="text-theme-xs text-gray-500 dark:text-gray-400"
+                >
                   ⓘ Substitui «{currentPrimary.title}» como principal.
                 </p>
               )}
@@ -170,14 +197,17 @@ export function LinkExerciseField({ value, onChange, currentVideoId, disabled, s
 
           <div>
             <Label htmlFor={noteId}>
-              Nota para o aluno <span className="font-normal text-gray-400">(opcional)</span>
+              Nota para o aluno{" "}
+              <span className="font-normal text-gray-400">(opcional)</span>
             </Label>
             <TextArea
               id={noteId}
               rows={2}
               maxLength={NOTE_MAX}
               value={value.coachNote ?? ""}
-              onChange={(note) => onChange({ ...value, coachNote: note || null })}
+              onChange={(note) =>
+                onChange({ ...value, coachNote: note || null })
+              }
             />
             <p className="mt-1 text-right text-theme-xs text-gray-400">
               {(value.coachNote ?? "").length}/{NOTE_MAX}

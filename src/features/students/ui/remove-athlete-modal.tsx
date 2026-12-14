@@ -14,7 +14,11 @@ interface RemoveAthleteModalProps {
   onRemoved?: () => void;
 }
 
-export function RemoveAthleteModal({ athlete, onClose, onRemoved }: RemoveAthleteModalProps) {
+export function RemoveAthleteModal({
+  athlete,
+  onClose,
+  onRemoved,
+}: RemoveAthleteModalProps) {
   const mutation = useDeleteAthlete();
   const toast = useToast();
 
@@ -32,16 +36,26 @@ export function RemoveAthleteModal({ athlete, onClose, onRemoved }: RemoveAthlet
   }
 
   return (
-    <Modal isOpen={athlete !== null} onClose={onClose} className="max-w-md mx-4">
+    <Modal
+      isOpen={athlete !== null}
+      onClose={onClose}
+      className="max-w-md mx-4"
+    >
       <div className="p-6 sm:p-8">
-        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Remover aluno</h2>
+        <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          Remover aluno
+        </h2>
         <p className="mt-2 text-theme-sm text-gray-500 dark:text-gray-400">
           Tem certeza que quer remover{" "}
-          <span className="font-semibold text-gray-800 dark:text-white/90">{athlete?.displayName}</span>? Essa
-          ação não pode ser desfeita.
+          <span className="font-semibold text-gray-800 dark:text-white/90">
+            {athlete?.displayName}
+          </span>
+          ? Essa ação não pode ser desfeita.
         </p>
 
-        {mutation.isError && <InlineError>Não foi possível remover. Tente novamente.</InlineError>}
+        {mutation.isError && (
+          <InlineError>Não foi possível remover. Tente novamente.</InlineError>
+        )}
 
         <div className="mt-6 flex justify-end gap-3">
           <button

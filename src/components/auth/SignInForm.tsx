@@ -1,17 +1,17 @@
 "use client";
-import Label from "@/components/form/Label";
-import Button from "@/components/ui/button/Button";
-import Alert from "@/components/ui/alert/Alert";
-import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons";
-import { useAuth } from "@/context/AuthContext";
-import { signIn, LoginInputSchema, type LoginInput } from "@/entities/session";
-import { saveSession } from "@/shared/lib/auth/session";
-import { ApiError } from "@/shared/lib/api/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
+import Label from "@/components/form/Label";
+import Alert from "@/components/ui/alert/Alert";
+import Button from "@/components/ui/button/Button";
+import { useAuth } from "@/context/AuthContext";
+import { type LoginInput, LoginInputSchema, signIn } from "@/entities/session";
+import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons";
+import { ApiError } from "@/shared/lib/api/client";
+import { saveSession } from "@/shared/lib/auth/session";
 
 // Só existe em `next dev`: o build de produção elimina o ramo inteiro, então as
 // credenciais nunca chegam ao bundle publicado. Preencha em .env.development.local,
@@ -83,7 +83,11 @@ export default function SignInForm() {
           <div>
             {formError ? (
               <div className="mb-5">
-                <Alert variant="error" title="Não foi possível entrar" message={formError} />
+                <Alert
+                  variant="error"
+                  title="Não foi possível entrar"
+                  message={formError}
+                />
               </div>
             ) : null}
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -102,7 +106,9 @@ export default function SignInForm() {
                     {...register("email")}
                   />
                   {errors.email ? (
-                    <p className="mt-1 text-theme-xs text-error-500">{errors.email.message}</p>
+                    <p className="mt-1 text-theme-xs text-error-500">
+                      {errors.email.message}
+                    </p>
                   ) : null}
                 </div>
                 <div>
@@ -122,7 +128,9 @@ export default function SignInForm() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-label={
+                        showPassword ? "Ocultar senha" : "Mostrar senha"
+                      }
                       className="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2"
                     >
                       {showPassword ? (
@@ -133,7 +141,9 @@ export default function SignInForm() {
                     </button>
                   </div>
                   {errors.password ? (
-                    <p className="mt-1 text-theme-xs text-error-500">{errors.password.message}</p>
+                    <p className="mt-1 text-theme-xs text-error-500">
+                      {errors.password.message}
+                    </p>
                   ) : null}
                 </div>
                 <div className="flex justify-end">

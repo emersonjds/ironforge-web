@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { delay, http } from "msw";
-import { renderWithProviders } from "../test-utils";
-import { server } from "../msw/server";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { VideoLibrary } from "@/features/videos";
 import { API_BASE } from "@/shared/lib/api/client";
 import { resetVideos } from "@/shared/lib/msw/video-handlers";
+import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
 
 const VIDEO_TITLE = "Agachamento livre — técnica";
 
@@ -17,7 +17,9 @@ async function openRowAction(action: string) {
   renderWithProviders(<VideoLibrary />);
   await screen.findByText(VIDEO_TITLE);
   const row = screen.getByText(VIDEO_TITLE).closest("tr") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: `Ações para ${VIDEO_TITLE}` }));
+  fireEvent.click(
+    within(row).getByRole("button", { name: `Ações para ${VIDEO_TITLE}` }),
+  );
   fireEvent.click(screen.getByRole("menuitem", { name: action }));
 }
 
@@ -35,10 +37,14 @@ describe("vídeos — estado pendente", () => {
     server.use(http.patch(`${API_BASE}/videos/:id`, neverResolves));
     await openRowAction("Editar");
 
-    fireEvent.change(await screen.findByLabelText("Título"), { target: { value: "Agachamento — novo" } });
+    fireEvent.change(await screen.findByLabelText("Título"), {
+      target: { value: "Agachamento — novo" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
-    expect(await screen.findByRole("button", { name: "Salvando…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Salvando…" }),
+    ).toBeDisabled();
   });
 
   it("excluir vídeo trava o botão com 'Excluindo…'", async () => {
@@ -47,7 +53,9 @@ describe("vídeos — estado pendente", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
 
-    expect(await screen.findByRole("button", { name: "Excluindo…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Excluindo…" }),
+    ).toBeDisabled();
   });
 
   it("vincular vídeo trava o botão com 'Vinculando…'", async () => {
@@ -57,7 +65,9 @@ describe("vídeos — estado pendente", () => {
     await selectExerciseOption("Remada curvada");
     fireEvent.click(screen.getByRole("button", { name: "Vincular" }));
 
-    expect(await screen.findByRole("button", { name: "Vinculando…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Vinculando…" }),
+    ).toBeDisabled();
   });
 
   it("vincular em massa trava o botão com 'Vinculando…'", async () => {
@@ -67,10 +77,14 @@ describe("vídeos — estado pendente", () => {
 
     fireEvent.click(screen.getByLabelText(`Selecionar ${VIDEO_TITLE}`));
     fireEvent.click(screen.getByLabelText("Selecionar Supino reto — pegada"));
-    fireEvent.click(screen.getByRole("button", { name: "Vincular a exercício" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Vincular a exercício" }),
+    );
     await selectExerciseOption("Remada curvada");
     fireEvent.click(screen.getByRole("button", { name: /vincular 2/i }));
 
-    expect(await screen.findByRole("button", { name: "Vinculando…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Vinculando…" }),
+    ).toBeDisabled();
   });
 });

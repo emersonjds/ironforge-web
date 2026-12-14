@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -55,13 +55,13 @@
 
   /* Dark-mode semantic tokens — Forest legível sobre escuro (ver docs/design-system.md).
      Hex validados AA; não altere sem recalcular contraste. */
-  --color-brand-accent:        #74c69d; /* texto/ícone/link/chip de acento em dark — 7.76:1 vs gray-900 ✓ */
-  --color-brand-accent-hover:  #95d5b2; /* hover do acento (texto/link) */
-  --color-brand-on-dark:       #52b788; /* fill do botão PRIMARY em dark */
+  --color-brand-accent: #74c69d; /* texto/ícone/link/chip de acento em dark — 7.76:1 vs gray-900 ✓ */
+  --color-brand-accent-hover: #95d5b2; /* hover do acento (texto/link) */
+  --color-brand-on-dark: #52b788; /* fill do botão PRIMARY em dark */
   --color-brand-on-dark-hover: #74c69d; /* hover do fill em dark */
-  --color-brand-on-dark-text:  #0e2b1f; /* texto sobre fill claro — 6.14:1 ✓ */
-  --color-stroke-dark:         #5c6a5d; /* borda visível em dark — 3.23:1 vs gray-900 ✓ */
-  --color-placeholder-dark:    #98a2b3; /* placeholder de input em dark — 6.14:1 ✓ */
+  --color-brand-on-dark-text: #0e2b1f; /* texto sobre fill claro — 6.14:1 ✓ */
+  --color-stroke-dark: #5c6a5d; /* borda visível em dark — 3.23:1 vs gray-900 ✓ */
+  --color-placeholder-dark: #98a2b3; /* placeholder de input em dark — 6.14:1 ✓ */
 
   --color-blue-light-25: #f5fbff;
   --color-blue-light-50: #f0f9ff;
@@ -166,8 +166,8 @@
   --shadow-tooltip:
     0px 4px 6px -2px rgba(16, 24, 40, 0.05),
     -8px 0px 20px 8px rgba(16, 24, 40, 0.05);
-  --shadow-focus-ring-dark: 0 0 0 3px rgba(116, 198, 157, 0.50); /* glow accent em dark */
-  --shadow-modal-dark: 0 8px 32px rgba(0, 0, 0, 0.70);           /* sombra de modal em dark */
+  --shadow-focus-ring-dark: 0 0 0 3px rgba(116, 198, 157, 0.5); /* glow accent em dark */
+  --shadow-modal-dark: 0 8px 32px rgba(0, 0, 0, 0.7); /* sombra de modal em dark */
 
   --drop-shadow-4xl:
     0 35px 35px rgba(0, 0, 0, 0.25), 0 45px 65px rgba(0, 0, 0, 0.15);
@@ -268,21 +268,11 @@
 
 /* Component utilities — trabalham em <button> e <Link>; padding/tamanho ficam na tela */
 @utility btn-primary {
-  @apply rounded-lg bg-brand-500 font-medium text-white transition-colors
-    hover:bg-brand-600 disabled:bg-brand-300 disabled:cursor-not-allowed
-    focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30
-    dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover
-    dark:disabled:bg-brand-accent/30 dark:disabled:text-brand-on-dark-text/60
-    dark:focus-visible:ring-brand-accent/50;
+  @apply rounded-lg bg-brand-500 font-medium text-white transition-colors hover:bg-brand-600 disabled:bg-brand-300 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30 dark:bg-brand-on-dark dark:text-brand-on-dark-text dark:hover:bg-brand-on-dark-hover dark:disabled:bg-brand-accent/30 dark:disabled:text-brand-on-dark-text/60 dark:focus-visible:ring-brand-accent/50;
 }
 
 @utility btn-outline {
-  @apply rounded-lg border border-gray-200 bg-white font-medium text-brand-500 transition-colors
-    hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50
-    focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30
-    dark:border-stroke-dark dark:bg-gray-800 dark:text-gray-300
-    dark:hover:bg-white/[0.04] dark:hover:text-white/90
-    dark:focus-visible:ring-brand-accent/50;
+  @apply rounded-lg border border-gray-200 bg-white font-medium text-brand-500 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/30 dark:border-stroke-dark dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.04] dark:hover:text-white/90 dark:focus-visible:ring-brand-accent/50;
 }
 
 @utility no-scrollbar {
@@ -311,8 +301,6 @@
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: #2b322d;
 }
-
-
 
 @layer utilities {
   /* For Remove Time Icon */
@@ -436,8 +424,8 @@
   font-weight: 500;
 }
 .flatpickr-month
-.flatpickr-current-month
-.flatpickr-monthDropdown-months:focus {
+  .flatpickr-current-month
+  .flatpickr-monthDropdown-months:focus {
   outline: none !important;
   border: 0 !important;
 }
@@ -467,7 +455,9 @@ span.flatpickr-weekday,
   @apply !bg-none;
 }
 .flatpickr-day.inRange {
-  box-shadow: -5px 0 0 #f9fafb, 5px 0 0 #f9fafb !important;
+  box-shadow:
+    -5px 0 0 #f9fafb,
+    5px 0 0 #f9fafb !important;
   @apply dark:!shadow-datepicker;
 }
 .flatpickr-day.inRange,
@@ -683,7 +673,7 @@ span.flatpickr-weekday,
 
 .stocks-slider-outer .swiper-button-next,
 .stocks-slider-outer .swiper-button-prev {
-  @apply !static mt-0 h-8 w-9 rounded-full border dark:hover:bg-white/[0.05] border-gray-200 !text-gray-700 transition hover:bg-gray-100 dark:border-white/[0.03] dark:bg-gray-800 dark:!text-gray-400  dark:hover:!text-white/90;
+  @apply !static mt-0 h-8 w-9 rounded-full border dark:hover:bg-white/[0.05] border-gray-200 !text-gray-700 transition hover:bg-gray-100 dark:border-white/[0.03] dark:bg-gray-800 dark:!text-gray-400 dark:hover:!text-white/90;
 }
 
 .stocks-slider-outer .swiper-button-next.swiper-button-disabled,
@@ -782,7 +772,8 @@ span.flatpickr-weekday,
 
 .task {
   border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgba(16, 24, 40, 0.1),
+  box-shadow:
+    0 1px 3px 0 rgba(16, 24, 40, 0.1),
     0 1px 2px 0 rgba(16, 24, 40, 0.06);
   opacity: 0.8;
   cursor: grabbing; /* Changes the cursor to indicate dragging */

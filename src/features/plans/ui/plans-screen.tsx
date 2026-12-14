@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { getPlanTemplates } from "@/shared/lib/api/plans";
-import { nextPageOffset } from "@/shared/lib/api/paging";
-import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
-import { Card } from "@/shared/ui/card";
-import { LoadMore } from "@/shared/ui/load-more";
+import { useState } from "react";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
+import { GOAL_LABEL, LEVEL_LABEL } from "@/entities/plan";
 import { PlusIcon } from "@/icons";
-import { BulkAssignModal } from "./bulk-assign-modal";
+import { nextPageOffset } from "@/shared/lib/api/paging";
+import { getPlanTemplates } from "@/shared/lib/api/plans";
+import { Card } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
 import { AssignModal } from "./assign-modal";
+import { BulkAssignModal } from "./bulk-assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
 import { PlanCardMenu } from "./plan-card-menu";
 
@@ -25,7 +25,8 @@ interface AssignTarget {
 export function PlansScreen() {
   const templates = useInfiniteQuery({
     queryKey: ["coach", "plan-templates", "list"],
-    queryFn: ({ pageParam }) => getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
+    queryFn: ({ pageParam }) =>
+      getPlanTemplates({ limit: PAGE_SIZE, offset: pageParam }),
     initialPageParam: 0,
     getNextPageParam: nextPageOffset,
   });
@@ -34,25 +35,37 @@ export function PlansScreen() {
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DeletePlanTarget | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeletePlanTarget | null>(
+    null,
+  );
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">Treinos</h1>
+          <h1 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">
+            Treinos
+          </h1>
           <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-            Monte uma ficha uma vez e envie para um aluno ou para uma turma inteira.
+            Monte uma ficha uma vez e envie para um aluno ou para uma turma
+            inteira.
           </p>
         </div>
-        <Button href="/plans/builder" size="sm" startIcon={<PlusIcon className="size-4" />} className="shrink-0 whitespace-nowrap">
+        <Button
+          href="/plans/builder"
+          size="sm"
+          startIcon={<PlusIcon className="size-4" />}
+          className="shrink-0 whitespace-nowrap"
+        >
           Nova ficha
         </Button>
       </header>
 
       {isError && !data ? (
         <Card variant="alert" role="alert" className="p-6 text-center">
-          <p className="text-theme-sm text-error-600 dark:text-error-400">Não foi possível carregar suas fichas.</p>
+          <p className="text-theme-sm text-error-600 dark:text-error-400">
+            Não foi possível carregar suas fichas.
+          </p>
           <Button size="sm" className="mt-3" onClick={() => refetch()}>
             Tentar de novo
           </Button>
@@ -60,29 +73,44 @@ export function PlansScreen() {
       ) : isLoading ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800" />
+            <div
+              key={i}
+              className="h-40 animate-pulse rounded-2xl border border-gray-200 bg-gray-50 dark:border-stroke-dark dark:bg-gray-800"
+            />
           ))}
         </div>
       ) : items.length === 0 ? (
         <Card className="p-10 text-center">
-          <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">Nenhuma ficha ainda</p>
-          <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">Crie sua primeira ficha para enviar aos alunos.</p>
+          <p className="text-theme-sm font-medium text-gray-800 dark:text-white/90">
+            Nenhuma ficha ainda
+          </p>
+          <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+            Crie sua primeira ficha para enviar aos alunos.
+          </p>
         </Card>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
           {items.map((t) => (
             <Card key={t.id} as="article" className="flex h-full flex-col p-5">
               <div className="flex items-start justify-between gap-2">
-                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t.name}</h2>
+                <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+                  {t.name}
+                </h2>
                 <PlanCardMenu
                   templateName={t.name}
                   onDelete={() => setDeleteTarget({ id: t.id, name: t.name })}
                 />
               </div>
               <dl className="mt-3 flex flex-wrap gap-2">
-                <Badge size="sm" color="primary">{GOAL_LABEL[t.targetGoal]}</Badge>
-                <Badge size="sm" color="light">{LEVEL_LABEL[t.targetLevel]}</Badge>
-                <Badge size="sm" color="light">{t.weeks} semanas</Badge>
+                <Badge size="sm" color="primary">
+                  {GOAL_LABEL[t.targetGoal]}
+                </Badge>
+                <Badge size="sm" color="light">
+                  {LEVEL_LABEL[t.targetLevel]}
+                </Badge>
+                <Badge size="sm" color="light">
+                  {t.weeks} semanas
+                </Badge>
                 <Badge size="sm" color="light">
                   {t.days.length} {t.days.length === 1 ? "dia" : "dias"}
                 </Badge>
@@ -92,19 +120,31 @@ export function PlansScreen() {
                 <Button
                   size="sm"
                   className="w-full"
-                  onClick={() => setBulkTarget({ templateId: t.id, templateName: t.name })}
+                  onClick={() =>
+                    setBulkTarget({ templateId: t.id, templateName: t.name })
+                  }
                 >
                   Enviar p/ turma
                 </Button>
                 <div className="flex gap-2">
-                  <Button href={`/plans/builder?id=${t.id}`} variant="outline" size="sm" className="flex-1">
+                  <Button
+                    href={`/plans/builder?id=${t.id}`}
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                  >
                     Editar
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => setAssignTarget({ templateId: t.id, templateName: t.name })}
+                    onClick={() =>
+                      setAssignTarget({
+                        templateId: t.id,
+                        templateName: t.name,
+                      })
+                    }
                   >
                     Atribuir a um aluno
                   </Button>
@@ -133,7 +173,10 @@ export function PlansScreen() {
         />
       )}
 
-      <DeletePlanModal template={deleteTarget} onClose={() => setDeleteTarget(null)} />
+      <DeletePlanModal
+        template={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

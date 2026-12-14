@@ -1,13 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Athlete } from "@/entities/athlete";
+import { BulkAssignDietModal } from "@/features/diets/ui/bulk-assign-diet-modal";
+import { API_BASE } from "@/shared/lib/api/client";
+import {
+  resetAthleteDiets,
+  resetDietTemplates,
+} from "@/shared/lib/msw/diet-handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { server } from "../msw/server";
 import { renderWithToasts } from "../test-utils";
-import { API_BASE } from "@/shared/lib/api/client";
-import { BulkAssignDietModal } from "@/features/diets/ui/bulk-assign-diet-modal";
-import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
-import { resetAthleteDiets, resetDietTemplates } from "@/shared/lib/msw/diet-handlers";
-import type { Athlete } from "@/entities/athlete";
 
 afterEach(() => {
   resetAthletes();
@@ -35,7 +38,12 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
 
 const TWO_ATHLETES = [
   athleteFixture(),
-  athleteFixture({ id: "ath_4", email: "bia@ironforge.test", displayName: "Bia  Souza", goal: "cutting" }),
+  athleteFixture({
+    id: "ath_4",
+    email: "bia@ironforge.test",
+    displayName: "Bia  Souza",
+    goal: "cutting",
+  }),
 ];
 
 function mockActiveAthletes(items: Athlete[]) {
@@ -44,7 +52,13 @@ function mockActiveAthletes(items: Athlete[]) {
 
 function renderModal() {
   const onClose = vi.fn();
-  renderWithToasts(<BulkAssignDietModal templateId="diet_t1" templateName="Cutting — 2200 kcal" onClose={onClose} />);
+  renderWithToasts(
+    <BulkAssignDietModal
+      templateId="diet_t1"
+      templateName="Cutting — 2200 kcal"
+      onClose={onClose}
+    />,
+  );
   return { onClose };
 }
 
@@ -65,10 +79,15 @@ describe("BulkAssignDietModal", () => {
 
     const queries: (string | null)[] = [];
     server.events.on("request:start", ({ request }) => {
-      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+      if (request.url.includes("/athletes"))
+        queries.push(new URL(request.url).searchParams.get("q"));
     });
-    fireEvent.change(screen.getByLabelText("Buscar aluno por nome"), { target: { value: "zzz" } });
-    expect(await screen.findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Buscar aluno por nome"), {
+      target: { value: "zzz" },
+    });
+    expect(
+      await screen.findByText("Nenhum aluno encontrado."),
+    ).toBeInTheDocument();
     expect(queries).toContain("zzz");
     server.events.removeAllListeners();
   });
@@ -99,9 +118,13 @@ describe("BulkAssignDietModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Selecionar todos" }));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    const inline = await screen.findByText("2 alunos receberam a dieta.", { selector: "p" });
+    const inline = await screen.findByText("2 alunos receberam a dieta.", {
+      selector: "p",
+    });
     expect(inline).toBeInTheDocument();
-    expect(within(toastRegion()).getByText("2 alunos receberam a dieta.")).toBeInTheDocument();
+    expect(
+      within(toastRegion()).getByText("2 alunos receberam a dieta."),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Concluir" }));
     expect(onClose).toHaveBeenCalled();
@@ -115,39 +138,60 @@ describe("BulkAssignDietModal", () => {
     fireEvent.click(screen.getByLabelText("Selecionar Ana Personal"));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    expect(await screen.findByText("1 aluno recebeu a dieta.")).toBeInTheDocument();
-    expect(within(toastRegion()).getByText("Aluno recebeu a dieta.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("1 aluno recebeu a dieta."),
+    ).toBeInTheDocument();
+    expect(
+      within(toastRegion()).getByText("Aluno recebeu a dieta."),
+    ).toBeInTheDocument();
   });
 
   it("warns on a partial result instead of announcing full success", async () => {
     mockActiveAthletes(TWO_ATHLETES);
-    server.use(http.post(`${API_BASE}/diet-templates/:id/bulk-assign`, () => HttpResponse.json({ items: [] }, { status: 201 })));
+    server.use(
+      http.post(`${API_BASE}/diet-templates/:id/bulk-assign`, () =>
+        HttpResponse.json({ items: [] }, { status: 201 }),
+      ),
+    );
     renderModal();
     await screen.findByText("Ana Personal");
 
     fireEvent.click(screen.getByRole("button", { name: "Selecionar todos" }));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    expect(await screen.findByText("0 de 2 alunos receberam a dieta.", { selector: "p" })).toBeInTheDocument();
-    expect(within(toastRegion()).getByText("0 de 2 alunos receberam a dieta.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("0 de 2 alunos receberam a dieta.", {
+        selector: "p",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(toastRegion()).getByText("0 de 2 alunos receberam a dieta."),
+    ).toBeInTheDocument();
   });
 
   it("shows the conflict message when the API rejects the batch (422)", async () => {
-    mockActiveAthletes([athleteFixture({ id: "ath_3", displayName: "Carla Inácio" })]);
+    mockActiveAthletes([
+      athleteFixture({ id: "ath_3", displayName: "Carla Inácio" }),
+    ]);
     renderModal();
     await screen.findByText("Carla Inácio");
 
     fireEvent.click(screen.getByLabelText("Selecionar Carla Inácio"));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    expect(await screen.findByText("Não foi possível enviar para alguns alunos.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível enviar para alguns alunos."),
+    ).toBeInTheDocument();
   });
 
   it("shows a generic error when the request fails", async () => {
     mockActiveAthletes(TWO_ATHLETES);
     server.use(
       http.post(`${API_BASE}/diet-templates/:id/bulk-assign`, () =>
-        HttpResponse.json({ error: { code: "BOOM", message: "boom", details: {} } }, { status: 500 }),
+        HttpResponse.json(
+          { error: { code: "BOOM", message: "boom", details: {} } },
+          { status: 500 },
+        ),
       ),
     );
     renderModal();
@@ -156,6 +200,8 @@ describe("BulkAssignDietModal", () => {
     fireEvent.click(screen.getByLabelText("Selecionar Ana Personal"));
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    expect(await screen.findByText("Não foi possível enviar. Tente novamente.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Não foi possível enviar. Tente novamente."),
+    ).toBeInTheDocument();
   });
 });

@@ -1,11 +1,18 @@
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { http, HttpResponse } from "msw";
 import { z } from "zod";
-import { server } from "@/test/msw/server";
-import { API_BASE, ApiError, apiGet, apiPost, setRefreshHandler, setUnauthorizedHandler } from "@/shared/lib/api/client";
-import { resetMockSession } from "@/shared/lib/msw/auth-handlers";
 import { login, restoreSession } from "@/entities/session";
+import {
+  API_BASE,
+  ApiError,
+  apiGet,
+  apiPost,
+  setRefreshHandler,
+  setUnauthorizedHandler,
+} from "@/shared/lib/api/client";
 import { clearSession, saveSession } from "@/shared/lib/auth/session";
+import { resetMockSession } from "@/shared/lib/msw/auth-handlers";
+import { server } from "@/test/msw/server";
 
 const Payload = z.object({ ok: z.boolean() });
 
@@ -93,21 +100,26 @@ describe("renovação de sessão", () => {
   it.each([
     ["502", new ApiError(502, "Serviço indisponível")],
     ["erro de rede", new TypeError("Failed to fetch")],
-  ])("mantém a sessão quando a renovação falha com %s", async (_label, failure) => {
-    const signOut = vi.fn();
-    setUnauthorizedHandler(signOut);
-    setRefreshHandler(async () => {
-      throw failure;
-    });
-    server.use(protectedRouteThatExpired("/coaches/me"));
+  ])(
+    "mantém a sessão quando a renovação falha com %s",
+    async (_label, failure) => {
+      const signOut = vi.fn();
+      setUnauthorizedHandler(signOut);
+      setRefreshHandler(async () => {
+        throw failure;
+      });
+      server.use(protectedRouteThatExpired("/coaches/me"));
 
-    await expect(apiGet("/coaches/me", Payload)).rejects.toBe(failure);
-    expect(signOut).not.toHaveBeenCalled();
-  });
+      await expect(apiGet("/coaches/me", Payload)).rejects.toBe(failure);
+      expect(signOut).not.toHaveBeenCalled();
+    },
+  );
 
   it("desiste da renovação que não responde em 10 s", async () => {
     const timeout = new AbortController();
-    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(timeout.signal);
     const signOut = vi.fn();
     setUnauthorizedHandler(signOut);
     setRefreshHandler(() => new Promise(() => {}));
@@ -122,23 +134,35 @@ describe("renovação de sessão", () => {
   });
 
   it("passa o timeout de 10 s ao Web Lock da renovação", async () => {
-    const request = vi.fn((_name: string, _options: { signal: AbortSignal }, callback: () => Promise<unknown>) =>
-      callback(),
+    const request = vi.fn(
+      (
+        _name: string,
+        _options: { signal: AbortSignal },
+        callback: () => Promise<unknown>,
+      ) => callback(),
     );
     vi.stubGlobal("navigator", { ...navigator, locks: { request } });
     setRefreshHandler(async () => ({ accessToken: "renewed-token" }));
     server.use(protectedRouteThatExpired("/coaches/me"));
 
     await expect(apiGet("/coaches/me", Payload)).resolves.toEqual({ ok: true });
-    expect(request).toHaveBeenCalledWith("ironforge-refresh", { signal: expect.any(AbortSignal) }, expect.any(Function));
+    expect(request).toHaveBeenCalledWith(
+      "ironforge-refresh",
+      { signal: expect.any(AbortSignal) },
+      expect.any(Function),
+    );
     vi.unstubAllGlobals();
   });
 
   it("resetMockSession volta o mock a uma sessão ativa", async () => {
-    await fetch(new URL("/api/session/logout", window.location.origin), { method: "POST" });
+    await fetch(new URL("/api/session/logout", window.location.origin), {
+      method: "POST",
+    });
     resetMockSession();
 
-    await expect(restoreSession()).resolves.toMatchObject({ accessToken: expect.any(String) });
+    await expect(restoreSession()).resolves.toMatchObject({
+      accessToken: expect.any(String),
+    });
   });
 
   it("derruba a sessão sem tentar renovar quando não há renovação registrada", async () => {
@@ -169,7 +193,10 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
+      http.post(
+        "*/api/session/refresh",
+        () => new HttpResponse(null, { status: 401 }),
+      ),
     );
 
     const settled = await Promise.race([
@@ -189,7 +216,10 @@ describe("renovação de sessão", () => {
     setRefreshHandler(realRefreshHandler());
     server.use(
       protectedRouteThatExpired("/coaches/me"),
-      http.post("*/api/session/refresh", () => new HttpResponse(null, { status: 401 })),
+      http.post(
+        "*/api/session/refresh",
+        () => new HttpResponse(null, { status: 401 }),
+      ),
     );
 
     await apiGet("/coaches/me", Payload).catch(() => null);
@@ -219,7 +249,9 @@ describe("renovação de sessão", () => {
       }),
     );
 
-    await expect(login({ email: "coach@ironforge.test", password: "senha-errada" })).rejects.toThrow();
+    await expect(
+      login({ email: "coach@ironforge.test", password: "senha-errada" }),
+    ).rejects.toThrow();
 
     // A second attempt would burn the backend lockout counter twice for one typo.
     expect(attempts).toHaveBeenCalledOnce();
@@ -239,7 +271,9 @@ describe("renovação de sessão", () => {
     setRefreshHandler(refresh);
     server.use(protectedRouteThatExpired("/coaches/me"));
 
-    await expect(apiGet("/coaches/me", Payload, { token: "outro-token" })).rejects.toThrow();
+    await expect(
+      apiGet("/coaches/me", Payload, { token: "outro-token" }),
+    ).rejects.toThrow();
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -248,7 +282,10 @@ describe("renovação de sessão", () => {
     setRefreshHandler(async () => ({ accessToken: "renewed-token" }));
     server.use(
       http.post(`${API_BASE}/athletes`, async ({ request }) => {
-        seen.push({ body: await request.json(), key: request.headers.get("idempotency-key") });
+        seen.push({
+          body: await request.json(),
+          key: request.headers.get("idempotency-key"),
+        });
 
         return request.headers.get("authorization") === "Bearer renewed-token"
           ? HttpResponse.json({ ok: true })
@@ -256,7 +293,9 @@ describe("renovação de sessão", () => {
       }),
     );
 
-    await apiPost("/athletes", { displayName: "Bruno" }, Payload, { idempotencyKey: "chave-1" });
+    await apiPost("/athletes", { displayName: "Bruno" }, Payload, {
+      idempotencyKey: "chave-1",
+    });
 
     expect(seen).toHaveLength(2);
     expect(seen[0]).toEqual(seen[1]);

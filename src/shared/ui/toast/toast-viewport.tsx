@@ -1,7 +1,7 @@
 "use client";
 
-import { useToastStore } from "./toast-store";
 import { ToastItem } from "./toast-item";
+import { useToastStore } from "./toast-store";
 
 export function ToastViewport() {
   const toasts = useToastStore((state) => state.toasts);

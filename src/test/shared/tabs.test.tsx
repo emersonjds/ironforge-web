@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { TabList, TabPanel } from "@/shared/ui/tabs";
 
 const TABS = [
@@ -13,7 +13,13 @@ function Harness() {
   const [active, setActive] = useState("treinos");
   return (
     <div>
-      <TabList idPrefix="t" label="Seções" tabs={TABS} activeId={active} onChange={setActive} />
+      <TabList
+        idPrefix="t"
+        label="Seções"
+        tabs={TABS}
+        activeId={active}
+        onChange={setActive}
+      />
       <TabPanel idPrefix="t" id={active}>
         conteúdo de {active}
       </TabPanel>
@@ -27,7 +33,10 @@ describe("TabList / TabPanel", () => {
 
     const treinos = screen.getByRole("tab", { name: "Treinos" });
     expect(treinos).toHaveAttribute("aria-selected", "true");
-    expect(treinos).toHaveAttribute("aria-controls", treinos.getAttribute("aria-controls"));
+    expect(treinos).toHaveAttribute(
+      "aria-controls",
+      treinos.getAttribute("aria-controls"),
+    );
 
     const panel = screen.getByRole("tabpanel");
     expect(panel.id).toBe(treinos.getAttribute("aria-controls"));
@@ -39,8 +48,14 @@ describe("TabList / TabPanel", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Medidas" }));
 
-    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     expect(screen.getByText("conteúdo de medidas")).toBeInTheDocument();
   });
 
@@ -64,7 +79,10 @@ describe("TabList / TabPanel", () => {
     perfil.focus();
     fireArrowRight(perfil);
 
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("seta esquerda move para a aba anterior", () => {
@@ -75,7 +93,10 @@ describe("TabList / TabPanel", () => {
     medidas.focus();
     fireArrowLeft(medidas);
 
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("End vai para a última aba e Home volta para a primeira", () => {
@@ -84,25 +105,46 @@ describe("TabList / TabPanel", () => {
     const treinos = screen.getByRole("tab", { name: "Treinos" });
     treinos.focus();
     fireEnd(treinos);
-    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
 
     fireHome(screen.getByRole("tab", { name: "Perfil" }));
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("só a aba ativa tem tabIndex 0, as demais ficam fora do fluxo de tab", () => {
     render(<Harness />);
 
-    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute("tabindex", "0");
-    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByRole("tab", { name: "Treinos" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    expect(screen.getByRole("tab", { name: "Medidas" })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+    expect(screen.getByRole("tab", { name: "Perfil" })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
   });
 
   it("onChange é chamado com o id da aba clicada", () => {
     const onChange = vi.fn();
     render(
       <>
-        <TabList idPrefix="t" label="Seções" tabs={TABS} activeId="treinos" onChange={onChange} />
+        <TabList
+          idPrefix="t"
+          label="Seções"
+          tabs={TABS}
+          activeId="treinos"
+          onChange={onChange}
+        />
         <TabPanel idPrefix="t" id="treinos">
           conteúdo
         </TabPanel>

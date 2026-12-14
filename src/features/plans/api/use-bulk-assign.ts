@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { bulkAssignPlanTemplate } from "@/shared/lib/api/plans";
 import type { BulkAssignInput, BulkAssignResponse } from "@/entities/plan";
+import { bulkAssignPlanTemplate } from "@/shared/lib/api/plans";
 
 /**
  * Mutation hook para bulk-assign de um template de treino a vários alunos.
