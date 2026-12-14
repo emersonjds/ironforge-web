@@ -26,6 +26,29 @@ function unauthorized(request: Request): boolean {
   return !request.headers.get("Authorization");
 }
 
+/** GET /athletes envelope: repeated `status`, `goal`, `q` (name or e-mail), `limit` (default 50) and `offset`. */
+export function pageAthletes(items: Athlete[], url: URL) {
+  const statuses = url.searchParams.getAll("status");
+  const goal = url.searchParams.get("goal");
+  const query = url.searchParams.get("q")?.toLowerCase();
+  const limit = Number(url.searchParams.get("limit") ?? 50);
+  const offset = Number(url.searchParams.get("offset") ?? 0);
+  const filtered = items.filter(
+    (athlete) =>
+      (statuses.length === 0 || statuses.includes(athlete.status)) &&
+      (!goal || athlete.goal === goal) &&
+      (!query ||
+        athlete.displayName.toLowerCase().includes(query) ||
+        athlete.email.toLowerCase().includes(query)),
+  );
+  return { items: filtered.slice(offset, offset + limit), total: filtered.length };
+}
+
+/** Test override: serve a fixed athlete list through the real paging rules. */
+export function serveAthletes(items: Athlete[]) {
+  return http.get(`${API_BASE}/athletes`, ({ request }) => HttpResponse.json(pageAthletes(items, new URL(request.url))));
+}
+
 export function makeAthlete(over: Partial<Athlete> = {}): Athlete {
   return {
     id: "ath_1",
@@ -85,9 +108,7 @@ export const handlers = [
       return HttpResponse.json(errorBody("UNAUTHORIZED", "Não autenticado"), { status: 401 });
     }
 
-    const status = new URL(request.url).searchParams.get("status");
-    const filtered = status ? athletes.filter((a) => a.status === status) : athletes;
-    return HttpResponse.json(filtered);
+    return HttpResponse.json(pageAthletes(athletes, new URL(request.url)));
   }),
 
   // Rotas /athletes/invites são registradas antes de /athletes/:id — MSW

@@ -59,6 +59,7 @@ export type VideoListResponse = z.infer<typeof VideoListResponseSchema>;
 export const VideoFiltersSchema = z.object({
   status: VideoStatusSchema.optional(),
   source: VideoSourceSchema.optional(),
+  owner: z.enum(["mine", "catalog"]).optional(),
   performerGender: PerformerGenderSchema.optional(),
   search: z.string().min(1).max(80).optional(),
   linkedToExerciseId: z.string().optional(),

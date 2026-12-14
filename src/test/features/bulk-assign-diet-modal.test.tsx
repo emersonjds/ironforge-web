@@ -5,7 +5,7 @@ import { server } from "../msw/server";
 import { renderWithToasts } from "../test-utils";
 import { API_BASE } from "@/shared/lib/api/client";
 import { BulkAssignDietModal } from "@/features/diets/ui/bulk-assign-diet-modal";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetAthleteDiets, resetDietTemplates } from "@/shared/lib/msw/diet-handlers";
 import type { Athlete } from "@/entities/athlete";
 
@@ -39,7 +39,7 @@ const TWO_ATHLETES = [
 ];
 
 function mockActiveAthletes(items: Athlete[]) {
-  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+  server.use(serveAthletes(items));
 }
 
 function renderModal() {
@@ -63,8 +63,14 @@ describe("BulkAssignDietModal", () => {
     renderModal();
     await screen.findByText("Ana Personal");
 
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
     fireEvent.change(screen.getByLabelText("Buscar aluno por nome"), { target: { value: "zzz" } });
-    expect(screen.getByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+    expect(queries).toContain("zzz");
+    server.events.removeAllListeners();
   });
 
   it("selects all, clears, and toggles a single student", async () => {

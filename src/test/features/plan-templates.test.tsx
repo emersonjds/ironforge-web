@@ -7,8 +7,9 @@ import { API_BASE } from "@/shared/lib/api/client";
 import { PlanBuilder, PlansScreen } from "@/features/plans";
 import { ToastViewport } from "@/shared/ui/toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { resetAthletes } from "@/shared/lib/msw/handlers";
+import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import { resetPlanTemplates, resetAssignments } from "@/shared/lib/msw/plan-handlers";
+import { createPlanTemplate } from "@/shared/lib/api/plans";
 import type { Athlete } from "@/entities/athlete";
 
 function athleteFixture(over: Partial<Athlete> = {}): Athlete {
@@ -30,7 +31,7 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
 }
 
 function mockActiveAthletes(items: Athlete[]) {
-  server.use(http.get(`${API_BASE}/athletes`, () => HttpResponse.json(items)));
+  server.use(serveAthletes(items));
 }
 
 let mockSearchParamsId: string | null = null;
@@ -50,6 +51,27 @@ afterEach(() => {
 });
 
 describe("PlanBuilder (integração MSW)", () => {
+  it("pagina as fichas de 50 em 50 com 'Carregar mais'", async () => {
+    for (let index = 1; index <= 55; index++) await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
+    const pages: (string | null)[][] = [];
+    server.events.on("request:start", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      if (request.method === "GET" && new URL(request.url).pathname.endsWith("/plan-templates")) {
+        pages.push([params.get("limit"), params.get("offset")]);
+      }
+    });
+    renderWithProviders(<PlansScreen />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByText("Ficha 55")).toBeInTheDocument();
+    expect(screen.getByText("Ficha 1")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Ficha \d+$/)).toHaveLength(55);
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument();
+    expect(pages).toEqual([["50", "0"], ["50", "50"]]);
+    server.events.removeAllListeners();
+  });
+
   it("cria uma ficha nova (POST /plan-templates), mostra um toast e volta para a listagem", async () => {
     renderWithToasts(<PlanBuilder />);
 
@@ -306,6 +328,99 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
 
     const toastRegion = screen.getByRole("status", { name: "Notificações" });
     expect(within(toastRegion).getByText(/treino atribuído a ana personal/i)).toBeInTheDocument();
+  });
+
+  it("o seletor de aluno carrega mais páginas e avisa quando a busca não acha ninguém", async () => {
+    server.use(serveAthletes(Array.from({ length: 60 }, (_, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      return athleteFixture({ id: `ath_${number}`, email: `aluno${number}@ironforge.test`, displayName: `Aluno ${number}` });
+    })));
+    renderWithToasts(<PlansScreen />);
+    const heading = await screen.findByText(/full body 3x/i);
+    const article = heading.closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    expect(await within(dialog).findByRole("option", { name: "Aluno 50" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Carregar mais" }));
+    expect(await within(dialog).findByRole("option", { name: "Aluno 60" })).toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "zzz" } });
+    expect(await within(dialog).findByText("Nenhum aluno encontrado.")).toBeInTheDocument();
+  });
+
+  it("Enter na busca não envia e o aluno escolhido sai quando some das opções", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio" }),
+    ]);
+    const posts: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST") posts.push(request.url);
+    });
+    renderWithToasts(<PlansScreen />);
+    const heading = await screen.findByText(/full body 3x/i);
+    const article = heading.closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    await within(dialog).findByRole("option", { name: "Ana Personal" });
+    fireEvent.change(within(dialog).getByLabelText(/^aluno$/i), { target: { value: "ath_1" } });
+
+    const search = within(dialog).getByLabelText("Buscar aluno");
+    expect(search).toHaveAttribute("maxlength", "100");
+    fireEvent.change(search, { target: { value: "carla" } });
+    expect(fireEvent.keyDown(search, { key: "Enter" })).toBe(false);
+    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /^atribuir$/i }));
+    expect(await within(dialog).findByText("Selecione um aluno")).toBeInTheDocument();
+    expect(posts).toEqual([]);
+    server.events.removeAllListeners();
+  });
+
+  it("falha no 'Carregar mais' das fichas mantém as fichas carregadas", async () => {
+    for (let index = 1; index <= 55; index++) await createPlanTemplate({ name: `Ficha ${index}`, weeks: 4 });
+    let failNext = true;
+    server.use(
+      http.get(`${API_BASE}/plan-templates`, ({ request }) => {
+        if (new URL(request.url).searchParams.get("offset") !== "50" || !failNext) return;
+        failNext = false;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderWithProviders(<PlansScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByText("Não foi possível carregar mais.")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Ficha \d+$/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Ficha 55")).toBeInTheDocument();
+  });
+
+  it("o seletor de aluno da atribuição busca no servidor", async () => {
+    mockActiveAthletes([
+      athleteFixture(),
+      athleteFixture({ id: "ath_3", email: "carla@ironforge.test", displayName: "Carla Inácio" }),
+    ]);
+    const queries: (string | null)[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/athletes")) queries.push(new URL(request.url).searchParams.get("q"));
+    });
+    renderWithToasts(<PlansScreen />);
+    const heading = await screen.findByText(/full body 3x/i);
+    const article = heading.closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    fireEvent.click(within(article).getByRole("button", { name: /atribuir a um aluno/i }));
+
+    const dialog = screen.getByRole("dialog", { name: /atribuir a um aluno/i });
+    expect(await within(dialog).findByRole("option", { name: "Ana Personal" })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Buscar aluno"), { target: { value: "carla" } });
+
+    await waitFor(() => expect(within(dialog).queryByRole("option", { name: "Ana Personal" })).not.toBeInTheDocument());
+    expect(await within(dialog).findByRole("option", { name: "Carla Inácio" })).toBeInTheDocument();
+    expect(queries).toContain("carla");
+    server.events.removeAllListeners();
   });
 
   it("mostra erro inline (sem interpolar a resposta da API) quando o aluno já possui plano ativo (422 em /assign)", async () => {

@@ -31,7 +31,20 @@ export const AthleteSchema = z.object({
 export type Athlete = z.infer<typeof AthleteSchema>;
 
 /** GET /athletes — resposta é um array puro, sem envelope de paginação. */
-export const AthleteListSchema = z.array(AthleteSchema);
+/** GET /athletes envelope — `limit` 1..100 (default 50), `q` matches name or e-mail. */
+export const AthletePageSchema = z.object({
+  items: z.array(AthleteSchema),
+  total: z.number().int().min(0),
+});
+export type AthletePage = z.infer<typeof AthletePageSchema>;
+
+export interface AthleteFilters {
+  status?: AthleteStatus | AthleteStatus[];
+  goal?: Goal;
+  q?: string;
+  limit?: number;
+  offset?: number;
+}
 
 /** PATCH /athletes/{id} body — todos os campos opcionais; status não é editável aqui. */
 export const AthleteUpdateInputSchema = z.object({

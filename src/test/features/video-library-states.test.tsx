@@ -12,7 +12,13 @@ import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 const YOUTUBE_URL = "https://www.youtube.com/watch?v=abc12345678";
 
 function serveVideos(items: ReturnType<typeof devVideos>) {
-  server.use(http.get(`${API_BASE}/videos`, () => HttpResponse.json({ items, total: items.length })));
+  server.use(
+    http.get(`${API_BASE}/videos`, ({ request }) => {
+      const mine = new URL(request.url).searchParams.get("owner") === "mine";
+      const owned = items.filter((video) => (video.coachId !== null) === mine);
+      return HttpResponse.json({ items: owned, total: owned.length });
+    }),
+  );
 }
 
 async function renderLoaded() {

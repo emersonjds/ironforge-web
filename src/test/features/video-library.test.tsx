@@ -7,6 +7,7 @@ import { VideoLibrary, useUploadQueueStore } from "@/features/videos";
 import { UploadTray } from "@/widgets/upload-tray";
 import { API_BASE } from "@/shared/lib/api/client";
 import { resetVideos, setStorageAvailable } from "@/shared/lib/msw/video-handlers";
+import { createYoutubeVideo } from "@/shared/lib/api/video";
 import { saveSession } from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 
@@ -60,6 +61,48 @@ afterEach(() => {
 });
 
 describe("VideoLibrary (integração MSW)", () => {
+  it("pagina a biblioteca de 50 em 50 com 'Carregar mais'", async () => {
+    for (let index = 1; index <= 55; index++) {
+      await createYoutubeVideo({ url: `https://youtu.be/dQw4w9WgX${String(index).padStart(2, "0")}`, title: `Demo ${index}`, performerGender: "all" });
+    }
+    const offsets: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname.endsWith("/videos")) {
+        expect(url.searchParams.get("limit")).toBe("50");
+        offsets.push(`${url.searchParams.get("owner")}:${url.searchParams.get("offset")}`);
+      }
+    });
+    renderLibrary();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Carregar mais" })).not.toBeInTheDocument());
+    expect(offsets.filter((entry) => entry.startsWith("mine"))).toEqual(["mine:0", "mine:50"]);
+    expect(offsets).toContain("catalog:0");
+    server.events.removeAllListeners();
+  });
+
+  it("falha no 'Carregar mais' mantém os vídeos carregados", async () => {
+    for (let index = 1; index <= 55; index++) {
+      await createYoutubeVideo({ url: `https://youtu.be/dQw4w9WgX${String(index).padStart(2, "0")}`, title: `Demo ${index}`, performerGender: "all" });
+    }
+    let failNext = true;
+    server.use(
+      http.get(`${API_BASE}/videos`, ({ request }) => {
+        if (new URL(request.url).searchParams.get("offset") !== "50" || !failNext) return;
+        failNext = false;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderLibrary();
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByText("Não foi possível carregar mais.")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Demo \d+$/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await waitFor(() => expect(screen.queryByText("Não foi possível carregar mais.")).not.toBeInTheDocument());
+  });
+
   it("mostra loading e depois os vídeos em Meus vídeos", async () => {
     renderLibrary();
     expect(await screen.findByText("Agachamento livre — técnica")).toBeInTheDocument();
