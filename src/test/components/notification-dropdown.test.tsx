@@ -119,6 +119,16 @@ describe("sininho de notificações", () => {
     fireEvent.click(await screen.findByRole("button", { name: "1 notificação não lida" }));
 
     const link = await screen.findByRole("link", { name: /Ana Souza concluiu um treino/ });
+    expect(link).toHaveAttribute("href", `/students/${ATHLETE_ID}?tab=treinos&session=${SESSION_ID}`);
+  });
+
+  it("sem sessão, leva só à aba de treinos", async () => {
+    serveFeed([makeNotification(1, { sessionId: null })]);
+    renderWithToasts(<NotificationDropdown />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "1 notificação não lida" }));
+
+    const link = await screen.findByRole("link", { name: /Ana Souza concluiu um treino/ });
     expect(link).toHaveAttribute("href", `/students/${ATHLETE_ID}?tab=treinos`);
   });
 
