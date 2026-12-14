@@ -41,6 +41,7 @@ export function Logo({ size = 36, className = "" }: LogoProps) {
       style={{ width: size, height: size, borderRadius: round }}
     >
       <svg
+        aria-hidden="true"
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}

@@ -23,6 +23,7 @@ const PageBreadcrumb: React.FC<BreadcrumbProps> = ({ pageTitle }) => {
             >
               Home
               <svg
+                aria-hidden="true"
                 className="stroke-current"
                 width="17"
                 height="16"
