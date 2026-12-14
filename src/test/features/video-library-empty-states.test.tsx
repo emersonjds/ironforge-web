@@ -11,7 +11,13 @@ import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 
 function onlyCatalogVideos() {
   const items = devVideos().filter((v) => v.coachId === null);
-  server.use(http.get(`${API_BASE}/videos`, () => HttpResponse.json({ items, total: items.length })));
+  server.use(
+    http.get(`${API_BASE}/videos`, ({ request }) =>
+      new URL(request.url).searchParams.get("owner") === "mine"
+        ? HttpResponse.json({ items: [], total: 0 })
+        : HttpResponse.json({ items, total: items.length }),
+    ),
+  );
 }
 
 beforeEach(() => {

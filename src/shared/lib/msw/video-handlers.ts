@@ -147,7 +147,10 @@ export const videoHandlers = [
     const limit = Number(url.searchParams.get("limit") ?? "50");
     const offset = Number(url.searchParams.get("offset") ?? "0");
 
+    const owner = url.searchParams.get("owner");
+
     let filtered = videos;
+    if (owner) filtered = filtered.filter((v) => (owner === "mine") === (v.coachId !== null));
     if (status) filtered = filtered.filter((v) => v.status === status);
     if (source) filtered = filtered.filter((v) => v.source === source);
     if (performerGender) filtered = filtered.filter((v) => v.performerGender === performerGender);
