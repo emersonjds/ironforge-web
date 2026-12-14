@@ -132,6 +132,7 @@ function VariationGroup({
       <p className="px-2 py-2 text-theme-xs text-gray-400">Nenhuma variação.</p>
     );
   return (
+    // biome-ignore lint/a11y/useSemanticElements: ARIA group of options inside a listbox; fieldset is not allowed there
     <ul
       role="group"
       aria-label={`Variações de ${base.name}`}
