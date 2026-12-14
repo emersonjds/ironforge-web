@@ -13,11 +13,13 @@ import { resetWorkoutSessions } from "@/shared/lib/msw/workout-session-handlers"
 const ATHLETE_ID = "ath_1";
 
 let mockTabParam: string | null = null;
+let mockSessionParam: string | null = null;
 const replaceMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, push: pushMock }),
-  useSearchParams: () => ({ get: (key: string) => (key === "tab" ? mockTabParam : null) }),
+  useSearchParams: () => ({ get: (key: string) => (key === "tab" ? mockTabParam : key === "session" ? mockSessionParam : null),
+  }),
 }));
 
 const pushMock = vi.fn();
@@ -29,6 +31,7 @@ afterEach(() => {
   resetMeasurements();
   resetWorkoutSessions();
   mockTabParam = null;
+  mockSessionParam = null;
   replaceMock.mockClear();
   pushMock.mockClear();
 });
@@ -57,6 +60,37 @@ describe("StudentProfileScreen (integração MSW)", () => {
     const treinosTab = screen.getByRole("tab", { name: "Treinos" });
     expect(treinosTab).toHaveAttribute("aria-selected", "true");
     await screen.findByText("Plano atual");
+  });
+
+  it("abre a sessão da URL (?session=) com as séries, rola até ela e foca a linha", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    mockTabParam = "treinos";
+    mockSessionParam = "s1";
+    renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+    expect(await screen.findByText(/80 kg × 8 reps · RIR 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ocultar séries/i })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("button", { name: /ver séries/i })).toHaveLength(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
+    expect(document.activeElement?.textContent).toMatch(/\d/);
+  });
+
+  it("sessão da URL fora da lista deixa todas as linhas fechadas, sem erro", async () => {
+    mockTabParam = "treinos";
+    mockSessionParam = "sessao-inexistente";
+    renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+    expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("sem ?session as linhas começam fechadas", async () => {
+    renderWithProviders(<StudentProfileScreen athleteId={ATHLETE_ID} />);
+
+    expect(await screen.findAllByRole("button", { name: /ver séries/i })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /ocultar séries/i })).not.toBeInTheDocument();
   });
 
   it("o link de voltar aponta para a lista de alunos", async () => {
