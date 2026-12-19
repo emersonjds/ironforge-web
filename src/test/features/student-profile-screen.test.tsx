@@ -114,7 +114,9 @@ describe("StudentProfileScreen (integração MSW)", () => {
   describe("paginação dos treinos", () => {
     function sessionOffsets(paths: string[]): (string | null)[] {
       return paths
-        .filter((path) => path.startsWith("/sessions?"))
+        .filter(
+          (path) => path.startsWith("/sessions?") && !path.includes("from="),
+        )
         .map((path) => new URLSearchParams(path.split("?")[1]).get("offset"));
     }
 

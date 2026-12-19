@@ -159,10 +159,17 @@ export const workoutSessionHandlers = [
     const athleteId = url.searchParams.get("athleteId");
     const limit = Number(url.searchParams.get("limit") ?? 50);
     const offset = Number(url.searchParams.get("offset") ?? 0);
+    const from = url.searchParams.get("from") ?? "";
+    const to = url.searchParams.get("to") ?? "9999";
     if (athleteId === ATHLETE_OUT_OF_REACH) return notFound();
 
     const items = sessions
-      .filter((session) => session.athleteId === athleteId)
+      .filter(
+        (session) =>
+          session.athleteId === athleteId &&
+          session.startedAt >= from &&
+          session.startedAt <= to,
+      )
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
       .map((session) => ({
         ...session,
