@@ -9,6 +9,7 @@ import { CreateInvitationInputSchema } from "@/entities/invitation";
 import { API_BASE } from "@/shared/lib/api/client";
 import { authHandlers } from "./auth-handlers";
 import { coachProfileHandlers } from "./coach-profile-handlers";
+import { dashboardHandlers } from "./dashboard-handlers";
 import { dietHandlers } from "./diet-handlers";
 import { exerciseHandlers } from "./exercise-handlers";
 import { measurementHandlers } from "./measurement-handlers";
@@ -266,4 +267,5 @@ export const handlers = [
   ...workoutSessionHandlers,
   ...dietHandlers,
   ...notificationHandlers,
+  ...dashboardHandlers,
 ];
