@@ -89,7 +89,16 @@ export const exerciseHandlers = [
         (!baseExerciseId || e.baseExerciseId === baseExerciseId),
     );
     return HttpResponse.json({
-      items: matches.slice(offset, offset + limit),
+      items: matches.slice(offset, offset + limit).map((exercise) => ({
+        ...exercise,
+        variationCount: exercises.filter(
+          (candidate) => candidate.baseExerciseId === exercise.id,
+        ).length,
+        baseName:
+          exercises.find(
+            (candidate) => candidate.id === exercise.baseExerciseId,
+          )?.name ?? null,
+      })),
       total: matches.length,
       limit,
       offset,

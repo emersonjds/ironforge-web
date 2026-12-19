@@ -10,11 +10,12 @@ import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import type { Athlete } from "@/entities/athlete";
 import { useAthletes } from "@/entities/athlete";
-import { GOAL_LABEL } from "@/entities/plan";
+import { GOAL_LABEL, type WeekConfig } from "@/entities/plan";
 import { ApiError } from "@/shared/lib/api/client";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useBulkAssign } from "../api/use-bulk-assign";
+import { WeekConfigsEditor } from "./week-configs-editor";
 
 function initials(name: string): string {
   return name
@@ -65,14 +66,17 @@ function AthleteRow({ athlete, checked, onChange }: AthleteRowProps) {
 interface BulkAssignModalProps {
   templateId: string;
   templateName: string;
+  weeks: number;
   onClose: () => void;
 }
 
 export function BulkAssignModal({
   templateId,
   templateName,
+  weeks,
   onClose,
 }: BulkAssignModalProps) {
+  const [weekConfigs, setWeekConfigs] = useState<WeekConfig[]>([]);
   const headingId = useId();
 
   const [step, setStep] = useState<Step>(1);
@@ -116,7 +120,12 @@ export function BulkAssignModal({
   function handleConfirm() {
     const athleteIds = Array.from(selectedIds);
     mutation.mutate(
-      { athleteIds, startDate, coachNotes: coachNotes.trim() || undefined },
+      {
+        athleteIds,
+        startDate,
+        coachNotes: coachNotes.trim() || undefined,
+        ...(weekConfigs.length > 0 && { weekConfigs }),
+      },
       {
         onSuccess: (data) => {
           const succeeded = data.items.length;
@@ -295,6 +304,12 @@ export function BulkAssignModal({
                   {coachNotes.length}/280
                 </p>
               </div>
+
+              <WeekConfigsEditor
+                weeks={weeks}
+                value={weekConfigs}
+                onChange={setWeekConfigs}
+              />
             </div>
 
             <div className="flex items-center justify-between border-t border-gray-200 px-6 py-4 dark:border-gray-800">

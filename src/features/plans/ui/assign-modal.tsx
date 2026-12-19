@@ -12,11 +12,13 @@ import Select from "@/components/form/Select";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { useAthletes } from "@/entities/athlete";
+import type { WeekConfig } from "@/entities/plan";
 import { ApiError } from "@/shared/lib/api/client";
 import { lockBodyScroll } from "@/shared/lib/scroll-lock";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useAssign } from "../api/use-assign";
+import { WeekConfigsEditor } from "./week-configs-editor";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -32,15 +34,18 @@ type FormValues = z.infer<typeof FormSchema>;
 interface AssignModalProps {
   templateId: string;
   templateName: string;
+  weeks: number;
   onClose: () => void;
 }
 
 export function AssignModal({
   templateId,
   templateName,
+  weeks,
   onClose,
 }: AssignModalProps) {
   const headingId = useId();
+  const [weekConfigs, setWeekConfigs] = useState<WeekConfig[]>([]);
 
   const [search, setSearch] = useState("");
   const {
@@ -85,6 +90,7 @@ export function AssignModal({
         athleteId: values.athleteId,
         startDate: values.startDate,
         coachNotes: values.coachNotes?.trim() || undefined,
+        ...(weekConfigs.length > 0 && { weekConfigs }),
       },
       {
         onSuccess: (assignment) => {
@@ -253,6 +259,12 @@ export function AssignModal({
                   placeholder="Ex.: Focar em técnica na primeira semana…"
                 />
               </div>
+
+              <WeekConfigsEditor
+                weeks={weeks}
+                value={weekConfigs}
+                onChange={setWeekConfigs}
+              />
 
               {mutation.isError && (
                 <InlineError>

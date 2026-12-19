@@ -14,7 +14,7 @@ import { Card } from "@/shared/ui/card";
 import { TabList } from "@/shared/ui/tabs";
 import { useExerciseLibrary } from "../api/use-exercise-mutations";
 import { DeleteExerciseDialog } from "./delete-exercise-dialog";
-import { BaseExerciseName, ExerciseDetailModal } from "./exercise-detail-modal";
+import { ExerciseDetailModal } from "./exercise-detail-modal";
 import { ExerciseFormModal } from "./exercise-form-modal";
 
 type FormTarget = { exercise?: Exercise; baseExerciseId?: string } | null;
@@ -167,9 +167,8 @@ export function ExerciseLibrary() {
                         <span className="block truncate text-theme-xs text-gray-500 dark:text-gray-400">
                           {MUSCLE_LABELS[exercise.primaryMuscle]} ·{" "}
                           {EQUIPMENT_LABELS[exercise.equipment]}
-                          {exercise.baseExerciseId && (
-                            <BaseExerciseName id={exercise.baseExerciseId} />
-                          )}
+                          {exercise.baseName &&
+                            ` · Variação de ${exercise.baseName}`}
                         </span>
                       )}
                     </span>

@@ -1,3 +1,4 @@
+export { currentWeek } from "./lib/current-week";
 export type {
   AssignInput,
   Assignment,
