@@ -26,6 +26,7 @@ const athlete: Athlete = {
   restrictions: [],
   startedAt: "2026-05-01T10:00:00.000Z",
   terminatedAt: null,
+  phone: "5511987654321",
 };
 
 function Harness() {
@@ -105,6 +106,66 @@ describe("StudentProfileForm", () => {
     expect(
       screen.getByRole("button", { name: /salvar alterações/i }),
     ).toBeEnabled();
+  });
+
+  it("mostra o WhatsApp formatado e envia o novo número no PATCH", async () => {
+    let sentBody: unknown;
+    server.use(
+      http.patch(`${API_BASE}/athletes/:id`, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json({ ...athlete, phone: "5521999998888" });
+      }),
+    );
+    renderWithToasts(<Harness />);
+
+    const phoneInput = screen.getByLabelText("WhatsApp do aluno");
+    expect(phoneInput).toHaveValue("(11) 98765-4321");
+
+    fireEvent.change(phoneInput, { target: { value: "(21) 99999-8888" } });
+    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
+
+    await screen.findByText(/alterações salvas/i);
+    expect(sentBody).toMatchObject({ phone: "(21) 99999-8888" });
+  });
+
+  it("apagar o WhatsApp envia phone null", async () => {
+    let sentBody: unknown;
+    server.use(
+      http.patch(`${API_BASE}/athletes/:id`, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json({ ...athlete, phone: null });
+      }),
+    );
+    renderWithToasts(<Harness />);
+
+    fireEvent.change(screen.getByLabelText("WhatsApp do aluno"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
+
+    await screen.findByText(/alterações salvas/i);
+    expect(sentBody).toMatchObject({ phone: null });
+  });
+
+  it("mostra 'Confira o número com DDD.' quando a API recusa o telefone", async () => {
+    server.use(
+      http.patch(`${API_BASE}/athletes/:id`, () =>
+        HttpResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "phone" } },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderWithProviders(<Harness />);
+
+    fireEvent.change(screen.getByLabelText("WhatsApp do aluno"), {
+      target: { value: "(11) 91234-5678" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Confira o número com DDD.",
+    );
   });
 
   it("o rótulo do peso corporal acompanha o sistema de unidades escolhido", () => {

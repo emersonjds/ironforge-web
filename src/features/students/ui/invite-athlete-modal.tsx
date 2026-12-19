@@ -5,6 +5,7 @@ import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { Modal } from "@/components/ui/modal";
 import { ApiError } from "@/shared/lib/api/client";
+import { isPhone } from "@/shared/lib/phone";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
 import { useDeleteInvite } from "../api/use-delete-invite";
@@ -15,6 +16,8 @@ interface InviteAthleteModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+const PHONE_ERROR = "Confira o número com DDD.";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,9 +36,15 @@ export function InviteAthleteModal({
   const emailId = useId();
   const emailErrorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
+  const phoneId = useId();
+  const phoneHintId = useId();
+  const phoneErrorId = useId();
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
@@ -52,6 +61,8 @@ export function InviteAthleteModal({
     if (!isOpen) {
       setEmail("");
       setEmailError(null);
+      setPhone("");
+      setPhoneError(null);
       setCopied(false);
       mutation.reset();
     }
@@ -85,12 +96,25 @@ export function InviteAthleteModal({
       emailRef.current?.focus();
       return;
     }
+    const trimmedPhone = phone.trim();
+    if (trimmedPhone !== "" && !isPhone(trimmedPhone)) {
+      setPhoneError(PHONE_ERROR);
+      phoneRef.current?.focus();
+      return;
+    }
+    setPhoneError(null);
     const recipient = email.trim() === "" ? undefined : email.trim();
 
-    mutation.mutate(recipient, {
-      onSuccess: () =>
-        toast.success(recipient ? "Convite enviado." : "Convite criado."),
-    });
+    mutation.mutate(
+      {
+        email: recipient,
+        phone: trimmedPhone === "" ? undefined : trimmedPhone,
+      },
+      {
+        onSuccess: () =>
+          toast.success(recipient ? "Convite enviado." : "Convite criado."),
+      },
+    );
   }
 
   function handleRevoke(id: string) {
@@ -106,6 +130,8 @@ export function InviteAthleteModal({
   function inviteAnother() {
     setEmail("");
     setEmailError(null);
+    setPhone("");
+    setPhoneError(null);
     setCopied(false);
     mutation.reset();
   }
@@ -113,6 +139,8 @@ export function InviteAthleteModal({
   const isPending = mutation.isPending;
   const isConflict =
     mutation.error instanceof ApiError && mutation.error.status === 409;
+  const isInvalidPhone =
+    mutation.error instanceof ApiError && mutation.error.status === 422;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md mx-4">
@@ -218,11 +246,53 @@ export function InviteAthleteModal({
               )}
             </div>
 
+            <div className="mb-6">
+              <Label htmlFor={phoneId}>
+                WhatsApp do aluno{" "}
+                <span className="font-normal text-gray-400 dark:text-gray-500">
+                  (opcional)
+                </span>
+              </Label>
+              <Input
+                id={phoneId}
+                ref={phoneRef}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                name="phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="(11) 98765-4321"
+                error={phoneError !== null}
+                aria-describedby={
+                  phoneError ? `${phoneHintId} ${phoneErrorId}` : phoneHintId
+                }
+              />
+              <p
+                id={phoneHintId}
+                className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400"
+              >
+                Usado para falar com o aluno pelo WhatsApp e, depois, para
+                lembrar da mensalidade.
+              </p>
+              {phoneError && (
+                <p
+                  id={phoneErrorId}
+                  role="alert"
+                  className="mt-1.5 text-theme-xs text-error-600 dark:text-error-400"
+                >
+                  {phoneError}
+                </p>
+              )}
+            </div>
+
             {mutation.isError && (
               <InlineError>
                 {isConflict
                   ? "Já existe um convite pendente para este e-mail."
-                  : "Não foi possível criar o convite. Tente novamente."}
+                  : isInvalidPhone
+                    ? PHONE_ERROR
+                    : "Não foi possível criar o convite. Tente novamente."}
               </InlineError>
             )}
 

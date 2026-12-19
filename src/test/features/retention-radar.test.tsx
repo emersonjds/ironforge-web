@@ -15,6 +15,7 @@ function retention(
       athleteId: "ath_1",
       athleteName: "Elisa Rocha",
       lastSessionAt: "2026-12-01T10:00:00.000Z",
+      phone: "5511987654321",
       reasons: [
         { type: "inactive", days: 9 },
         { type: "plan_ending", endDate: "2026-12-24" },
@@ -24,12 +25,14 @@ function retention(
       athleteId: "ath_2",
       athleteName: "Fábio Nunes",
       lastSessionAt: null,
+      phone: null,
       reasons: [{ type: "inactive", days: null }],
     },
     {
       athleteId: "ath_3",
       athleteName: "Gabi Torres Lima",
       lastSessionAt: "2026-12-18T10:00:00.000Z",
+      phone: null,
       reasons: [
         {
           type: "load_stalled",
@@ -43,6 +46,7 @@ function retention(
       athleteId: "ath_4",
       athleteName: "Diego Martins",
       lastSessionAt: "2026-12-18T10:00:00.000Z",
+      phone: null,
       reasons: [{ type: "plan_ending", endDate: "2027-01-05" }],
     },
   ],
@@ -54,8 +58,8 @@ function serveRetention(data: CoachRetentionData) {
   server.use(http.get(RETENTION_URL, () => HttpResponse.json(data)));
 }
 
-function waHref(message: string) {
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+function waHref(message: string, phone = "") {
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
 describe("radar de retenção", () => {
@@ -89,6 +93,7 @@ describe("radar de retenção", () => {
       "href",
       waHref(
         "Oi, Elisa! Senti sua falta nos treinos. Bora voltar esta semana? Qualquer coisa me chama.",
+        "5511987654321",
       ),
     );
     expect(message("Elisa Rocha")).toHaveAttribute("target", "_blank");
