@@ -1,3 +1,4 @@
+export { useExerciseNames } from "./api/use-exercise-names";
 export type {
   Exercise,
   ExerciseInput,

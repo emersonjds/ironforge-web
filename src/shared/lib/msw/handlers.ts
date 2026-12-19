@@ -12,6 +12,7 @@ import { coachProfileHandlers } from "./coach-profile-handlers";
 import { dashboardHandlers } from "./dashboard-handlers";
 import { dietHandlers } from "./diet-handlers";
 import { exerciseHandlers } from "./exercise-handlers";
+import { loadHistoryHandlers } from "./load-history-handlers";
 import { measurementHandlers } from "./measurement-handlers";
 import { notificationHandlers } from "./notification-handlers";
 import { planHandlers } from "./plan-handlers";
@@ -283,6 +284,7 @@ export const handlers = [
   ...publicCoachHandlers,
   ...measurementHandlers,
   ...workoutSessionHandlers,
+  ...loadHistoryHandlers,
   ...dietHandlers,
   ...notificationHandlers,
   ...dashboardHandlers,
