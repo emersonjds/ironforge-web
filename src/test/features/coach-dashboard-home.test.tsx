@@ -105,6 +105,9 @@ describe("home do personal com KPIs de treino", () => {
       "/students/ath_9",
     );
     expect(screen.getByText("Ainda não treinou")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ver radar de retenção" }),
+    ).toHaveAttribute("href", "/retention");
   });
 
   it("com falha mostra erro e tenta de novo", async () => {
