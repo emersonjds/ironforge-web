@@ -7,3 +7,4 @@ export { BulkAssignModal } from "./ui/bulk-assign-modal";
 export { CurrentPlanCard } from "./ui/current-plan-card";
 export { PlanBuilder } from "./ui/plan-builder";
 export { PlansScreen } from "./ui/plans-screen";
+export { WeekConfigsEditor } from "./ui/week-configs-editor";

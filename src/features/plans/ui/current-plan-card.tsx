@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Assignment } from "@/entities/plan";
+import { type Assignment, currentWeek } from "@/entities/plan";
 import { Card } from "@/shared/ui/card";
 import { useAssignments } from "../api/use-assignments";
 import { CancelAssignmentModal } from "./cancel-assignment-modal";
+import { EditPeriodizationModal } from "./edit-periodization-modal";
 import { SwitchPlanModal } from "./switch-plan-modal";
 
 const STATUS_LABEL: Record<Assignment["status"], string> = {
@@ -24,6 +25,20 @@ function formatDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("pt-BR");
 }
 
+function currentWeekLine(assignment: Assignment): string {
+  const week = currentWeek(assignment.startDate, assignment.weeks);
+  const config = assignment.weekConfigs.find(
+    (weekConfig) => weekConfig.weekNumber === week,
+  );
+  const parts = [`Semana ${week} de ${assignment.weeks}`];
+  if (config) {
+    parts.push(`Volume ${Math.round((config.volumeMultiplier ?? 1) * 100)}%`);
+    if (config.rir != null) parts.push(`RIR ${config.rir}`);
+    if (config.intensityNote) parts.push(config.intensityNote);
+  }
+  return parts.join(" · ");
+}
+
 export function CurrentPlanCard({
   athleteId,
   athleteName,
@@ -31,6 +46,7 @@ export function CurrentPlanCard({
   const { data, isLoading, isError, refetch } = useAssignments({ athleteId });
   const [isSwitchOpen, setIsSwitchOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<Assignment | null>(null);
+  const [isPeriodizationOpen, setIsPeriodizationOpen] = useState(false);
 
   const items = data?.items ?? [];
   const sorted = [...items].sort((a, b) =>
@@ -99,21 +115,33 @@ export function CurrentPlanCard({
                 Início em {formatDate(current.startDate)} · {current.weeks}{" "}
                 semanas
               </p>
+              <p className="mt-0.5 text-theme-xs text-gray-500 dark:text-gray-400">
+                {currentWeekLine(current)}
+              </p>
             </div>
             <span className="inline-flex shrink-0 items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-theme-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
               {STATUS_LABEL[current.status]}
             </span>
           </div>
           {current.status !== "archived" && (
-            <button
-              type="button"
-              onClick={() => setCancelTarget(current)}
-              aria-label={`Cancelar plano ${current.name}`}
-              title="Cancelar plano"
-              className="mt-3 text-theme-xs font-medium text-error-500 hover:text-error-600"
-            >
-              Cancelar plano
-            </button>
+            <div className="mt-3 flex flex-wrap gap-x-4">
+              <button
+                type="button"
+                onClick={() => setIsPeriodizationOpen(true)}
+                className="min-h-11 text-theme-xs font-medium text-brand-500 hover:text-brand-600"
+              >
+                Editar periodização
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancelTarget(current)}
+                aria-label={`Cancelar plano ${current.name}`}
+                title="Cancelar plano"
+                className="min-h-11 text-theme-xs font-medium text-error-500 hover:text-error-600"
+              >
+                Cancelar plano
+              </button>
+            </div>
           )}
         </div>
       ) : (
@@ -149,6 +177,13 @@ export function CurrentPlanCard({
           athleteName={athleteName}
           currentAssignment={current}
           onClose={() => setIsSwitchOpen(false)}
+        />
+      )}
+
+      {isPeriodizationOpen && current && (
+        <EditPeriodizationModal
+          assignment={current}
+          onClose={() => setIsPeriodizationOpen(false)}
         />
       )}
 
