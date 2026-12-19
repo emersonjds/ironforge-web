@@ -11,7 +11,10 @@ import { useAthlete } from "@/entities/athlete";
 import { CurrentDietCard } from "@/features/diets";
 import { MeasurementsCard } from "@/features/measurements";
 import { CurrentPlanCard } from "@/features/plans";
-import { WorkoutSessionsCard } from "@/features/workout-sessions";
+import {
+  ConsistencyGridCard,
+  WorkoutSessionsCard,
+} from "@/features/workout-sessions";
 import { ApiError } from "@/shared/lib/api/client";
 import { Card } from "@/shared/ui/card";
 import { TabList, TabPanel } from "@/shared/ui/tabs";
@@ -195,6 +198,7 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
                 athleteId={athlete.id}
                 athleteName={athlete.displayName}
               />
+              <ConsistencyGridCard athleteId={athlete.id} />
               <WorkoutSessionsCard
                 athleteId={athlete.id}
                 focusSessionId={focusSessionId}
