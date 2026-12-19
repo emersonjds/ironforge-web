@@ -1,10 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { clearSession, saveSession } from "@/shared/lib/auth/session";
 import { useToastStore } from "@/shared/ui/toast/toast-store";
 import { resetMockSession, TEST_SESSION } from "./msw/auth-handlers";
 import { server } from "./msw/server";
+
+// ApexCharts needs ResizeObserver and SVG layout, which JSDOM lacks.
+vi.mock("react-apexcharts", () => ({ default: () => null }));
 
 // JSDOM não implementa window.matchMedia — mock mínimo necessário para
 // componentes que checam prefers-reduced-motion.
