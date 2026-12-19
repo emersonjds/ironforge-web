@@ -20,6 +20,7 @@ const PAGE_SIZE = 50;
 interface AssignTarget {
   templateId: string;
   templateName: string;
+  weeks: number;
 }
 
 export function PlansScreen() {
@@ -121,7 +122,11 @@ export function PlansScreen() {
                   size="sm"
                   className="w-full"
                   onClick={() =>
-                    setBulkTarget({ templateId: t.id, templateName: t.name })
+                    setBulkTarget({
+                      templateId: t.id,
+                      templateName: t.name,
+                      weeks: t.weeks,
+                    })
                   }
                 >
                   Enviar p/ turma
@@ -143,6 +148,7 @@ export function PlansScreen() {
                       setAssignTarget({
                         templateId: t.id,
                         templateName: t.name,
+                        weeks: t.weeks,
                       })
                     }
                   >
@@ -161,6 +167,7 @@ export function PlansScreen() {
         <BulkAssignModal
           templateId={bulkTarget.templateId}
           templateName={bulkTarget.templateName}
+          weeks={bulkTarget.weeks}
           onClose={() => setBulkTarget(null)}
         />
       )}
@@ -169,6 +176,7 @@ export function PlansScreen() {
         <AssignModal
           templateId={assignTarget.templateId}
           templateName={assignTarget.templateName}
+          weeks={assignTarget.weeks}
           onClose={() => setAssignTarget(null)}
         />
       )}
