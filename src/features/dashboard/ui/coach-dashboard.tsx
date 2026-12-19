@@ -267,6 +267,12 @@ export function CoachDashboard() {
               ) : null}
             </ul>
           ) : null}
+          <Link
+            href="/retention"
+            className="mt-2 inline-flex min-h-11 items-center text-theme-sm font-medium text-brand-600 hover:underline dark:text-brand-on-dark"
+          >
+            Ver radar de retenção
+          </Link>
         </Card>
       </div>
 

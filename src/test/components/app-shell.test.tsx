@@ -71,7 +71,14 @@ describe("shell do painel — desktop", () => {
   it("lista a navegação e marca a rota atual", () => {
     render(<Shell />);
     const nav = within(sidebar());
-    for (const name of ["Dashboard", "Alunos", "Treinos", "Dietas", "Vídeos"]) {
+    for (const name of [
+      "Dashboard",
+      "Alunos",
+      "Radar de retenção",
+      "Treinos",
+      "Dietas",
+      "Vídeos",
+    ]) {
       expect(nav.getByRole("link", { name })).toBeInTheDocument();
     }
     expect(nav.getByRole("link", { name: "Alunos" })).toHaveClass(
