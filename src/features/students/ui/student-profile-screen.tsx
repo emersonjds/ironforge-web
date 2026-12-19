@@ -9,6 +9,7 @@ import UserInfoCard, {
 import type { Athlete } from "@/entities/athlete";
 import { useAthlete } from "@/entities/athlete";
 import { CurrentDietCard } from "@/features/diets";
+import { LoadEvolutionCard } from "@/features/load-evolution";
 import { MeasurementsCard } from "@/features/measurements";
 import { CurrentPlanCard } from "@/features/plans";
 import {
@@ -199,6 +200,7 @@ function StudentProfileContent({ athlete }: StudentProfileContentProps) {
                 athleteName={athlete.displayName}
               />
               <ConsistencyGridCard athleteId={athlete.id} />
+              <LoadEvolutionCard athleteId={athlete.id} />
               <WorkoutSessionsCard
                 athleteId={athlete.id}
                 focusSessionId={focusSessionId}
