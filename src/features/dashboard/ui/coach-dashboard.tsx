@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   type Athlete,
   GoalSchema,
@@ -7,6 +8,7 @@ import {
   useAthleteGoalCounts,
 } from "@/entities/athlete";
 import { Card } from "@/shared/ui/card";
+import { useCoachDashboard } from "../api/use-coach-dashboard";
 
 const GOAL_LABEL: Record<Athlete["goal"], string> = {
   hypertrophy: "Hipertrofia",
@@ -19,6 +21,43 @@ const ATTENTION_LABEL: Record<"pending" | "suspended", string> = {
   pending: "Convite pendente",
   suspended: "Suspenso",
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+function inactivityLabel(lastSessionAt: string | null): string {
+  if (!lastSessionAt) return "Ainda não treinou";
+  const days = Math.floor((Date.now() - Date.parse(lastSessionAt)) / DAY_MS);
+  return `Sem treinar há ${plural(days, "dia")}`;
+}
+
+function endDateLabel(endDate: string): string {
+  const [, month, day] = endDate.split("-");
+  return `termina em ${day}/${month}`;
+}
+
+function ListSkeleton() {
+  return (
+    <div aria-hidden="true" className="mt-4 space-y-3">
+      <div className="h-11 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
+      <div className="h-11 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
+    </div>
+  );
+}
+
+function StudentLink({ id, name }: { id: string; name: string }) {
+  return (
+    <Link
+      href={`/students/${id}`}
+      className="inline-flex min-h-11 items-center text-theme-sm font-medium text-gray-800 hover:text-brand-600 dark:text-white/90 dark:hover:text-brand-on-dark"
+    >
+      {name}
+    </Link>
+  );
+}
 
 function Kpi({
   label,
@@ -45,7 +84,8 @@ export function CoachDashboard() {
   const pending = useAthleteCount("pending", 5);
   const suspended = useAthleteCount("suspended", 5);
   const goalCounts = useAthleteGoalCounts();
-  const queries = [active, pending, suspended, ...goalCounts];
+  const training = useCoachDashboard();
+  const queries = [active, pending, suspended, training, ...goalCounts];
 
   const isLoading = queries.some((query) => query.isLoading);
   const isError = queries.some((query) => query.isError);
@@ -99,6 +139,31 @@ export function CoachDashboard() {
           O resumo da sua operação como personal.
         </p>
       </header>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Kpi
+          label="Treinos hoje"
+          value={training.data?.today.sessionsCompleted ?? "—"}
+          hint={
+            training.data
+              ? plural(training.data.today.athletesTrained, "aluno")
+              : undefined
+          }
+        />
+        <Kpi
+          label="Adesão da semana"
+          value={
+            training.data
+              ? `${Math.round(training.data.week.adherenceRate * 100)}%`
+              : "—"
+          }
+          hint={
+            training.data
+              ? `${training.data.week.athletesTrained} de ${plural(training.data.week.activeAthletes, "aluno")} ${training.data.week.activeAthletes === 1 ? "ativo" : "ativos"}`
+              : undefined
+          }
+        />
+      </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Kpi
@@ -179,8 +244,64 @@ export function CoachDashboard() {
               ) : null}
             </ul>
           )}
+          {training.data ? (
+            <ul className="mt-2 divide-y divide-gray-100 border-t border-gray-100 dark:divide-gray-700 dark:border-gray-700">
+              {training.data.attention.inactiveAthletes.map((athlete) => (
+                <li
+                  key={athlete.athleteId}
+                  className="flex flex-wrap items-center justify-between gap-x-3 py-1"
+                >
+                  <StudentLink
+                    id={athlete.athleteId}
+                    name={athlete.athleteName}
+                  />
+                  <span className="text-theme-xs text-gray-500 dark:text-gray-400">
+                    {inactivityLabel(athlete.lastSessionAt)}
+                  </span>
+                </li>
+              ))}
+              {training.data.attention.inactiveAthletes.length === 0 ? (
+                <li className="py-3 text-theme-sm text-gray-400">
+                  Todos os alunos treinaram nos últimos 7 dias.
+                </li>
+              ) : null}
+            </ul>
+          ) : null}
         </Card>
       </div>
+
+      <Card as="section" className="p-5">
+        <h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+          Planos terminando
+        </h2>
+        {training.data ? (
+          <ul className="mt-4 divide-y divide-gray-100 dark:divide-gray-700">
+            {training.data.plansEnding.map((plan) => (
+              <li
+                key={plan.assignmentId}
+                className="flex flex-wrap items-center justify-between gap-x-3 py-1"
+              >
+                <div className="min-w-0">
+                  <StudentLink id={plan.athleteId} name={plan.athleteName} />
+                  <p className="text-theme-xs text-gray-500 dark:text-gray-400">
+                    {plan.planName}
+                  </p>
+                </div>
+                <span className="text-theme-xs text-gray-500 dark:text-gray-400">
+                  {endDateLabel(plan.endDate)}
+                </span>
+              </li>
+            ))}
+            {training.data.plansEnding.length === 0 ? (
+              <li className="py-3 text-theme-sm text-gray-400">
+                Nenhum plano termina nos próximos 14 dias.
+              </li>
+            ) : null}
+          </ul>
+        ) : (
+          <ListSkeleton />
+        )}
+      </Card>
     </div>
   );
 }
