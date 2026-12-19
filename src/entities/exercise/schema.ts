@@ -75,8 +75,14 @@ export const ExerciseInputSchema = z.object({
 });
 export type ExerciseInput = z.infer<typeof ExerciseInputSchema>;
 
+export const ExerciseListItemSchema = ExerciseSchema.extend({
+  variationCount: z.number().int().min(0),
+  baseName: z.string().nullable(),
+});
+export type ExerciseListItem = z.infer<typeof ExerciseListItemSchema>;
+
 export const ExerciseListResponseSchema = z.object({
-  items: z.array(ExerciseSchema),
+  items: z.array(ExerciseListItemSchema),
   total: z.number().int().min(0),
   limit: z.number().int().positive(),
   offset: z.number().int().min(0),

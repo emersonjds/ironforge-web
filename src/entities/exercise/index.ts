@@ -1,4 +1,9 @@
-export type { Exercise, ExerciseInput, ExerciseListResponse } from "./schema";
+export type {
+  Exercise,
+  ExerciseInput,
+  ExerciseListItem,
+  ExerciseListResponse,
+} from "./schema";
 export {
   EQUIPMENT_LABELS,
   ExerciseInputSchema,

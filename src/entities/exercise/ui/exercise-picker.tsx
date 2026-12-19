@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { getExercise, getExercises } from "@/shared/lib/api/exercises";
-import type { Exercise } from "../schema";
+import type { Exercise, ExerciseListItem } from "../schema";
 
 const PAGE_SIZE = 20;
 const DEBOUNCE_MS = 300;
@@ -16,7 +16,7 @@ function useExerciseSearch(rawQuery: string) {
   }, [rawQuery]);
 
   const [offset, setOffset] = useState(0);
-  const [items, setItems] = useState<Exercise[]>([]);
+  const [items, setItems] = useState<ExerciseListItem[]>([]);
 
   useEffect(() => {
     // Nova busca — reinicia paginação. Efeito genuíno: sincroniza estado
@@ -188,12 +188,6 @@ export function ExercisePicker({
     (candidate) =>
       candidate.id !== excludeId && (searching || !candidate.baseExerciseId),
   );
-  const nameById = new Map(
-    foundItems.map((exercise) => [exercise.id, exercise.name]),
-  );
-  const basesWithVariations = new Set(
-    foundItems.map((exercise) => exercise.baseExerciseId),
-  );
 
   function toggleGroup(id: string) {
     setExpanded((current) => {
@@ -316,13 +310,11 @@ export function ExercisePicker({
                         exercise={ex}
                         selected={ex.id === value}
                         baseName={
-                          searching && ex.baseExerciseId
-                            ? nameById.get(ex.baseExerciseId)
-                            : undefined
+                          searching ? (ex.baseName ?? undefined) : undefined
                         }
                         onSelect={selectExercise}
                       />
-                      {!searching && basesWithVariations.has(ex.id) && (
+                      {!searching && ex.variationCount > 0 && (
                         <button
                           type="button"
                           aria-expanded={expanded.has(ex.id)}
