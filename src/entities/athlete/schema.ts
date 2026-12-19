@@ -41,6 +41,7 @@ export const AthleteSchema = z.object({
   restrictions: z.array(z.string()),
   startedAt: z.string().datetime(),
   terminatedAt: z.string().datetime().nullable(),
+  phone: z.string().nullable(),
 });
 export type Athlete = z.infer<typeof AthleteSchema>;
 
@@ -67,5 +68,6 @@ export const AthleteUpdateInputSchema = z.object({
   unitSystem: UnitSystemSchema.optional(),
   bodyweightKg: z.number().nullable().optional(),
   restrictions: z.array(z.string()).optional(),
+  phone: z.string().nullable().optional(),
 });
 export type AthleteUpdateInput = z.infer<typeof AthleteUpdateInputSchema>;

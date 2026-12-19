@@ -128,7 +128,7 @@ export function RetentionRadar() {
                 </div>
                 {athlete.reasons[0] ? (
                   <a
-                    href={`https://wa.me/?text=${encodeURIComponent(messageFor(athlete.athleteName, athlete.reasons[0]))}`}
+                    href={`https://wa.me/${athlete.phone ?? ""}?text=${encodeURIComponent(messageFor(athlete.athleteName, athlete.reasons[0]))}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Mandar mensagem no WhatsApp para ${athlete.athleteName}`}

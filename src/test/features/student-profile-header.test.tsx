@@ -20,6 +20,7 @@ const baseAthlete: Athlete = {
   restrictions: [],
   startedAt: "2026-05-01T10:00:00.000Z",
   terminatedAt: null,
+  phone: null,
 };
 
 // Fixtures do MSW (workout-session-handlers): "ath_1" treinou há 1h (hoje),

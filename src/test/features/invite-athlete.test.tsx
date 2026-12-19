@@ -235,6 +235,76 @@ describe("InviteAthleteModal (integração MSW)", () => {
     expect(requestMade).toBe(false);
   });
 
+  it("envia o WhatsApp do aluno junto com o convite", async () => {
+    let sentBody: unknown;
+    server.use(
+      http.post(INVITES_PATH, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(
+          {
+            id: "inv_9",
+            token: "inv_9",
+            deepLink: "https://app.ironforge.fit/i/inv_9",
+            email: null,
+            phone: "5511987654321",
+            expiresAt: "2026-12-26T10:00:00.000Z",
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    const phoneInput = screen.getByLabelText(/whatsapp do aluno/i);
+    expect(phoneInput).toHaveAttribute("type", "tel");
+    expect(phoneInput).toHaveAttribute("autocomplete", "tel");
+    fireEvent.change(phoneInput, { target: { value: "(11) 98765-4321" } });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    expect(await screen.findByText(/convite criado/i)).toBeInTheDocument();
+    expect(sentBody).toEqual({ phone: "(11) 98765-4321" });
+  });
+
+  it("número sem DDD não chega na API", async () => {
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/whatsapp do aluno/i), {
+      target: { value: "98765-4321" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    expect(screen.getByText("Confira o número com DDD.")).toBeInTheDocument();
+  });
+
+  it("mostra 'Confira o número com DDD.' quando a API recusa o telefone", async () => {
+    server.use(
+      http.post(INVITES_PATH, () =>
+        HttpResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "phone" } },
+          { status: 422 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<StudentsScreen />);
+    await screen.findByText("Ana Personal");
+
+    fireEvent.click(screen.getByRole("button", { name: /convidar aluno/i }));
+    fireEvent.change(screen.getByLabelText(/whatsapp do aluno/i), {
+      target: { value: "(11) 98765-4321" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar convite/i }));
+
+    expect(
+      await screen.findByText("Confira o número com DDD."),
+    ).toBeInTheDocument();
+  });
+
   it("mostra erro de rede quando a API falha", async () => {
     server.use(
       http.post(INVITES_PATH, () => new HttpResponse(null, { status: 500 })),

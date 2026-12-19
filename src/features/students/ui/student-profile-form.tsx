@@ -5,6 +5,8 @@ import InputField from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Select from "@/components/form/Select";
 import type { Athlete, Experience, Goal, UnitSystem } from "@/entities/athlete";
+import { ApiError } from "@/shared/lib/api/client";
+import { formatPhone, isPhone } from "@/shared/lib/phone";
 import { Card } from "@/shared/ui/card";
 import { InlineError } from "@/shared/ui/inline-error";
 import { useToast } from "@/shared/ui/toast";
@@ -47,7 +49,10 @@ interface FormSnapshot {
   unitSystem: UnitSystem;
   bodyweight: string;
   restrictions: string;
+  phone: string;
 }
+
+const PHONE_ERROR = "Confira o número com DDD.";
 
 function snapshotFromAthlete(athlete: Athlete): FormSnapshot {
   return {
@@ -57,6 +62,7 @@ function snapshotFromAthlete(athlete: Athlete): FormSnapshot {
     bodyweight:
       athlete.bodyweightKg != null ? String(athlete.bodyweightKg) : "",
     restrictions: athlete.restrictions.join(", "),
+    phone: athlete.phone ? formatPhone(athlete.phone) : "",
   };
 }
 
@@ -71,6 +77,8 @@ export interface StudentProfileFormState {
   setBodyweight: (value: string) => void;
   restrictions: string;
   setRestrictions: (value: string) => void;
+  phone: string;
+  setPhone: (value: string) => void;
   isDirty: boolean;
   errorMessage: string | null;
   isPending: boolean;
@@ -94,6 +102,7 @@ export function useStudentProfileForm(
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(initial.unitSystem);
   const [bodyweight, setBodyweight] = useState(initial.bodyweight);
   const [restrictions, setRestrictions] = useState(initial.restrictions);
+  const [phone, setPhone] = useState(initial.phone);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<FormSnapshot>(initial);
 
@@ -105,12 +114,18 @@ export function useStudentProfileForm(
     experienceLevel !== savedSnapshot.experienceLevel ||
     unitSystem !== savedSnapshot.unitSystem ||
     bodyweight !== savedSnapshot.bodyweight ||
-    restrictions !== savedSnapshot.restrictions;
+    restrictions !== savedSnapshot.restrictions ||
+    phone !== savedSnapshot.phone;
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!isDirty) return;
 
+    const trimmedPhone = phone.trim();
+    if (trimmedPhone !== "" && !isPhone(trimmedPhone)) {
+      setErrorMessage(PHONE_ERROR);
+      return;
+    }
     const parsedWeight = bodyweight.trim() === "" ? null : Number(bodyweight);
     setErrorMessage(null);
     mutate(
@@ -123,6 +138,7 @@ export function useStudentProfileForm(
           .split(",")
           .map((r) => r.trim())
           .filter((r) => r !== ""),
+        phone: trimmedPhone === "" ? null : trimmedPhone,
       },
       {
         onSuccess: () => {
@@ -132,11 +148,16 @@ export function useStudentProfileForm(
             unitSystem,
             bodyweight,
             restrictions,
+            phone,
           });
           toast.success("Alterações salvas.");
         },
-        onError: () =>
-          setErrorMessage("Não foi possível salvar. Tente novamente."),
+        onError: (error) =>
+          setErrorMessage(
+            error instanceof ApiError && error.status === 422
+              ? PHONE_ERROR
+              : "Não foi possível salvar. Tente novamente.",
+          ),
       },
     );
   }
@@ -152,6 +173,8 @@ export function useStudentProfileForm(
     setBodyweight,
     restrictions,
     setRestrictions,
+    phone,
+    setPhone,
     isDirty,
     errorMessage,
     isPending,
@@ -171,6 +194,8 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
   const restrictionsId = useId();
   const restrictionsHeadingId = useId();
   const restrictionsHintId = useId();
+  const phoneId = useId();
+  const phoneHintId = useId();
 
   const {
     goal,
@@ -183,6 +208,8 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
     setBodyweight,
     restrictions,
     setRestrictions,
+    phone,
+    setPhone,
     isDirty,
     errorMessage,
     isPending,
@@ -276,6 +303,33 @@ export function StudentProfileForm({ form }: StudentProfileFormProps) {
             className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400"
           >
             Separe várias restrições por vírgula.
+          </p>
+        </section>
+
+        <section className="border-t border-gray-200 pt-6 dark:border-stroke-dark">
+          <h3 className="mb-3 text-theme-sm font-semibold text-gray-800 dark:text-white/90">
+            Contato
+          </h3>
+          <div className="max-w-xs">
+            <Label htmlFor={phoneId}>WhatsApp do aluno</Label>
+            <InputField
+              id={phoneId}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="(11) 98765-4321"
+              disabled={isPending}
+              aria-describedby={phoneHintId}
+            />
+          </div>
+          <p
+            id={phoneHintId}
+            className="mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400"
+          >
+            Usado para falar com o aluno pelo WhatsApp e, depois, para lembrar
+            da mensalidade.
           </p>
         </section>
 
