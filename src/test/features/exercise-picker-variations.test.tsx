@@ -24,12 +24,25 @@ const catalog: Exercise[] = [
     equipmentDetail: "Máquina articulada",
   },
   { id: "b2", name: "Agachamento livre", baseExerciseId: null },
+  { id: "b3", name: "Remada curvada", baseExerciseId: null },
   ...Array.from({ length: 25 }, (_, index) => ({
     id: `x${index + 1}`,
     name: `Base extra ${index + 1}`,
     baseExerciseId: null,
   })),
+  { id: "v3", name: "Remada unilateral", baseExerciseId: "b3" },
+  { id: "v4", name: "Remada cavalinho", baseExerciseId: "b3" },
 ];
+
+const withVariationFields = (exercise: Exercise) => ({
+  ...exercise,
+  variationCount: catalog.filter(
+    (candidate) => candidate.baseExerciseId === exercise.id,
+  ).length,
+  baseName:
+    catalog.find((candidate) => candidate.id === exercise.baseExerciseId)
+      ?.name ?? null,
+});
 
 let variationRequests: string[] = [];
 
@@ -49,7 +62,7 @@ beforeEach(() => {
           (!baseExerciseId || exercise.baseExerciseId === baseExerciseId),
       );
       return HttpResponse.json({
-        items: matches.slice(offset, offset + limit),
+        items: matches.slice(offset, offset + limit).map(withVariationFields),
         total: matches.length,
         limit,
         offset,
@@ -193,5 +206,46 @@ describe("ExercisePicker variations", () => {
     expect(
       await screen.findByText("Não foi possível carregar as variações."),
     ).toHaveAttribute("role", "alert");
+  });
+
+  it("shows the toggle from variationCount and fetches variations not in the page", async () => {
+    openPicker();
+    await screen.findByRole("option", { name: "Remada curvada" });
+    expect(
+      screen.queryByRole("option", { name: "Remada unilateral" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver variações de Remada curvada" }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Remada unilateral" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Remada cavalinho" }),
+    ).toBeInTheDocument();
+    expect(variationRequests).toEqual(["b3"]);
+  });
+
+  it("a base with variationCount 0 has no toggle", async () => {
+    openPicker();
+    await screen.findByRole("option", { name: "Agachamento livre" });
+    expect(
+      screen.queryByRole("button", {
+        name: "Ver variações de Agachamento livre",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a variation hit names its base from baseName even with the base absent", async () => {
+    openPicker();
+    fireEvent.change(screen.getByLabelText("Buscar exercício"), {
+      target: { value: "unilateral" },
+    });
+    const variation = await screen.findByRole("option", {
+      name: /Remada unilateral/,
+    });
+    expect(
+      within(variation).getByText("Variação de Remada curvada"),
+    ).toBeInTheDocument();
   });
 });
