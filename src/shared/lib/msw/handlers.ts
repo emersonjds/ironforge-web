@@ -73,6 +73,7 @@ export function makeAthlete(over: Partial<Athlete> = {}): Athlete {
     restrictions: [],
     startedAt: "2026-05-01T10:00:00.000Z",
     terminatedAt: null,
+    phone: null,
     ...over,
   };
 }
@@ -80,7 +81,7 @@ export function makeAthlete(over: Partial<Athlete> = {}): Athlete {
 /** Conjunto de alunos de exemplo para o dev (mock no browser) e seed dos testes. */
 export function devAthletes(): Athlete[] {
   return [
-    makeAthlete(),
+    makeAthlete({ phone: "5511987654321" }),
     makeAthlete({
       id: "ath_2",
       email: "bruno@ironforge.test",
@@ -97,8 +98,15 @@ export function devAthletes(): Athlete[] {
       goal: "cutting",
       experienceLevel: "beginner",
       bodyweightKg: 58,
+      phone: "5521991234567",
     }),
   ];
+}
+
+/** Mirrors the API: user-typed phone becomes 55 + DDD + number digits. */
+function toPhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length > 11 ? digits : `55${digits}`;
 }
 
 // Stores in-memory mutáveis — reset via resetAthletes() (teardown de teste).
@@ -151,6 +159,7 @@ export const handlers = [
     }
 
     const email = parsed.data.email ?? null;
+    const phone = parsed.data.phone ? toPhoneDigits(parsed.data.phone) : null;
     if (email && invites.some((i) => i.email === email)) {
       return HttpResponse.json(
         errorBody("CONFLICT", "Já existe um convite pendente para este e-mail"),
@@ -166,7 +175,7 @@ export const handlers = [
 
     invites = [
       ...invites,
-      { id, email, expiresAt, createdAt: now.toISOString() },
+      { id, email, phone, expiresAt, createdAt: now.toISOString() },
     ];
 
     const response: CreateInvitationResponse = {
@@ -174,6 +183,7 @@ export const handlers = [
       token: id,
       deepLink: `https://app.ironforge.fit/i/${id}`,
       email,
+      phone,
       expiresAt,
     };
     return HttpResponse.json(response, { status: 201 });
@@ -236,7 +246,14 @@ export const handlers = [
       );
     }
 
-    const updated: Athlete = { ...athletes[idx], ...parsed.data };
+    const { phone, ...fields } = parsed.data;
+    const updated: Athlete = {
+      ...athletes[idx],
+      ...fields,
+      ...(phone !== undefined && {
+        phone: phone === null ? null : toPhoneDigits(phone),
+      }),
+    };
     athletes = athletes.map((a, i) => (i === idx ? updated : a));
     return HttpResponse.json(updated);
   }),

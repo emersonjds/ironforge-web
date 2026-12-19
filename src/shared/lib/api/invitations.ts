@@ -1,4 +1,5 @@
 import {
+  type CreateInvitationInput,
   CreateInvitationInputSchema,
   type CreateInvitationResponse,
   CreateInvitationResponseSchema,
@@ -12,9 +13,9 @@ export function getInvites(): Promise<Invitation[]> {
 }
 
 export function createInvite(
-  email?: string,
+  recipient: CreateInvitationInput,
 ): Promise<CreateInvitationResponse> {
-  const input = CreateInvitationInputSchema.parse(email ? { email } : {});
+  const input = CreateInvitationInputSchema.parse(recipient);
   return apiPost("/athletes/invites", input, CreateInvitationResponseSchema);
 }
 

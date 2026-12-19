@@ -35,6 +35,7 @@ function athleteFixture(over: Partial<Athlete> = {}): Athlete {
     restrictions: [],
     startedAt: "2026-05-01T10:00:00.000Z",
     terminatedAt: null,
+    phone: null,
     ...over,
   };
 }

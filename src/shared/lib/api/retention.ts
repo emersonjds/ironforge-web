@@ -18,6 +18,7 @@ export const CoachRetentionSchema = z.object({
     z.object({
       athleteId: z.string(),
       athleteName: z.string(),
+      phone: z.string().nullable(),
       lastSessionAt: z.string().nullable(),
       reasons: z.array(RetentionReasonSchema),
     }),

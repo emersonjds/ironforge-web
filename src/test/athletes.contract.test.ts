@@ -161,27 +161,29 @@ describe("/athletes/invites (contrato)", () => {
   });
 
   it("cria convite por link puro (sem e-mail) e retorna token/deepLink", async () => {
-    const invite = await createInvite();
+    const invite = await createInvite({});
     expect(invite.email).toBeNull();
     expect(invite.token).toBeTruthy();
     expect(invite.deepLink).toContain(invite.token);
   });
 
   it("cria convite com e-mail e ele aparece na listagem", async () => {
-    await createInvite("novato@academia.com");
+    await createInvite({ email: "novato@academia.com" });
     const invites = await getInvites();
     expect(invites.some((i) => i.email === "novato@academia.com")).toBe(true);
   });
 
   it("409 ao duplicar convite para o mesmo e-mail", async () => {
-    await createInvite("dup@academia.com");
-    await expect(createInvite("dup@academia.com")).rejects.toMatchObject({
+    await createInvite({ email: "dup@academia.com" });
+    await expect(
+      createInvite({ email: "dup@academia.com" }),
+    ).rejects.toMatchObject({
       status: 409,
     });
   });
 
   it("revoga convite (204) e ele some da listagem", async () => {
-    const invite = await createInvite("revogar@academia.com");
+    const invite = await createInvite({ email: "revogar@academia.com" });
     await expect(deleteInvite(invite.id)).resolves.toBeUndefined();
     const invites = await getInvites();
     expect(invites.find((i) => i.id === invite.id)).toBeUndefined();

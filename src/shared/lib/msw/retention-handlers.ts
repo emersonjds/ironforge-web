@@ -11,18 +11,21 @@ function devRetention(inactiveDays: number): CoachRetentionData {
       {
         athleteId: "ath_6",
         athleteName: "Fábio Nunes",
+        phone: "5511987654321",
         lastSessionAt: new Date(Date.now() - 12 * DAY_MS).toISOString(),
         reasons: [{ type: "inactive", days: 12 }],
       },
       {
         athleteId: "ath_7",
         athleteName: "Gabi Torres",
+        phone: null,
         lastSessionAt: null,
         reasons: [{ type: "inactive", days: null }],
       },
       {
         athleteId: "ath_4",
         athleteName: "Diego Martins",
+        phone: "5531988887777",
         lastSessionAt: new Date(Date.now() - DAY_MS).toISOString(),
         reasons: [
           {
