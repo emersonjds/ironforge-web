@@ -1,12 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,7 +13,7 @@ import {
   useWatch,
 } from "react-hook-form";
 import { z } from "zod";
-import { ExercisePicker } from "@/entities/exercise";
+import { ExercisePicker, useExerciseNames } from "@/entities/exercise";
 import type { PlanTemplateInput } from "@/entities/plan";
 import {
   GOAL_LABEL,
@@ -26,7 +21,6 @@ import {
   PlanGoalSchema,
   PlanLevelSchema,
 } from "@/entities/plan";
-import { getExercise } from "@/shared/lib/api/exercises";
 import {
   createPlanTemplate,
   getPlanTemplate,
@@ -100,23 +94,6 @@ function makeDay(index: number): FormValues["days"][number] {
     targetDaysOfWeek: [],
     exercises: [],
   };
-}
-
-function useExerciseNames(ids: string[]): Map<string, string> {
-  const unique = Array.from(new Set(ids.filter(Boolean)));
-  const results = useQueries({
-    queries: unique.map((id) => ({
-      queryKey: ["exercise", id],
-      queryFn: () => getExercise(id),
-      staleTime: Infinity,
-    })),
-  });
-  const map = new Map<string, string>();
-  unique.forEach((id, i) => {
-    const name = results[i]?.data?.name;
-    if (name) map.set(id, name);
-  });
-  return map;
 }
 
 function makeExercise(exerciseId: string): ExerciseFormValue {
