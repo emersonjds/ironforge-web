@@ -77,6 +77,23 @@ describe("fichas e planos — estado pendente", () => {
     ).toBeDisabled();
   });
 
+  it("duplicar ficha trava o item com 'Duplicando…'", async () => {
+    server.use(http.post(`${API_BASE}/plan-templates`, neverResolves));
+    renderWithProviders(<PlansScreen />);
+
+    const article = await openTemplateCard(/hipertrofia abcd/i);
+    fireEvent.click(
+      within(article).getByRole("button", { name: /mais ações para/i }),
+    );
+    fireEvent.click(
+      within(article).getByRole("menuitem", { name: "Duplicar ficha" }),
+    );
+
+    expect(
+      await within(article).findByRole("menuitem", { name: "Duplicando…" }),
+    ).toBeDisabled();
+  });
+
   it("atribuir a um aluno trava o botão com 'Atribuindo…'", async () => {
     server.use(
       http.post(`${API_BASE}/plan-templates/:id/assign`, neverResolves),

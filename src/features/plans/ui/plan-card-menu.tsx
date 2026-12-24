@@ -5,11 +5,18 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 interface PlanCardMenuProps {
   templateName: string;
   onDelete: () => void;
+  onDuplicate: () => void;
+  isDuplicating: boolean;
 }
 
 // ponytail: sem portal — cards não vivem num container com overflow clip
 // (diferente da tabela de vídeos), então posicionamento absoluto simples basta.
-export function PlanCardMenu({ templateName, onDelete }: PlanCardMenuProps) {
+export function PlanCardMenu({
+  templateName,
+  onDelete,
+  onDuplicate,
+  isDuplicating,
+}: PlanCardMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -71,6 +78,15 @@ export function PlanCardMenu({ templateName, onDelete }: PlanCardMenuProps) {
           onKeyDown={handleKeyDown}
           className="absolute right-0 top-full z-10 mt-1 w-40 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-stroke-dark dark:bg-gray-900"
         >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={onDuplicate}
+            disabled={isDuplicating}
+            className="flex min-h-11 w-full items-center px-4 py-2 text-left text-theme-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-300 dark:hover:bg-gray-800"
+          >
+            {isDuplicating ? "Duplicando…" : "Duplicar ficha"}
+          </button>
           <button
             type="button"
             role="menuitem"
