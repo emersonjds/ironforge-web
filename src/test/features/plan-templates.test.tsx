@@ -9,9 +9,14 @@ import {
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Athlete } from "@/entities/athlete";
+import type { PlanTemplate } from "@/entities/plan";
 import { PlanBuilder, PlansScreen } from "@/features/plans";
 import { API_BASE } from "@/shared/lib/api/client";
-import { createPlanTemplate } from "@/shared/lib/api/plans";
+import {
+  createPlanTemplate,
+  getPlanTemplate,
+  getPlanTemplates,
+} from "@/shared/lib/api/plans";
 import { resetAthletes, serveAthletes } from "@/shared/lib/msw/handlers";
 import {
   resetAssignments,
@@ -673,5 +678,73 @@ describe("PlansScreen — excluir e atribuir a um aluno (integração MSW)", () 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       /não foi possível atribuir\. tente novamente\./i,
     );
+  });
+});
+
+describe("PlansScreen — duplicar ficha (integração MSW)", () => {
+  async function duplicateFromMenu(name: RegExp) {
+    const article = (await screen.findByText(name)).closest("article");
+    if (!article) throw new Error("card do template não encontrado");
+    fireEvent.click(
+      within(article).getByRole("button", { name: /mais ações para/i }),
+    );
+    fireEvent.click(
+      within(article).getByRole("menuitem", { name: "Duplicar ficha" }),
+    );
+    return article;
+  }
+
+  const dayShape = (day: PlanTemplate["days"][number]) => ({
+    slotLabel: day.slotLabel,
+    name: day.name,
+    exercises: day.exercises.map((exercise) => ({
+      exerciseId: exercise.exerciseId,
+      targetSets: exercise.targetSets,
+      repRangeMin: exercise.repRangeMin,
+      repRangeMax: exercise.repRangeMax,
+      coachNote: exercise.coachNote,
+    })),
+  });
+
+  it("cria uma cópia '<nome> (cópia)' com os mesmos dias e abre o editor da cópia", async () => {
+    renderWithProviders(<PlansScreen />);
+    await duplicateFromMenu(/hipertrofia abcd/i);
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
+    const target = String(pushMock.mock.calls[0]?.[0]);
+    expect(target).toMatch(/^\/plans\/builder\?id=/);
+    const copyId = new URLSearchParams(target.split("?")[1]).get("id") ?? "";
+
+    const original = (await getPlanTemplates()).items.find(
+      (template) => template.name === "Hipertrofia ABCD — Intermediário",
+    );
+    if (!original) throw new Error("ficha original não encontrada");
+    const copy = await getPlanTemplate(copyId);
+
+    expect(copy.id).not.toBe(original.id);
+    expect(copy.name).toBe("Hipertrofia ABCD — Intermediário (cópia)");
+    expect(copy.weeks).toBe(original.weeks);
+    expect(copy.targetGoal).toBe(original.targetGoal);
+    expect(copy.targetLevel).toBe(original.targetLevel);
+    expect(copy.days.length).toBeGreaterThan(0);
+    expect(copy.days.map(dayShape)).toEqual(original.days.map(dayShape));
+  });
+
+  it("mostra erro inline fixo (sem texto do servidor) e não navega quando a cópia falha", async () => {
+    server.use(
+      http.post(`${API_BASE}/plan-templates`, () =>
+        HttpResponse.json({ message: "Falha interna X" }, { status: 500 }),
+      ),
+    );
+    renderWithProviders(<PlansScreen />);
+    const article = await duplicateFromMenu(/hipertrofia abcd/i);
+
+    expect(
+      await within(article).findByText(
+        "Não foi possível duplicar a ficha. Tente de novo.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/falha interna x/i)).not.toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

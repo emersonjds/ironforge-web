@@ -10,6 +10,7 @@ import { nextPageOffset } from "@/shared/lib/api/paging";
 import { getPlanTemplates } from "@/shared/lib/api/plans";
 import { Card } from "@/shared/ui/card";
 import { LoadMore } from "@/shared/ui/load-more";
+import { useDuplicatePlanTemplate } from "../api/use-duplicate-plan-template";
 import { AssignModal } from "./assign-modal";
 import { BulkAssignModal } from "./bulk-assign-modal";
 import { DeletePlanModal, type DeletePlanTarget } from "./delete-plan-modal";
@@ -36,6 +37,7 @@ export function PlansScreen() {
 
   const [bulkTarget, setBulkTarget] = useState<AssignTarget | null>(null);
   const [assignTarget, setAssignTarget] = useState<AssignTarget | null>(null);
+  const duplicate = useDuplicatePlanTemplate();
   const [deleteTarget, setDeleteTarget] = useState<DeletePlanTarget | null>(
     null,
   );
@@ -100,8 +102,20 @@ export function PlansScreen() {
                 <PlanCardMenu
                   templateName={t.name}
                   onDelete={() => setDeleteTarget({ id: t.id, name: t.name })}
+                  onDuplicate={() => duplicate.mutate(t.id)}
+                  isDuplicating={
+                    duplicate.isPending && duplicate.variables === t.id
+                  }
                 />
               </div>
+              {duplicate.isError && duplicate.variables === t.id && (
+                <p
+                  role="alert"
+                  className="mt-2 text-theme-sm text-error-600 dark:text-error-400"
+                >
+                  Não foi possível duplicar a ficha. Tente de novo.
+                </p>
+              )}
               <dl className="mt-3 flex flex-wrap gap-2">
                 <Badge size="sm" color="primary">
                   {GOAL_LABEL[t.targetGoal]}
