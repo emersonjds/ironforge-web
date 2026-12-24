@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Athlete } from "@/entities/athlete";
 import { PlansScreen } from "@/features/plans";
 import { API_BASE } from "@/shared/lib/api/client";
@@ -11,6 +11,10 @@ import {
 } from "@/shared/lib/msw/plan-handlers";
 import { server } from "../msw/server";
 import { renderWithProviders, renderWithToasts } from "../test-utils";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 afterEach(() => {
   resetAthletes();
