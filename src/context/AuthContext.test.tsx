@@ -1,10 +1,5 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,9 +7,14 @@ import AdminLayout from "@/app/(admin)/layout";
 import SignInForm from "@/components/auth/SignInForm";
 import { getCurrentUser } from "@/entities/session";
 import { API_BASE } from "@/shared/lib/api/client";
-import { clearSession, getSession } from "@/shared/lib/auth/session";
+import {
+  clearSession,
+  getSession,
+  saveSession,
+} from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 import { server } from "@/test/msw/server";
+import { renderWithProviders } from "@/test/test-utils";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { SidebarProvider } from "./SidebarContext";
 
@@ -66,7 +66,7 @@ function renderAuth() {
     return null;
   }
 
-  render(
+  renderWithProviders(
     <AuthProvider>
       <Probe />
     </AuthProvider>,
@@ -74,6 +74,55 @@ function renderAuth() {
 
   return () => auth as ReturnType<typeof useAuth>;
 }
+
+describe("AuthContext and the query cache", () => {
+  const DASHBOARD_KEY = ["coach", "dashboard"];
+
+  const renderWithCachedDashboard = async () => {
+    let auth: ReturnType<typeof useAuth> | undefined;
+    let queryClient: QueryClient | undefined;
+    const Probe = () => {
+      auth = useAuth();
+      queryClient = useQueryClient();
+      return null;
+    };
+    saveSession(BROWSER_SESSION);
+    renderWithProviders(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(auth?.session).not.toBeNull());
+    queryClient?.setQueryData(DASHBOARD_KEY, "coach-1 dashboard");
+    return {
+      auth: () => auth as ReturnType<typeof useAuth>,
+      cachedDashboard: () => queryClient?.getQueryData(DASHBOARD_KEY),
+    };
+  };
+
+  it("sair apaga os dados do personal", async () => {
+    const { auth, cachedDashboard } = await renderWithCachedDashboard();
+    act(() => auth().logout());
+    await waitFor(() => expect(cachedDashboard()).toBeUndefined());
+  });
+
+  it("entrar com outro personal na mesma aba apaga os dados do anterior", async () => {
+    const { auth, cachedDashboard } = await renderWithCachedDashboard();
+    saveSession({
+      ...BROWSER_SESSION,
+      user: { ...BROWSER_SESSION.user, id: "coach-2" },
+    });
+    act(() => auth().refresh());
+    expect(cachedDashboard()).toBeUndefined();
+  });
+
+  it("renovar a sessão do mesmo personal mantém os dados", async () => {
+    const { auth, cachedDashboard } = await renderWithCachedDashboard();
+    saveSession({ ...BROWSER_SESSION, accessToken: "access-2" });
+    act(() => auth().refresh());
+    expect(cachedDashboard()).toBe("coach-1 dashboard");
+  });
+});
 
 describe("AuthContext on load", () => {
   it("restaura a sessão pelo cookie quando a memória está vazia", async () => {
@@ -114,7 +163,7 @@ describe("AuthContext on load", () => {
 
   it("duas restaurações simultâneas fazem uma renovação só", async () => {
     clearSession();
-    render(
+    renderWithProviders(
       <>
         <AuthProvider>{null}</AuthProvider>
         <AuthProvider>{null}</AuthProvider>
@@ -129,7 +178,7 @@ describe("AuthContext on load", () => {
 
   it("montagem dupla do Strict Mode faz uma renovação só", async () => {
     clearSession();
-    render(
+    renderWithProviders(
       <StrictMode>
         <AuthProvider>{null}</AuthProvider>
       </StrictMode>,
@@ -150,7 +199,7 @@ describe("AuthContext on load", () => {
       ),
     );
 
-    render(
+    renderWithProviders(
       <SidebarProvider>
         <AuthProvider>
           <AdminLayout>
@@ -179,7 +228,7 @@ describe("AuthContext on load", () => {
 
 describe("AuthContext sign-in", () => {
   function renderSignIn() {
-    render(
+    renderWithProviders(
       <AuthProvider>
         <SignInForm />
       </AuthProvider>,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import {
@@ -50,6 +51,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const sessionUserId = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [restoreFailed, setRestoreFailed] = useState(false);
@@ -57,14 +60,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const channel = useRef<BroadcastChannel | null>(null);
 
   const refresh = useCallback(() => {
-    setSession(getSession());
-  }, []);
+    const current = getSession();
+    const userId = current?.user.id ?? null;
+    const isAnotherUser =
+      sessionUserId.current !== null && sessionUserId.current !== userId;
+    sessionUserId.current = userId;
+    if (isAnotherUser) void queryClient.resetQueries();
+    setSession(current);
+  }, [queryClient]);
 
   const signOutLocally = useCallback(() => {
     clearSession();
+    sessionUserId.current = null;
+    queryClient.clear();
     setSession(null);
     router.push("/signin");
-  }, [router]);
+  }, [router, queryClient]);
 
   const logout = useCallback(() => {
     if (isSigningOut.current) return;
