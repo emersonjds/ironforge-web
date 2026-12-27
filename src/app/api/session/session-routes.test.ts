@@ -7,6 +7,7 @@ import { server } from "@/test/msw/server";
 import { POST as login } from "./login/route";
 import { POST as logout } from "./logout/route";
 import { POST as refresh } from "./refresh/route";
+import { POST as register } from "./register/route";
 
 const PANEL = "http://panel.test";
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
@@ -66,6 +67,72 @@ beforeEach(() => {
       return new HttpResponse(null, { status: 204 });
     }),
   );
+});
+
+describe("POST /api/session/register", () => {
+  const SIGN_UP = {
+    displayName: "Marina Alves",
+    slug: "marina-alves",
+    email: "marina@ironforge.test",
+    password: "treino-forte-2026",
+  };
+
+  it("cria a conta de personal e guarda o refresh token só no cookie", async () => {
+    let sentBody: unknown;
+    server.use(
+      http.post(`${API_BASE}/auth/register`, async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(TEST_SESSION, { status: 201 });
+      }),
+    );
+
+    const response = await register(
+      sessionRequest("register", { body: { ...SIGN_UP, profile: "athlete" } }),
+    );
+
+    expect(sentBody).toEqual({ ...SIGN_UP, profile: "coach" });
+    expect(await response.json()).toEqual({
+      accessToken: TEST_SESSION.accessToken,
+      user: TEST_SESSION.user,
+    });
+    expect(refreshCookie(response)).toContain(
+      "ironforge_refresh=test-refresh-token",
+    );
+  });
+
+  it("repassa e-mail repetido com o código da API e sem cookie", async () => {
+    server.use(
+      http.post(`${API_BASE}/auth/register`, () =>
+        HttpResponse.json(
+          { error: { code: "EMAIL_ALREADY_REGISTERED", message: "taken" } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const response = await register(
+      sessionRequest("register", { body: SIGN_UP }),
+    );
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe("EMAIL_ALREADY_REGISTERED");
+    expect(refreshCookie(response)).toBe("");
+  });
+
+  it("recusa Origin de outro host e corpo inválido", async () => {
+    const foreign = await register(
+      sessionRequest("register", {
+        origin: "http://evil.test",
+        body: SIGN_UP,
+      }),
+    );
+    const invalid = await register(
+      sessionRequest("register", { body: { ...SIGN_UP, slug: "Marina!" } }),
+    );
+
+    expect(foreign.status).toBe(403);
+    expect(invalid.status).toBe(400);
+  });
 });
 
 describe("POST /api/session/login", () => {
