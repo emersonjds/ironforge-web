@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SignInForm from "@/components/auth/SignInForm";
 import { AuthProvider } from "@/context/AuthContext";
 import { server } from "../msw/server";
+import { renderWithProviders } from "../test-utils";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -11,7 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function renderForm() {
-  render(
+  renderWithProviders(
     <AuthProvider>
       <SignInForm />
     </AuthProvider>,
@@ -107,7 +108,7 @@ describe("SignInForm", () => {
     const { AuthProvider: DevAuthProvider } = await import(
       "@/context/AuthContext"
     );
-    render(
+    renderWithProviders(
       <DevAuthProvider>
         <DevSignInForm />
       </DevAuthProvider>,
@@ -125,7 +126,7 @@ describe("SignInForm", () => {
     const { AuthProvider: DevAuthProvider } = await import(
       "@/context/AuthContext"
     );
-    render(
+    renderWithProviders(
       <DevAuthProvider>
         <DevSignInForm />
       </DevAuthProvider>,

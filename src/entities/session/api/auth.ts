@@ -14,7 +14,12 @@ import {
   type SessionUser,
   SessionUserSchema,
 } from "@/shared/lib/auth/session";
-import { type LoginInput, LoginInputSchema } from "../schema";
+import {
+  type CoachSignUpInput,
+  CoachSignUpInputSchema,
+  type LoginInput,
+  LoginInputSchema,
+} from "../schema";
 
 const forwardedFor = (clientIp?: string) => ({
   signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
@@ -28,6 +33,19 @@ export function login(
 ): Promise<ApiSession> {
   const body = LoginInputSchema.parse(input);
   return apiPost("/auth/login", body, ApiSessionSchema, forwardedFor(clientIp));
+}
+
+/** POST /auth/register, server side only: the answer carries the refresh token. */
+export function registerCoach(
+  input: CoachSignUpInput,
+  clientIp?: string,
+): Promise<ApiSession> {
+  return apiPost(
+    "/auth/register",
+    { ...CoachSignUpInputSchema.parse(input), profile: "coach" },
+    ApiSessionSchema,
+    forwardedFor(clientIp),
+  );
 }
 
 /** POST /auth/logout — best-effort, a sessão local já cai independente do resultado. */
@@ -56,6 +74,15 @@ export function refreshSession(
 /** Browser sign-in through the panel, which keeps the refresh token in an HttpOnly cookie. */
 export function signIn(input: LoginInput): Promise<Session> {
   return sessionPost("/login", LoginInputSchema.parse(input), SessionSchema);
+}
+
+/** Browser sign-up through the panel; the new account comes back signed in. */
+export function signUpCoach(input: CoachSignUpInput): Promise<Session> {
+  return sessionPost(
+    "/register",
+    CoachSignUpInputSchema.parse(input),
+    SessionSchema,
+  );
 }
 
 /** Renews the access token from the refresh cookie; 401 when there is no session to restore. */

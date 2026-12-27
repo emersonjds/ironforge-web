@@ -90,7 +90,7 @@ export default function SignInForm() {
                 />
               </div>
             ) : null}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
               <div className="space-y-6">
                 <div>
                   <Label htmlFor="signin-email">
@@ -161,6 +161,15 @@ export default function SignInForm() {
                 </div>
               </div>
             </form>
+            <p className="mt-5 text-sm text-center text-gray-700 dark:text-gray-400 sm:text-start">
+              Ainda não tem conta?{" "}
+              <Link
+                href="/signup"
+                className="text-brand-500 hover:text-brand-600 dark:text-brand-400"
+              >
+                Criar conta
+              </Link>
+            </p>
           </div>
         </div>
       </div>
