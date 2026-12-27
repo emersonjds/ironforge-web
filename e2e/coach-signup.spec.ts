@@ -1,11 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * Coach sign-up (IRON-224). The layout checks stub the session route and run anywhere.
- * The last test creates a real account, so it runs only with both variables set:
- *   PILOT_URL=https://… PILOT_SIGNUP_PASSWORD=… npx playwright test e2e/coach-signup.spec.ts --project=chromium
+ * Coach sign-up layout (IRON-224), with the session route stubbed.
+ * critical-path.spec.ts creates a real account against the pilot.
  */
-const SIGNUP_PASSWORD = process.env.PILOT_SIGNUP_PASSWORD ?? "";
 
 const fillSignUp = async (page: Page, slug: string, password: string) => {
   await page.goto("/signup");
@@ -46,23 +44,3 @@ for (const width of [375, 1440]) {
     }
   });
 }
-
-test("a new coach signs up, lands signed in and has a public page", async ({
-  page,
-}) => {
-  test.skip(!process.env.PILOT_URL || !SIGNUP_PASSWORD, "creates an account");
-  const slug = `teste-smoke-${Date.now()}`;
-  await fillSignUp(page, slug, SIGNUP_PASSWORD);
-
-  await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.goto(`/p/${slug}`);
-  await expect(
-    page.getByRole("heading", { name: "Teste Smoke Personal" }),
-  ).toBeVisible();
-});
