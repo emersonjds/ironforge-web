@@ -98,3 +98,7 @@ Rota pública única, full-width, **3 estados**:
 - [ ] `e2e/public-coach-page.spec.ts` — happy/404/CTA + screenshots light+dark → `e2e/evidencias/public-coach-page/`.
 - [ ] `public/images/error/{500,503,maintenance,success}{,-dark}.svg` — recolor forest (b).
 - [ ] `docs/design-system.md` / este spec — marcar critérios ao concluir.
+
+## Update 2026-12-27 (IRON-3)
+
+With the API in production, `/p/[slug]` builds its title, description and Open Graph tags from `GET /coaches/by-slug/{slug}`. An unknown slug or an unreachable API falls back to the static title. This replaces the static metadata decision above.
