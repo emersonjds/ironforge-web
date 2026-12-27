@@ -90,7 +90,7 @@ export default function SignInForm() {
                 />
               </div>
             ) : null}
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
               <div className="space-y-6">
                 <div>
                   <Label htmlFor="signin-email">

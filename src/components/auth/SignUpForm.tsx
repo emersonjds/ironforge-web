@@ -2,7 +2,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
@@ -89,7 +89,7 @@ export default function SignUpForm() {
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<CoachSignUpInput>({
     resolver: zodResolver(CoachSignUpInputSchema),
   });
@@ -126,7 +126,7 @@ export default function SignUpForm() {
           </p>
         </div>
         {errors.root?.message ? (
-          <div className="mb-5">
+          <div className="mb-5" role="alert">
             <Alert
               variant="error"
               title="Conta não criada"
@@ -134,7 +134,7 @@ export default function SignUpForm() {
             />
           </div>
         ) : null}
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="space-y-5">
             {FIELDS.map(({ name, label, type, ...field }) => {
               const message = errors[name]?.message;
@@ -206,7 +206,11 @@ export default function SignUpForm() {
               </a>
               .
             </p>
-            <Button className="w-full" size="sm" disabled={isSubmitting}>
+            <Button
+              className="w-full"
+              size="sm"
+              disabled={isSubmitting || isSubmitSuccessful}
+            >
               {isSubmitting ? "Criando conta…" : "Criar conta"}
             </Button>
           </div>

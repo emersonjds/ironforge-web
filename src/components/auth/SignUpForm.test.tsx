@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/context/AuthContext";
 import { clearSession, getSession } from "@/shared/lib/auth/session";
 import { TEST_SESSION } from "@/shared/lib/msw/auth-handlers";
 import { server } from "@/test/msw/server";
+import { renderWithProviders } from "@/test/test-utils";
 import SignUpForm from "./SignUpForm";
 
 const pushMock = vi.fn();
@@ -43,7 +44,7 @@ const fillAndSubmit = (values: Partial<typeof VALID> = {}) => {
 };
 
 const renderForm = () =>
-  render(
+  renderWithProviders(
     <AuthProvider>
       <SignUpForm />
     </AuthProvider>,
@@ -80,6 +81,7 @@ describe("SignUpForm", () => {
       },
     ]);
     expect(getSession()?.accessToken).toBe(TEST_SESSION.accessToken);
+    expect(screen.getByRole("button", { name: "Criar conta" })).toBeDisabled();
   });
 
   it.each([
@@ -123,7 +125,7 @@ describe("SignUpForm", () => {
     renderForm();
     fillAndSubmit();
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(pushMock).not.toHaveBeenCalled();
   });
 

@@ -119,6 +119,28 @@ describe("POST /api/session/register", () => {
     expect(refreshCookie(response)).toBe("");
   });
 
+  it("revoga a sessão anterior do navegador e repassa o IP do cliente", async () => {
+    vi.stubEnv("PANEL_TRUSTED_PROXY_HOPS", "1");
+    let forwardedIp: string | null = null;
+    server.use(
+      http.post(`${API_BASE}/auth/register`, ({ request }) => {
+        forwardedIp = request.headers.get("x-forwarded-for");
+        return HttpResponse.json(TEST_SESSION, { status: 201 });
+      }),
+    );
+
+    await register(
+      sessionRequest("register", {
+        cookie: "previous-coach-token",
+        body: SIGN_UP,
+        headers: { "x-forwarded-for": "6.6.6.6, 1.2.3.4" },
+      }),
+    );
+
+    expect(revoked).toEqual(["previous-coach-token"]);
+    expect(forwardedIp).toBe("1.2.3.4");
+  });
+
   it("recusa Origin de outro host e corpo inválido", async () => {
     const foreign = await register(
       sessionRequest("register", {
